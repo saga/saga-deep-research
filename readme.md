@@ -62,8 +62,8 @@ npm run analyze:visual -- ./扫描件.pdf --from-page 1 --to-page 5 --prompt "�
 - Smart Function 默认使用 Microsoft Copilot SDK（配置 \`COPILOT_GITHUB_TOKEN\` 或 \`GITHUB_TOKEN\`，可选 \`COPILOT_MODEL\`、\`COPILOT_HOME\`）；也可切换到 Workbuddy SDK（\`@tencent-ai/agent-sdk\`）。
 - Workbuddy SDK 配置方式：
   - 开关：\`SMART_FUNC_PROVIDER=workbuddy\`，或 \`smartFunc({ provider: 'workbuddy', ... })\`、\`analyze-visual.js --provider workbuddy\`。
-  - 认证：使用本机 CodeBuddy CLI 登录态（需先在本机 CodeBuddy CLI 执行 \`/login\`，与 WorkBuddy 桌面端加密凭据相互独立），或设置 \`CODEBUDDY_API_KEY\` / \`CODEBUDDY_AUTH_TOKEN\`。
-  - 模型：默认 \`fast\` 链 \`hy4.1-flash\`（免费）→ \`kimi-k3.2-flash\` → \`deepseek-v4.1-flash\`（前一模型额度耗尽或调用失败时自动回退）；\`--tier strong\` / \`WORKBUDDY_TIER=strong\` 使用 \`minimax-m4\`；\`--model\` / \`WORKBUDDY_MODEL\` 可固定指定模型。
+  - 认证：默认使用本机 CodeBuddy CLI 原生登录态（先在普通终端运行 \`codebuddy\` 并执行 \`/login\`，对应 \`cli-external-link\`，支持自动刷新；与 WorkBuddy 桌面端加密凭据相互独立，脚本不解密桌面凭据也不注入令牌）。脚本会在 \`~/.saga-deep-research/workbuddy/product-config.json\` 自动生成无令牌的干净产品配置（\`0600\`），把网关端点对齐到 CLI 登录文件的 \`auth.domain\`（如 \`https://www.codebuddy.cn/v2\`），覆盖本机缓存的 \`internal\` 环境（\`copilot.tencent.com\`）。仅当显式设置 \`WORKBUDDY_AUTH_TOKEN\` 时才走 \`custom-token\`（不支持自动刷新，未设 \`WORKBUDDY_BASE_URL\` 时按 JWT \`iss\` 对齐域名）；也可通过 \`WORKBUDDY_AUTH_FILE_PATH\` / \`WORKBUDDY_PRODUCT_CONFIG_PATH\` 显式指定独立认证文件或产品配置。
+  - 模型：默认 \`fast\`（或 \`flash\`）链 \`hy4.1-flash\`（免费）→ \`kimi-k3.2-flash\` → \`deepseek-v4.1-flash\`（前一模型额度耗尽或调用失败时自动回退）；\`normal\` 链 \`kimi-k3.2-flash\` → \`hy4.1-flash\` → \`deepseek-v4.1-flash\`；\`power\`（或 \`strong\`）/\`--tier power\` 使用 \`minimax-m4\`；\`--model\` / \`WORKBUDDY_MODEL\` 可固定指定模型。
   - 思考强度：\`WORKBUDDY_EFFORT\` 或 \`--effort\` 控制，默认 \`high\`；分析汇总场景建议 \`max\`（自动映射到模型支持的档位，例如 \`hy4.1-flash\` 仅支持 \`high\`）。超时默认 \`300000ms\`（\`WORKBUDDY_TIMEOUT_MS\`）。
 - 视觉分析直接发送图片附件（Workbuddy 通道以 base64 图像块发送）；PDF 页面通过 Poppler 的 \`pdftoppm\` 渲染，不使用 OCR。单次最多 20 张图像。
 - 研究产物写入对应的 topic 目录或用户指定的仓库内路径，提交到 Git；可再生成的索引等派生数据写入 \`.data/\`，同样纳入 Git。SDK 登录态和凭据使用仓库外用户目录。

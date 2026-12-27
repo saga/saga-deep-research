@@ -15,10 +15,13 @@ const IMAGE_MEDIA_TYPES = new Map([
   ['.gif', 'image/gif'],
 ]);
 
-// 模型链：fast 首选 hy4.1-flash 免费档，免费额度/可用性失败后依次回退 kimi-k3.2-flash、deepseek-v4.1-flash；
-// strong 对应稍强力的 minimax-m4。显式指定 model（或 WORKBUDDY_MODEL）时只使用该模型。
+// 模型链：flash/fast 首选 hy4.1-flash，normal 首选 kimi-k3.2-flash，power/strong 对应 minimax-m4；
+// 前一模型额度耗尽或调用失败时回退链上下一模型。显式指定 model（或 WORKBUDDY_MODEL）时只使用该模型。
 const MODEL_TIERS = Object.freeze({
+  flash: ['hy4.1-flash', 'kimi-k3.2-flash', 'deepseek-v4.1-flash'],
   fast: ['hy4.1-flash', 'kimi-k3.2-flash', 'deepseek-v4.1-flash'],
+  normal: ['kimi-k3.2-flash', 'hy4.1-flash', 'deepseek-v4.1-flash'],
+  power: ['minimax-m4'],
   strong: ['minimax-m4'],
 });
 
@@ -42,6 +45,12 @@ const HOST_ENV_KEYS_TO_CLEAR = [
   'CODEBUDDY_DISABLE_PRODUCT_CACHE',
   'CODEBUDDY_DOCUMENT_IPC_ADDRESS',
   'CODEBUDDY_DOCUMENT_TOKEN',
+  'CODEBUDDY_MCP_CONFIG',
+  'WORKBUDDY_CONFIG_DIR',
+  'CODEBUDDY_CONFIG_DIR',
+  'ACC_PRODUCT_CONFIG',
+  'ACC_PRODUCT_CONFIG_V2',
+  'ACC_PRODUCT_CONFIG_V3',
 ];
 
 // 部分模型在鉴权失败、额度耗尽或限流时会先吐出错误文本而非结构化错误，需立即中断并尝试链上下一个模型。
@@ -60,11 +69,160 @@ function cleanHostEnvOverrides() {
   return Object.fromEntries(HOST_ENV_KEYS_TO_CLEAR.map((key) => [key, undefined]));
 }
 
-// Workbuddy 的本机认证和产品配置默认保存在仓库外，避免把登录态提交到 Git。
+// Workbuddy 的独立认证和产品配置默认保存在仓库外，避免把登录态提交到 Git。
 const STANDALONE_DIR = path.join(os.homedir(), '.saga-deep-research', 'workbuddy');
-// 仅为兼容旧版本机安装，回退读取历史位置；对应凭据文件仍由 .gitignore 精确排除。
-const LEGACY_STANDALONE_DIR = path.resolve(__dirname, '..', '..', '.data', 'workbuddy');
-const WB_APP_CLI_BUNDLE = '/Applications/WorkBuddy AI.app/Contents/Resources/app.asar.unpacked/cli/dist/codebuddy-lite-wb.mjs';
+
+function normalizeBaseUrl(raw) {
+  const value = String(raw || '').trim().replace(/\/+$/, '');
+  if (!value) return '';
+  return /\/v2$/.test(value) ? value : `${value}/v2`;
+}
+
+function readProductEndpoint(productConfigPath) {
+  if (!productConfigPath) return '';
+  try {
+    const cfg = JSON.parse(fs.readFileSync(productConfigPath, 'utf8'));
+    return typeof cfg.endpoint === 'string' ? cfg.endpoint : '';
+  } catch {
+    return '';
+  }
+}
+
+// 只读取 CodeBuddy CLI 原生登录文件里的非机密 domain 字段，用于对齐网关端点。
+// 不读取/注入 accessToken，也不触碰桌面端加密凭据。
+function detectCliAuthBaseUrl(options = {}) {
+  const home = os.homedir();
+  const candidates = [
+    options.cliAuthInfoPath,
+    options.authFilePath,
+    process.env.WORKBUDDY_CLI_AUTH_INFO_PATH,
+    path.join(home, 'Library', 'Application Support', 'CodeBuddyExtension', 'Data', 'Public', 'auth', 'Tencent-Cloud.coding-copilot.info'),
+    path.join(home, '.codebuddy', 'auth', 'Tencent-Cloud.coding-copilot.info'),
+  ].filter(Boolean);
+  for (const file of candidates) {
+    try {
+      const info = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const domain = String(info?.auth?.domain || '').trim();
+      if (domain && /^[a-z0-9][a-z0-9.-]*$/i.test(domain)) {
+        return normalizeBaseUrl(`https://${domain}`);
+      }
+    } catch { /* 文件不存在或不可读时尝试下一候选 */ }
+  }
+  return '';
+}
+
+// custom-token 模式不自动刷新，仅在显式令牌且未指定 baseUrl 时从 JWT iss 推导同源网关，避免打到错误站点。
+function detectTokenIssuerBaseUrl(token) {
+  try {
+    const parts = String(token || '').trim().replace(/^Bearer\s+/i, '').split('.');
+    if (parts.length !== 3) return '';
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    const iss = String(payload?.iss || '').trim();
+    if (!iss.startsWith('https://')) return '';
+    const url = new URL(iss);
+    if (!/^[a-z0-9][a-z0-9.-]*$/i.test(url.hostname)) return '';
+    return normalizeBaseUrl(url.origin);
+  } catch {
+    return '';
+  }
+}
+
+function sdkRootDir() {
+  let dir = path.dirname(require.resolve('@tencent-ai/agent-sdk'));
+  for (let i = 0; i < 6; i += 1) {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+      if (pkg.name === '@tencent-ai/agent-sdk') return dir;
+    } catch { /* 继续向上查找 */ }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  throw new Error('无法定位 @tencent-ai/agent-sdk 安装目录');
+}
+
+function sdkProductJsonPath(fileName) {
+  return path.join(sdkRootDir(), 'cli', fileName);
+}
+
+function mergeAgents(baseAgents, sdkAgents) {
+  if (!Array.isArray(baseAgents)) return sdkAgents;
+  const sdkByName = new Map((Array.isArray(sdkAgents) ? sdkAgents : []).map((a) => [a?.name, a]));
+  return baseAgents.map((agent) => {
+    const other = sdkByName.get(agent?.name);
+    if (!other) return agent;
+    const mergedModels = [...new Set([...(agent.models || []), ...(other.models || [])])];
+    return { ...agent, models: mergedModels };
+  });
+}
+
+function modelIdOf(entry) {
+  return entry && typeof entry === 'object' ? String(entry.id || entry.name || '').trim() : '';
+}
+
+function mergeModelLists(...lists) {
+  const merged = new Map();
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      const id = modelIdOf(item);
+      if (id && !merged.has(id)) merged.set(id, item);
+    }
+  }
+  return [...merged.values()];
+}
+
+// 生成无令牌、endpoint 对齐 CodeBuddy CLI 登录域名的干净产品配置（存放于仓库外用户目录，0600）。
+// 作用：以高优先级 ACC_PRODUCT_CONFIG_PATH 覆盖 local_storage 缓存的 internal 环境（copilot.tencent.com），
+// 同时固定 authentication.id = Tencent-Cloud.coding-copilot（cli-external-link），
+// 确保 FileAuthenticationStorage 读取原生 CLI 登录文件而非桌面端 workbuddy-desktop.info。
+function ensureDefaultCliProductConfig(options = {}) {
+  const standaloneDir = options.standaloneDir || process.env.WORKBUDDY_STANDALONE_DIR || STANDALONE_DIR;
+  const targetPath = path.join(standaloneDir, 'product-config.json');
+  let sdkBase = {};
+  try {
+    sdkBase = JSON.parse(fs.readFileSync(sdkProductJsonPath('product.json'), 'utf8'));
+  } catch { /* SDK product.json 读取失败时退回缓存配置 */ }
+  let cachedCn = null;
+  try {
+    cachedCn = JSON.parse(fs.readFileSync(path.join(standaloneDir, 'product-config-codebuddy-cn.json'), 'utf8'));
+  } catch { /* 可选缓存模型目录不存在时忽略 */ }
+
+  const base = cachedCn && typeof cachedCn === 'object' ? cachedCn : sdkBase;
+  const baseUrlV2 = detectCliAuthBaseUrl({ authFilePath: options.authFilePath })
+    || normalizeBaseUrl(base.endpoint)
+    || 'https://www.codebuddy.ai/v2';
+  const origin = baseUrlV2.replace(/\/v2$/, '');
+
+  const authentication = JSON.parse(JSON.stringify(
+    (base.authentication && base.authentication.id && base.authentication.id === 'Tencent-Cloud.coding-copilot')
+      ? base.authentication
+      : sdkBase.authentication || base.authentication || {},
+  ));
+  if (authentication.attributes) delete authentication.attributes.token;
+  if (!authentication.id) authentication.id = 'Tencent-Cloud.coding-copilot';
+  if (!authentication.type) authentication.type = 'cli-external-link';
+
+  const cfg = {
+    ...base,
+    endpoint: origin,
+    authentication,
+    models: mergeModelLists(base.models, sdkBase.models, cachedCn?.models),
+    agents: mergeAgents(base.agents, sdkBase.agents),
+  };
+
+  const content = JSON.stringify(cfg, null, 2);
+  fs.mkdirSync(standaloneDir, { recursive: true, mode: 0o700 });
+  let current = '';
+  try { current = fs.readFileSync(targetPath, 'utf8'); } catch { /* 首次生成 */ }
+  if (current !== content) {
+    const tmpPath = `${targetPath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmpPath, content, { mode: 0o600 });
+    fs.renameSync(tmpPath, targetPath);
+  }
+  try { fs.chmodSync(targetPath, 0o600); } catch { /* 忽略权限修正失败 */ }
+  return { path: targetPath, baseUrl: baseUrlV2 };
+}
 
 function resolveModelChain(options = {}) {
   const explicit = String(
@@ -82,7 +240,7 @@ function resolveModelChain(options = {}) {
   }
   const tierName = String(options.tier || process.env.WORKBUDDY_TIER || 'fast').trim().toLowerCase();
   if (!MODEL_TIERS[tierName]) {
-    throw new Error('不支持的 Workbuddy 模型档位：' + tierName + '（支持 fast、strong，或显式指定 model）');
+    throw new Error('不支持的 Workbuddy 模型档位：' + tierName + '（支持 flash、normal、power（或兼容名 fast、strong），或显式指定 model）');
   }
   return [...new Set([...MODEL_TIERS[tierName], ...extra])];
 }
@@ -192,35 +350,63 @@ class WorkbuddyProvider {
     this.effort = options.effort || '';
     this.thinking = options.thinking;
     this.timeoutMs = options.timeoutMs;
-    const defaultAuthFile = path.join(STANDALONE_DIR, 'auth.info');
-    const defaultProductConfig = path.join(STANDALONE_DIR, 'product-config.json');
-    const legacyAuthFile = path.join(LEGACY_STANDALONE_DIR, 'auth.info');
-    const legacyProductConfig = path.join(LEGACY_STANDALONE_DIR, 'product-config.json');
-    this.authFilePath = options.authFilePath
-      || process.env.WORKBUDDY_AUTH_FILE_PATH
-      || (fs.existsSync(defaultAuthFile) ? defaultAuthFile : fs.existsSync(legacyAuthFile) ? legacyAuthFile : '');
-    this.productConfigPath = options.productConfigPath
-      || process.env.WORKBUDDY_PRODUCT_CONFIG_PATH
-      || (this.authFilePath && fs.existsSync(defaultProductConfig)
-        ? defaultProductConfig
-        : this.authFilePath && fs.existsSync(legacyProductConfig) ? legacyProductConfig : '');
-    const preferWbBundle = this.authFilePath && fs.existsSync(WB_APP_CLI_BUNDLE);
+    // 默认直接使用 CodeBuddy CLI 原生登录文件（不复制凭据、不自动指定 auth.info 副本）；
+    // 仅在显式传入 authFilePath 或 WORKBUDDY_AUTH_FILE_PATH 时才隔离认证文件。
+    this.authFilePath = options.authFilePath || process.env.WORKBUDDY_AUTH_FILE_PATH || '';
+    this.productConfigPath = options.productConfigPath || process.env.WORKBUDDY_PRODUCT_CONFIG_PATH || '';
+    this.standaloneDir = options.standaloneDir || '';
     this.pathToCodebuddyCode = options.pathToCodebuddyCode
       || process.env.WORKBUDDY_PATH_TO_CODEBUDDY_CODE
-      || (preferWbBundle ? WB_APP_CLI_BUNDLE : '');
+      || '';
+    this.baseUrl = options.baseUrl || process.env.WORKBUDDY_BASE_URL || '';
+    this.authToken = options.authToken || '';
+    this.cliAuthInfoPath = options.cliAuthInfoPath || '';
     this.queryFn = options.queryFn || query;
     this.active = new Set();
   }
 
-  buildOptions(model, schema, options) {
+  async resolveAuthEnv(options) {
+    const env = {};
+    // 默认复用 CodeBuddy CLI 原生登录态（FileAuthenticationStorage / cli-external-link，支持自动刷新），
+    // 与 vocal-saga 一致，不主动注入 CODEBUDDY_AUTH_TOKEN（注入会切到无 refresh 的 custom-token）。
+    const explicitToken = options.authToken || this.authToken || process.env.WORKBUDDY_AUTH_TOKEN || '';
+    const authFilePath = options.authFilePath || this.authFilePath;
+    let productConfigPath = options.productConfigPath || this.productConfigPath;
+    let defaultBaseUrl = '';
+
+    if (!explicitToken && !productConfigPath) {
+      const cleanCfg = ensureDefaultCliProductConfig({
+        standaloneDir: options.standaloneDir || this.standaloneDir,
+        authFilePath: options.cliAuthInfoPath || authFilePath || this.cliAuthInfoPath,
+      });
+      productConfigPath = cleanCfg.path;
+      defaultBaseUrl = cleanCfg.baseUrl;
+    }
+    if (productConfigPath) env.ACC_PRODUCT_CONFIG_PATH = productConfigPath;
+    if (authFilePath) env.CODEBUDDY_AUTH_FILE_PATH = authFilePath;
+
+    if (explicitToken) {
+      env.CODEBUDDY_AUTH_TOKEN = explicitToken;
+      env.CODEBUDDY_API_KEY_HELPER_DISABLED = '1';
+    }
+
+    // 端点与登录站点不一致（如缓存的 internal 环境指向 copilot.tencent.com）是 401 主因；
+    // 默认对齐 CLI 登录文件的 auth.domain，保证业务请求和 token 刷新落在同一站点。
+    const baseUrl = options.baseUrl
+      || process.env.WORKBUDDY_BASE_URL
+      || this.baseUrl
+      || defaultBaseUrl
+      || normalizeBaseUrl(readProductEndpoint(productConfigPath))
+      || (explicitToken ? detectTokenIssuerBaseUrl(explicitToken) : '');
+    if (baseUrl) env.CODEBUDDY_BASE_URL = normalizeBaseUrl(baseUrl);
+    return env;
+  }
+
+  buildOptions(model, schema, options, authEnv = {}) {
     const effort = resolveEffortForModel(model, options.effort || this.effort);
     const thinking = options.thinking || this.thinking;
     const pathToCodebuddyCode = options.pathToCodebuddyCode || this.pathToCodebuddyCode;
-    const authFilePath = options.authFilePath || this.authFilePath;
-    const productConfigPath = options.productConfigPath || this.productConfigPath;
-    const env = cleanHostEnvOverrides();
-    if (productConfigPath) env.ACC_PRODUCT_CONFIG_PATH = productConfigPath;
-    if (authFilePath) env.CODEBUDDY_AUTH_FILE_PATH = authFilePath;
+    const env = { ...cleanHostEnvOverrides(), ...authEnv };
     const canUseTool = async (toolName) => {
       if (schema && toolName === STRUCTURED_OUTPUT_TOOL) return { behavior: 'allow' };
       return { behavior: 'deny', message: 'Smart Function 不允许执行工具：' + toolName };
@@ -274,7 +460,8 @@ class WorkbuddyProvider {
     const schema = options.schema;
     const timeoutMs = options.timeoutMs || this.timeoutMs || Number(process.env.WORKBUDDY_TIMEOUT_MS) || DEFAULT_TIMEOUT_MS;
     const sdkPrompt = await this.buildPrompt(prompt, options.attachments);
-    const sdkOptions = this.buildOptions(model, schema, options);
+    const authEnv = await this.resolveAuthEnv(options);
+    const sdkOptions = this.buildOptions(model, schema, options, authEnv);
 
     let queryHandle;
     let iterator;
@@ -391,7 +578,7 @@ class WorkbuddyProvider {
       }
     }
     const hint = hasAuthError
-      ? '\n提示：本机 CodeBuddy 登录态无效或已过期。请在本机 CodeBuddy CLI 执行 /login 登录，或设置 CODEBUDDY_API_KEY / CODEBUDDY_AUTH_TOKEN 后重试；也可通过 WORKBUDDY_MODEL 指定其他可用模型。'
+      ? '\n提示：CodeBuddy CLI 登录态无效或已过期。请在普通终端运行 codebuddy 并执行 /login 重新登录（脚本会自动将网关对齐到登录文件 auth.domain）；或在明确需要静态令牌时设置 WORKBUDDY_AUTH_TOKEN（custom-token 模式不支持自动刷新）。'
       : '';
     throw new Error('Workbuddy 模型调用全部失败（尝试顺序：' + chain.join(' → ') + '）：\n' + errors.join('\n') + hint);
   }
@@ -413,5 +600,9 @@ module.exports = {
   parseJsonValue,
   wrapStructuredSchema,
   unwrapStructuredOutput,
+  normalizeBaseUrl,
+  detectCliAuthBaseUrl,
+  detectTokenIssuerBaseUrl,
+  ensureDefaultCliProductConfig,
   MODEL_TIERS,
 };

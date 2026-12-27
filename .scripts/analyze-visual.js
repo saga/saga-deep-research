@@ -74,7 +74,7 @@ async function main() {
       '支持 PNG/JPEG/WebP/GIF 和 PDF。PDF 使用 pdftoppm 渲染页面，不执行 OCR。单次最多 20 页。\n' +
       '--workdir 将渲染页和分析 JSON 保存在指定主题目录下的 visual-analysis/<id>/；不指定时使用 .data/ 临时目录。\n' +
       '默认使用 Copilot SDK；--provider workbuddy（或 SMART_FUNC_PROVIDER=workbuddy）使用 Workbuddy SDK。\n' +
-      'Workbuddy 模型：默认 fast 链（hy4.1-flash → kimi-k3.2-flash → deepseek-v4.1-flash），--tier strong（或 minimax-m4 模型）用强力模型；--effort 默认 high（分析汇总可传 max）。\n');
+      'Workbuddy 模型：默认 fast/flash 链（hy4.1-flash → kimi-k3.2-flash → deepseek-v4.1-flash），normal 链首选 kimi-k3.2-flash，power/strong 用 minimax-m4；--effort 默认 high（分析汇总可传 max）。\n');
     return;
   }
 

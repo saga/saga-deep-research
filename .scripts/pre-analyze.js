@@ -49,7 +49,7 @@ function printHelp() {
     '  --file-batch-size：每批处理文件数，默认 4；--embed-batch-size：每次 Embedding 请求文本块数，默认 32',
     '  SMART_FUNC_PROVIDER：标签模型提供方（copilot 默认，或 workbuddy）',
     '  COPILOT_GITHUB_TOKEN / GITHUB_TOKEN：Copilot 标签模型凭据',
-    '  WORKBUDDY_MODEL / WORKBUDDY_TIER：Workbuddy 指定模型，或档位 fast（默认链）/ strong（minimax-m4）',
+    '  WORKBUDDY_MODEL / WORKBUDDY_TIER：Workbuddy 指定模型，或档位 flash/fast（默认链）/ normal / power/strong（minimax-m4）',
     '  WORKBUDDY_EFFORT：Workbuddy 思考强度（默认 high，分析汇总可用 max）','',
     '索引默认保存在 .data/pre-analysis/index.sqlite。',
     '支持文本/代码文件、Office 文档和 PDF；不执行 OCR。'
