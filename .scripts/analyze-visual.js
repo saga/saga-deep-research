@@ -6,7 +6,7 @@ const { spawnSync } = require('node:child_process');
 const { smartFunc } = require('./smart_func');
 
 function parseArgs(argv) {
-  const options = { files: [], prompt: null, output: null, fromPage: 1, toPage: null, dpi: 144 };
+  const options = { files: [], prompt: null, output: null, workdir: null, fromPage: 1, toPage: null, dpi: 144 };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--prompt' || arg === '-p') options.prompt = argv[++i];
@@ -15,12 +15,19 @@ function parseArgs(argv) {
     else if (arg === '--tier') options.tier = argv[++i];
     else if (arg === '--effort') options.effort = argv[++i];
     else if (arg === '--output' || arg === '-o') options.output = argv[++i];
+    else if (arg === '--workdir') options.workdir = argv[++i];
     else if (arg === '--from-page') options.fromPage = Number(argv[++i]);
     else if (arg === '--to-page') options.toPage = Number(argv[++i]);
     else if (arg === '--dpi') options.dpi = Number(argv[++i]);
     else if (arg === '--help' || arg === '-h') options.help = true;
     else if (arg.startsWith('-')) throw new Error('不支持的参数：' + arg);
     else options.files.push(arg);
+  }
+  if (options.workdir !== null && (!String(options.workdir).trim() || options.workdir.startsWith('-'))) {
+    throw new Error('--workdir 必须提供一个目录路径。');
+  }
+  if (options.output !== null && (!String(options.output).trim() || options.output.startsWith('-'))) {
+    throw new Error('--output 必须提供一个文件路径。');
   }
   if (!options.help && (!options.files.length || !options.prompt)) {
     throw new Error('必须提供输入文件和 --prompt。');
@@ -33,6 +40,12 @@ function parseArgs(argv) {
     throw new Error('--dpi 必须在 72 到 300 之间。');
   }
   return options;
+}
+
+function isWithinDirectory(parent, candidate) {
+  const relative = path.relative(parent, candidate);
+  return relative === '' ||
+    (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative));
 }
 
 async function renderPdf(pdfPath, outputDir, options) {
@@ -57,16 +70,24 @@ async function renderPdf(pdfPath, outputDir, options) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
-    process.stdout.write('用法：node .scripts/analyze-visual.js <图片或PDF...> --prompt "分析要求" [--from-page 1] [--to-page 10] [--dpi 144] [--output result.json] [--provider copilot|workbuddy] [--model 模型ID]\n' +
+    process.stdout.write('用法：node .scripts/analyze-visual.js <图片或PDF...> --prompt "分析要求" [--workdir topics/<topic-slug>] [--from-page 1] [--to-page 10] [--dpi 144] [--output result.json] [--provider copilot|workbuddy] [--model 模型ID]\n' +
       '支持 PNG/JPEG/WebP/GIF 和 PDF。PDF 使用 pdftoppm 渲染页面，不执行 OCR。单次最多 20 页。\n' +
+      '--workdir 将渲染页和分析 JSON 保存在指定主题目录下的 visual-analysis/<id>/；不指定时使用 .data/ 临时目录。\n' +
       '默认使用 Copilot SDK；--provider workbuddy（或 SMART_FUNC_PROVIDER=workbuddy）使用 Workbuddy SDK。\n' +
       'Workbuddy 模型：默认 fast 链（hy4.1-flash → kimi-k3.2-flash → deepseek-v4.1-flash），--tier strong（或 minimax-m4 模型）用强力模型；--effort 默认 high（分析汇总可传 max）。\n');
     return;
   }
 
   const id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + crypto.randomBytes(3).toString('hex');
-  const taskDir = path.resolve('.data/research/visual-' + id);
+  const taskDir = options.workdir
+    ? path.join(path.resolve(options.workdir), 'visual-analysis', id)
+    : path.resolve('.data/research/visual-' + id);
   const pageDir = path.join(taskDir, 'pages');
+  const outputPath = options.output ? path.resolve(options.output) : path.join(taskDir, 'analysis.json');
+  const originalDir = path.resolve(__dirname, '../original');
+  if (isWithinDirectory(originalDir, taskDir) || isWithinDirectory(originalDir, outputPath)) {
+    throw new Error('original/ 是只读目录，不能将视觉分析产物写入其中。');
+  }
   await fs.mkdir(pageDir, { recursive: true });
 
   const imageFiles = [];
@@ -87,6 +108,9 @@ async function main() {
     }
   }
   if (!imageFiles.length || imageFiles.length > 20) throw new Error('单次视觉分析需要 1 到 20 张图片。');
+  if (inputs.some((item) => item.path === outputPath)) {
+    throw new Error('输出文件不能覆盖任何原始输入文件。');
+  }
 
   const result = await smartFunc({
     prompt: [
@@ -103,18 +127,9 @@ async function main() {
   });
 
   const record = { id, createdAt: new Date().toISOString(), inputs, images: imageFiles, prompt: options.prompt, result };
-  const outputPath = options.output ? path.resolve(options.output) : path.join(taskDir, 'analysis.json');
-  if (inputs.some((item) => item.path === outputPath)) {
-    throw new Error('输出文件不能覆盖任何原始输入文件。');
-  }
-  const originalDir = path.resolve(__dirname, '../original');
-  const relativeToOriginal = path.relative(originalDir, outputPath);
-  if (relativeToOriginal === '' || (!relativeToOriginal.startsWith('..' + path.sep) && relativeToOriginal !== '..' && !path.isAbsolute(relativeToOriginal))) {
-    throw new Error('original/ 是只读目录，不能将分析结果写入其中。');
-  }
   await fs.mkdir(path.dirname(outputPath), { recursive: true });
   await fs.writeFile(outputPath, JSON.stringify(record, null, 2) + '\n', 'utf8');
-  process.stdout.write(JSON.stringify({ id, output: outputPath, imageCount: imageFiles.length, result }, null, 2) + '\n');
+  process.stdout.write(JSON.stringify({ id, output: outputPath, workdir: taskDir, imageCount: imageFiles.length, result }, null, 2) + '\n');
 }
 
 main().catch((error) => {
