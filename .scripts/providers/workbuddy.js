@@ -85,7 +85,7 @@ function resolveModelChain(options = {}) {
   return [...new Set([...MODEL_TIERS[tierName], ...extra])];
 }
 
-/** 选择不超过请求档位的最高受支持 effort；模型只有更高档位时回退到其支持档位（如 hy4.1-flash 的 high）。 */
+/** 选择不超过请求档位的最高受支持 effort；没有符合条件的档位时明确报错，不擅自提高强度。 */
 function resolveEffortForModel(model, requested) {
   const effort = String(requested || process.env.WORKBUDDY_EFFORT || 'high').trim().toLowerCase();
   if (!EFFORT_ORDER.includes(effort)) {
@@ -98,7 +98,14 @@ function resolveEffortForModel(model, requested) {
     .filter((e) => EFFORT_ORDER.includes(e) && EFFORT_ORDER.indexOf(e) <= targetRank)
     .sort((a, b) => EFFORT_ORDER.indexOf(b) - EFFORT_ORDER.indexOf(a));
   if (below.length) return below[0];
-  return supported.includes('high') ? 'high' : supported[0];
+  const minimumSupported = supported
+    .filter((e) => EFFORT_ORDER.includes(e))
+    .sort((a, b) => EFFORT_ORDER.indexOf(a) - EFFORT_ORDER.indexOf(b))[0];
+  throw new Error(
+    '模型 ' + model + ' 不支持请求的 ' + effort +
+    ' 思考强度，且没有不高于该档位的可用选项（最低支持：' + (minimumSupported || '未知') +
+    '）。请明确提高 effort 或选择支持该档位的模型。',
+  );
 }
 
 /** 从文本中提取第一个完整 JSON 对象/数组（支持代码围栏、前后解释文字、字符串多余尾括号）。 */
