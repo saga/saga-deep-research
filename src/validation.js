@@ -47,6 +47,7 @@ function validateEvidence(analysis, sources) {
   for (const key of ['findings', 'gaps', 'contradictions']) {
     if (!Array.isArray(analysis[key])) errors.push(key + ' must be an array');
   }
+  if (analysis.sourceAssessments !== undefined && !Array.isArray(analysis.sourceAssessments)) errors.push('sourceAssessments must be an array');
   const sourceByUrl = new Map(sources.map((source) => [source.url, source]));
   const sourceAssessments = [];
   const seenAssessments = new Set();

@@ -57,7 +57,7 @@
 
 - Keep material type, publisher authority/independence, claim epistemic status and evidence-to-claim relation as separate concepts.
 - Never collapse source types into one credibility score. Classify in the context of the research question; use `unknown` when metadata is unavailable.
-- Distinguish raw data, primary records, normative documents, research publications, official technical documents, vendor statements, independent analysis, author opinion, agent inference and human decisions.
+- Distinguish source material types (raw data, primary records, normative documents, research publications, official technical documents, vendor statements, independent analysis and author opinion) from claim states (inference, hypothesis, human judgment and human decision).
 - A vendor statement is an attributed claim unless independently verified. A standard is authoritative about its normative text, not proof of implementation or compliance.
 - Preserve exact source passages and record whether evidence supports, contradicts, qualifies or only contextualizes a claim.
 - Keep human judgment/decisions distinct from research facts and model inference. Do not invent missing source metadata.
