@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+const os = require('node:os');
 const { query } = require('@tencent-ai/agent-sdk');
 
 const STRUCTURED_OUTPUT_TOOL = 'StructuredOutput';
@@ -59,9 +60,8 @@ function cleanHostEnvOverrides() {
   return Object.fromEntries(HOST_ENV_KEYS_TO_CLEAR.map((key) => [key, undefined]));
 }
 
-// 若已完成 WorkBuddy AI 独立 CLI 登录（.data/workbuddy/auth.info），自动复用其会话、产品配置与桌面端 CLI bundle。
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const STANDALONE_DIR = path.join(REPO_ROOT, '.data', 'workbuddy');
+// Workbuddy 的本机认证和产品配置保存在仓库外，避免把登录态提交到 Git。
+const STANDALONE_DIR = path.join(os.homedir(), '.saga-deep-research', 'workbuddy');
 const WB_APP_CLI_BUNDLE = '/Applications/WorkBuddy AI.app/Contents/Resources/app.asar.unpacked/cli/dist/codebuddy-lite-wb.mjs';
 
 function resolveModelChain(options = {}) {
