@@ -199,82 +199,111 @@ async function buildIndex(options) {
   const db=openDatabase(options.db);
   const model=embeddingFingerprint();
   const files=await walk(root);
-  const getExisting=db.prepare('SELECT sha256,embedding_model,title,summary,material_type,language,tags_json,entities_json FROM documents WHERE path=?');
-  const prepared=[];
-  let skipped=0;
-  process.stdout.write('扫描到 '+files.length+' 个候选文件。\n');
-  for (const filePath of files) {
-    const relativePath=path.relative(root,filePath).split(path.sep).join('/');
-    const buffer=await fs.readFile(filePath);
-    const digest=sha256(buffer);
-    const existing=getExisting.get(relativePath);
-    if (!options.force&&existing&&existing.sha256===digest&&existing.embedding_model===model) { skipped++; continue; }
-    try {
-      const text=await extractText(filePath);
-      if (!text.trim()) { process.stderr.write('跳过空文本：'+relativePath+'\n'); continue; }
-      const limited=text.slice(0,2000000);
-      prepared.push({relativePath,digest,text:limited,chunks:splitChunks(limited)});
-    } catch(error) {
-      process.stderr.write('提取失败，跳过 '+relativePath+'：'+error.message+'\n');
-    }
-  }
-  process.stdout.write('待处理 '+prepared.length+' 个文件，跳过未变化文件 '+skipped+' 个。\n');
-  if (!prepared.length) { db.close(); return; }
-
-  const tags=new Map();
-  if (options.tags) {
-    for (let i=0;i<prepared.length;i+=options.tagBatchSize) {
-      const batch=prepared.slice(i,i+options.tagBatchSize);
-      const tagged=await tagBatch(batch);
-      for (const item of tagged) tags.set(item.path,item);
-      process.stdout.write('标签分析：'+Math.min(i+batch.length,prepared.length)+'/'+prepared.length+'\n');
-    }
-  }
-
-  const chunkItems=[];
-  for (const doc of prepared) doc.chunks.forEach((content,chunkIndex)=>chunkItems.push({doc,content,chunkIndex}));
-  const vectors=[];
-  for (let i=0;i<chunkItems.length;i+=options.embedBatchSize) {
-    const batch=chunkItems.slice(i,i+options.embedBatchSize);
-    vectors.push(...await embedBatch(batch.map((item)=>item.content)));
-    process.stdout.write('Embedding：'+Math.min(i+batch.length,chunkItems.length)+'/'+chunkItems.length+'\n');
-  }
-
+  const getExisting=db.prepare('SELECT id,sha256,embedding_model,title,summary,material_type,language,tags_json,entities_json FROM documents WHERE path=?');
   const upsert=db.prepare('INSERT INTO documents(path,sha256,title,summary,material_type,language,tags_json,entities_json,embedding_model,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(path) DO UPDATE SET sha256=excluded.sha256,title=excluded.title,summary=excluded.summary,material_type=excluded.material_type,language=excluded.language,tags_json=excluded.tags_json,entities_json=excluded.entities_json,embedding_model=excluded.embedding_model,updated_at=excluded.updated_at');
   const getId=db.prepare('SELECT id FROM documents WHERE path=?');
   const deleteChunks=db.prepare('DELETE FROM chunks WHERE document_id=?');
   const insertChunk=db.prepare('INSERT INTO chunks(document_id,chunk_index,content,embedding_json) VALUES(?,?,?,?)');
   const deleteFts=db.prepare('DELETE FROM chunk_fts WHERE path=?');
   const insertFts=db.prepare('INSERT INTO chunk_fts(content,path,chunk_id) VALUES(?,?,?)');
-  const write=()=>{
-    db.exec('BEGIN');
-    try {
-    let vectorIndex=0;
-    for (const doc of prepared) {
-      const previous=getExisting.get(doc.relativePath);
-      const tag=tags.get(doc.relativePath)||(options.tags?null:previous?{
-        title:previous.title,summary:previous.summary,materialType:previous.material_type,
-        language:previous.language,tags:JSON.parse(previous.tags_json),entities:JSON.parse(previous.entities_json)
-      }:null)||{title:path.basename(doc.relativePath),summary:'',materialType:'unknown',language:'unknown',tags:[],entities:[]};
-      upsert.run(doc.relativePath,doc.digest,tag.title||path.basename(doc.relativePath),tag.summary||'',tag.materialType||'unknown',tag.language||'unknown',JSON.stringify(tag.tags||[]),JSON.stringify(tag.entities||[]),model,new Date().toISOString());
-      const documentId=getId.get(doc.relativePath).id;
-      deleteChunks.run(documentId);
-      deleteFts.run(doc.relativePath);
-      doc.chunks.forEach((content,chunkIndex)=>{
-        const vector=vectors[vectorIndex++];
-        const inserted=insertChunk.run(documentId,chunkIndex,content,JSON.stringify(vector));
-        insertFts.run(content,doc.relativePath,Number(inserted.lastInsertRowid));
-      });
+  db.exec('CREATE TEMP TABLE IF NOT EXISTS staged_chunks(path TEXT NOT NULL,chunk_index INTEGER NOT NULL,content TEXT NOT NULL,embedding_json TEXT NOT NULL,PRIMARY KEY(path,chunk_index))');
+  const clearStage=db.prepare('DELETE FROM staged_chunks WHERE path=?');
+  const stageChunk=db.prepare('INSERT INTO staged_chunks(path,chunk_index,content,embedding_json) VALUES(?,?,?,?)');
+  const readStage=db.prepare('SELECT chunk_index,content,embedding_json FROM staged_chunks WHERE path=? ORDER BY chunk_index');
+  const removeStage=db.prepare('DELETE FROM staged_chunks WHERE path=?');
+  let updated=0,skipped=0,failed=0,totalChunks=0;
+  process.stdout.write('扫描到 '+files.length+' 个候选文件。\\n');
+
+  try {
+    // 只保留一个文件批次的正文；向量按单文件的小批次写入临时表，不在内存中累计全目录结果。
+    for (let offset=0;offset<files.length;offset+=options.tagBatchSize) {
+      const batchFiles=files.slice(offset,offset+options.tagBatchSize);
+      const batch=[];
+      for (const filePath of batchFiles) {
+        const relativePath=path.relative(root,filePath).split(path.sep).join('/');
+        try {
+          const buffer=await fs.readFile(filePath);
+          const digest=sha256(buffer);
+          const existing=getExisting.get(relativePath);
+          if (!options.force&&existing&&existing.sha256===digest&&existing.embedding_model===model) {
+            skipped++;
+            continue;
+          }
+          const text=(await extractText(filePath)).slice(0,2000000);
+          if (!text.trim()) {
+            process.stderr.write('跳过空文本：'+relativePath+'\\n');
+            continue;
+          }
+          batch.push({relativePath,digest,text,existing});
+        } catch(error) {
+          failed++;
+          process.stderr.write('提取失败，跳过 '+relativePath+'：'+error.message+'\\n');
+        }
+      }
+      if (!batch.length) continue;
+
+      let tagByPath=new Map();
+      if (options.tags) {
+        try {
+          const tagged=await tagBatch(batch);
+          tagByPath=new Map(tagged.map((item)=>[item.path,item]));
+        } catch(error) {
+          failed+=batch.length;
+          process.stderr.write('标签批次失败，跳过本批 '+batch.length+' 个文件：'+error.message+'\\n');
+          continue;
+        }
+      }
+
+      for (const doc of batch) {
+        clearStage.run(doc.relativePath);
+        let chunkIndex=0;
+        try {
+          const chunks=splitChunks(doc.text);
+          for (let i=0;i<chunks.length;i+=options.embedBatchSize) {
+            const contentBatch=chunks.slice(i,i+options.embedBatchSize);
+            const vectors=await embedBatch(contentBatch);
+            for (let j=0;j<contentBatch.length;j++) {
+              stageChunk.run(doc.relativePath,chunkIndex++,contentBatch[j],JSON.stringify(vectors[j]));
+            }
+          }
+
+          const previous=doc.existing;
+          const tag=tagByPath.get(doc.relativePath)||(options.tags?null:previous?{
+            title:previous.title,summary:previous.summary,materialType:previous.material_type,
+            language:previous.language,tags:JSON.parse(previous.tags_json),entities:JSON.parse(previous.entities_json)
+          }:null)||{title:path.basename(doc.relativePath),summary:'',materialType:'unknown',language:'unknown',tags:[],entities:[]};
+
+          // 所有向量成功后才替换正式记录；失败不会留下半个文件的新索引。
+          db.exec('BEGIN');
+          try {
+            upsert.run(doc.relativePath,doc.digest,tag.title||path.basename(doc.relativePath),tag.summary||'',tag.materialType||'unknown',tag.language||'unknown',JSON.stringify(tag.tags||[]),JSON.stringify(tag.entities||[]),model,new Date().toISOString());
+            const documentId=getId.get(doc.relativePath).id;
+            deleteChunks.run(documentId);
+            deleteFts.run(doc.relativePath);
+            for (const row of readStage.iterate(doc.relativePath)) {
+              const inserted=insertChunk.run(documentId,row.chunk_index,row.content,row.embedding_json);
+              insertFts.run(row.content,doc.relativePath,Number(inserted.lastInsertRowid));
+            }
+            db.exec('COMMIT');
+          } catch(error) {
+            db.exec('ROLLBACK');
+            throw error;
+          }
+          removeStage.run(doc.relativePath);
+          updated++;
+          totalChunks+=chunkIndex;
+        } catch(error) {
+          removeStage.run(doc.relativePath);
+          failed++;
+          process.stderr.write('处理失败，保留旧索引 '+doc.relativePath+'：'+error.message+'\\n');
+        }
+      }
+      process.stdout.write('文件批次：'+Math.min(offset+batchFiles.length,files.length)+'/'+files.length+'；已更新 '+updated+'，跳过 '+skipped+'，失败 '+failed+'\\n');
     }
-    db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-  };
-  write();
-  db.close();
-  process.stdout.write('完成：更新 '+prepared.length+' 个文件，生成 '+chunkItems.length+' 个文本块。\n索引：'+options.db+'\n');
+  } finally {
+    db.close();
+  }
+  process.stdout.write('完成：更新 '+updated+' 个文件，生成 '+totalChunks+' 个文本块；跳过 '+skipped+' 个未变化文件，失败 '+failed+' 个。\\n索引：'+options.db+'\\n');
 }
 
 function cosine(a,b) {
