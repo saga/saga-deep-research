@@ -10,6 +10,8 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--prompt' || arg === '-p') options.prompt = argv[++i];
+    else if (arg === '--provider') options.provider = argv[++i];
+    else if (arg === '--model') options.model = argv[++i];
     else if (arg === '--output' || arg === '-o') options.output = argv[++i];
     else if (arg === '--from-page') options.fromPage = Number(argv[++i]);
     else if (arg === '--to-page') options.toPage = Number(argv[++i]);
@@ -53,8 +55,9 @@ async function renderPdf(pdfPath, outputDir, options) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
-    process.stdout.write('用法：node .scripts/analyze-visual.js <图片或PDF...> --prompt "分析要求" [--from-page 1] [--to-page 10] [--dpi 144] [--output result.json]\n' +
-      '支持 PNG/JPEG/WebP/GIF 和 PDF。PDF 使用 pdftoppm 渲染页面，不执行 OCR。单次最多 20 页。\n');
+    process.stdout.write('用法：node .scripts/analyze-visual.js <图片或PDF...> --prompt "分析要求" [--from-page 1] [--to-page 10] [--dpi 144] [--output result.json] [--provider copilot|workbuddy] [--model 模型ID]\n' +
+      '支持 PNG/JPEG/WebP/GIF 和 PDF。PDF 使用 pdftoppm 渲染页面，不执行 OCR。单次最多 20 页。\n' +
+      '默认使用 Copilot SDK；--provider workbuddy（或 SMART_FUNC_PROVIDER=workbuddy）使用本机 Workbuddy SDK，--model 或 WORKBUDDY_MODEL 指定模型。\n');
     return;
   }
 
@@ -90,6 +93,8 @@ async function main() {
     ].join('\n\n'),
     context: { inputs, imageCount: imageFiles.length },
     files: imageFiles,
+    provider: options.provider,
+    model: options.model,
   });
 
   const record = { id, createdAt: new Date().toISOString(), inputs, images: imageFiles, prompt: options.prompt, result };

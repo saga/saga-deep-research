@@ -47,7 +47,9 @@ function printHelp() {
     '  EMBEDDING_MODEL 默认 text-embedding-3-small',
     '  EMBEDDING_API_KEY：Embedding API Key',
     '  --file-batch-size：每批处理文件数，默认 4；--embed-batch-size：每次 Embedding 请求文本块数，默认 32',
-    '  COPILOT_GITHUB_TOKEN / GITHUB_TOKEN 用于批量生成标签','',
+    '  SMART_FUNC_PROVIDER：标签模型提供方（copilot 默认，或 workbuddy）',
+    '  COPILOT_GITHUB_TOKEN / GITHUB_TOKEN：Copilot 标签模型凭据',
+    '  WORKBUDDY_MODEL：Workbuddy 模型 ID（可选，默认自动选择偏好/免费模型）','',
     '索引默认保存在 .data/pre-analysis/index.sqlite。',
     '支持文本/代码文件、Office 文档和 PDF；不执行 OCR。'
   ].join('\n')+'\n');
