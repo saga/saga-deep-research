@@ -58,7 +58,8 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 | `synthesis` | Power / reasoning | 最终跨章节综合、权衡分析和报告修订 | `reasoning` | `claude-opus-5.5` |
 | `research-gate` | 独立 Gate | 阶段审查和放行判断；与 Creator 使用不同模型或供应商 | `minimax-m4` | `gpt-6.3-astra` |
 
-- WorkBuddy 读取 `.codebuddy/agents/*.md`，使用 `model`、`effort`；Copilot 读取 `.github/agents/*.agent.md`，使用 `model`、`reasoning-effort`。两套 frontmatter 和工具名不同，不要直接共用同一份文件。
+- WorkBuddy Code CLI 读取 `.codebuddy/agents/*.md`，使用 `model`、`effort`；Copilot 读取 `.github/agents/*.agent.md`，使用 `model`、`reasoning-effort`。两套 frontmatter 和工具名不同，不要直接共用同一份文件。
+- WorkBuddy 桌面版当前以 `CODEBUDDY_LIBRARY_RUNTIME=1` 运行，内置 CLI 在该模式下不加载项目自定义子代理（仅加载内置和插件 agent）；`.codebuddy/agents/` 适配需在 WorkBuddy Code CLI 中使用，或在桌面版支持后使用。
 - 模型字段是宿主适配层的默认值，不是通用档位名。账号无对应模型时，在 agent 文件或宿主配置中改成当前可用模型；WorkBuddy 的 `lite` / `reasoning` 由 `/model` 或 `variantModels` 映射。Copilot 使用按优先级排列的模型列表，首项不可用时依次回退；表中列出首选模型，若客户端要求显示名或 BYOK 限定 ID，以当前模型选择器/补全插入的标识为准。`research-gate` 应尽量选与 Creator 不同的模型或供应商，无法满足时在审查结果中注明独立性有限。
 - Copilot 适配面向 VS Code Copilot 和 Copilot CLI；GitHub.com cloud agent 不应用自定义代理的 `model`，也不支持子代理编排。Copilot CLI 旧版本可能忽略交互调用中的 agent 模型，可用 `--agent=` 显式调用验证。
 - `.skills/` 不是两个宿主的默认技能发现目录；子代理正文直接读取 `.skills/<name>/SKILL.md`。如需宿主自动发现技能，可将其放到 `.codebuddy/skills/`（WorkBuddy）或 `.github/skills/`（Copilot）。

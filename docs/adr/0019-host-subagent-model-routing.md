@@ -24,4 +24,5 @@
 - ADR-0012 的“Skills 不绑定特定模型、SDK 或 Agent 框架”继续有效：模型选择被隔离在可选的宿主适配层，Skills 仍是平台无关的方法正文。
 - ADR-0018 的“脚本不提供 Flash / Normal / Power 自动路由”继续有效：宿主子代理路由与脚本内 Smart Function 是两条独立通道。
 - Copilot cloud agent 不应用自定义代理的 `model`，也不支持子代理编排；本适配仅面向 VS Code Copilot 和 Copilot CLI。
+- WorkBuddy 桌面版当前以 `CODEBUDDY_LIBRARY_RUNTIME=1` 运行，内置 CLI 在该模式下不加载项目自定义子代理；`.codebuddy/agents/` 适配面向 WorkBuddy Code CLI，桌面版需等待产品支持或改用内置/插件 agent。
 - `.skills/` 不是两个宿主的默认技能发现目录；子代理正文显式读取 `.skills/<name>/SKILL.md`，不依赖宿主技能自动发现。

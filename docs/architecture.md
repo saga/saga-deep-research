@@ -26,7 +26,7 @@
 
 为让宿主按任务使用不同模型，仓库提供三个可选子代理的薄封装：\`research-gate\`（独立 Gate）、\`source-screening\`（Flash/lite 批量初筛）和 \`synthesis\`（Power/reasoning 最终综合）。它们只定义角色、输入输出契约和边界，方法正文仍引用 \`.skills/<name>/SKILL.md\`。
 
-- WorkBuddy 读取项目级 \`.codebuddy/agents/*.md\`，使用 \`model\`、\`effort\` 等字段。
+- WorkBuddy Code CLI 读取项目级 \`.codebuddy/agents/*.md\`，使用 \`model\`、\`effort\` 等字段；WorkBuddy 桌面版当前以 \`CODEBUDDY_LIBRARY_RUNTIME=1\` 运行，内置 CLI 在该模式下不加载项目自定义子代理，仅加载内置和插件 agent。
 - GitHub Copilot 读取 \`.github/agents/*.agent.md\`，使用 \`model\`、\`reasoning-effort\` 等字段。
 - 两边 frontmatter 和工具名不同，不能直接共用同一份文件；同名子代理保持相同职责和输出契约。
 - 宿主不支持子代理、模型不可用或用户未启用时，由主 Agent 按同等角色执行并记录限制。Copilot cloud agent 不应用自定义代理的 \`model\`，也不支持子代理编排；该适配面向 VS Code Copilot 和 Copilot CLI。

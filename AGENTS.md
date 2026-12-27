@@ -60,7 +60,7 @@
 
 ## 宿主 Agent 适配
 
-- `.codebuddy/agents/` 是 WorkBuddy 项目级子代理目录；`.github/agents/` 是 GitHub Copilot 项目级自定义代理目录。两者都纳入 Git。
+- `.codebuddy/agents/` 是 WorkBuddy Code CLI 项目级子代理目录；WorkBuddy 桌面版当前以 LibraryRuntime 运行，不加载项目自定义子代理，只加载内置和插件 agent。`.github/agents/` 是 GitHub Copilot 项目级自定义代理目录。两者都纳入 Git。
 - 只为需要独立模型、独立上下文或独立审查的任务建立子代理；当前为 `research-gate`、`source-screening`、`synthesis`。
 - 子代理文件只写角色、输入输出契约和边界，方法正文引用 `.skills/<name>/SKILL.md`；不要把技能正文复制一份。
 - 两套定义保持同名、同契约；模型字段按宿主语法填写（WorkBuddy 用 `model` / `effort`，Copilot 用 `model` / `reasoning-effort`），不要假设两边 frontmatter 可直接互换。
