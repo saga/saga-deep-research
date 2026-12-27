@@ -54,7 +54,7 @@ test('empty research question is rejected', async () => {
 });
 
 
-const { validatePlan, validateEvidence, validateCitations } = require('./validation');
+const { validatePlan, validateEvidence, validateEntityGraph, validateCitations } = require('./validation');
 
 test('deterministic validation rejects malformed plans and deduplicates queries', () => {
   const result = validatePlan({ stop: false, questions: [{ question: 'Q1', queries: [' same ', 'same', 'other'] }] });
@@ -121,4 +121,22 @@ test('missing source classifications remain explicitly unknown', () => {
   ]);
   assert.equal(result.sourceAssessments[0].materialType, 'unknown');
   assert.equal(result.sourceAssessments[0].independence, 'unknown');
+});
+
+
+test('entity graph validation requires source-grounded mentions and relations', () => {
+  const sources = [{ url: 'https://example.test/a', text: 'Acme develops Atlas.' }];
+  const graph = {
+    entities: [
+      { id: 'E1', canonicalName: 'Acme', type: 'ORGANIZATION', description: 'Company', aliases: [], resolutionStatus: 'resolved', mentions: [{ sourceUrl: sources[0].url, surfaceForm: 'Acme', quote: 'Acme' }] },
+      { id: 'E2', canonicalName: 'Atlas', type: 'PRODUCT', description: 'Product', aliases: [], resolutionStatus: 'resolved', mentions: [{ sourceUrl: sources[0].url, surfaceForm: 'Atlas', quote: 'Atlas' }] },
+    ],
+    relations: [{ sourceEntityId: 'E1', predicate: 'develops', targetEntityId: 'E2', sourceUrl: sources[0].url, quote: 'Acme develops Atlas.' }],
+  };
+  const valid = validateEntityGraph(graph, sources);
+  assert.equal(valid.valid, true);
+  assert.equal(valid.entities.length, 2);
+  assert.equal(valid.relations.length, 1);
+  graph.relations[0].quote = 'Acme owns Atlas.';
+  assert.equal(validateEntityGraph(graph, sources).valid, false);
 });
