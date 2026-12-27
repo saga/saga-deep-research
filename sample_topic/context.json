@@ -75,7 +75,8 @@
     "loaded_skills": [],
     "completed_steps": [],
     "pending_steps": [],
-    "blocked_items": []
+    "blocked_items": [],
+    "gate_reviews": []
   },
   "handoff": {
     "current_summary": null,
