@@ -4,40 +4,40 @@
 
 | 目录 | 用途 |
 |---|---|
-| `.skills/` | 主研究方法和按需使用的专项技能 |
-| `.scripts/` | Smart Function、Office/PDF 提取、视觉分析、批量预分析和引用结构检查脚本 |
-| `docs/` | 方法说明和 ADR |
-| `topics/<topic-slug>/` | 持久研究工作目录，保存该主题的共享上下文、证据、研究材料和交付物 |
-| `sample_topic/context.json` | 新研究主题的共享上下文模板 |
-| `original/` | 原始材料，只读 |
-| `.data/` | 研究派生数据、批量预分析索引和需要跨会话复用的仓库数据，纳入 Git 管理 |
+| \`.skills/\` | 主研究方法和按需使用的专项技能 |
+| \`.scripts/\` | Smart Function、Office/PDF 提取、视觉分析、批量预分析和引用结构检查脚本 |
+| \`docs/\` | 方法说明和 ADR |
+| \`topics/<topic-slug>/\` | 持久研究工作目录，保存该主题的共享上下文、研究计划、来源索引、证据、研究材料和交付物 |
+| \`sample_topic/context.json\` | 新研究主题的共享上下文模板 |
+| \`original/\` | 原始材料，只读 |
+| \`.data/\` | 研究派生数据、批量预分析索引和需要跨会话复用的仓库数据，纳入 Git 管理 |
 
 ## Skill 组织
 
-主入口为 `.skills/deep-research/SKILL.md`。主 Skill 覆盖基本研究过程；专项技能只处理具有独立价值的任务。来源分类、主张映射和证据评价合并为来源与证据审查；网页搜索和网页提取合并为网页研究；Office 与 PDF 提取合并为文档提取。
+主入口为 \`.skills/deep-research/SKILL.md\`。主 Skill 定义完整端到端研究闭环：研究问题与方向设计、用户确认、广泛资料搜集、来源索引、证据分析、报告编写和多轮迭代。专项技能只处理具有独立价值的执行环节。来源分类、主张映射和证据评价合并为来源与证据审查；网页搜索和网页提取合并为网页研究；Office 与 PDF 提取合并为文档提取。
 
-每个技能目录包含 `SKILL.md`，使用 YAML frontmatter 声明与目录名一致的 `name` 和简洁的 `description`。Skills 使用普通 Markdown，不绑定特定模型、SDK 或 Agent 框架。
+每个技能目录包含 \`SKILL.md\`，使用 YAML frontmatter 声明与目录名一致的 \`name\` 和简洁的 \`description\`。Skills 使用普通 Markdown，不绑定特定模型、SDK 或 Agent 框架。
 
 ## 研究工作目录
 
-在本仓库开展的持续性研究默认使用 `topics/<topic-slug>/`。主题目录由研究主题而不是会话临时 ID 命名，方便跨会话继续研究和维护。用户明确指定其他位置时，以用户指定为准。`context.json` 放在主题目录根部；详细证据、数据、分析和报告按需组织，不强制创建固定的子目录结构。
+在本仓库开展的持续性研究默认使用 \`topics/<topic-slug>/\`。主题目录由研究主题而不是会话临时 ID 命名，方便跨会话继续研究和维护。用户明确指定其他位置时，以用户指定为准。持续性或资料较多的研究应保存研究计划、来源索引和报告；详细证据、数据和分析按需组织，不强制创建固定的子目录结构。
 
-根目录 `sample_topic/context.json` 只作为新主题模板。不要将研究输出写入模板目录。研究产物写入仓库后由 Git 管理；`.data/` 不是忽略目录，短期临时文件和 SDK 私密运行状态放在仓库外。
+根目录 \`sample_topic/context.json\` 只作为新主题模板。不要将研究输出写入模板目录。研究产物写入仓库后由 Git 管理；\`.data/\` 不是忽略目录，短期临时文件和 SDK 私密运行状态放在仓库外。
 
 ## 辅助脚本
 
-- `.scripts/smart_func.js`：Prompt + 文本/图像上下文的结构化模型调用。
-- `.scripts/providers/copilot.js`：Smart Function 使用的 Copilot SDK 适配代码。
-- `.scripts/providers/workbuddy.js`：Smart Function 使用的 Workbuddy（`@tencent-ai/agent-sdk`）适配代码，含模型回退链、思考强度映射与结构化输出处理。
-- `.scripts/extract-office.js`、`.scripts/extract-pdf.js`：文档提取入口，共用文档处理代码。
-- `.scripts/analyze-visual.js`：图片或 PDF 页面视觉分析；PDF 页面由 Poppler 渲染，不执行 OCR。
-- `.scripts/pre-analyze.js`：独立的批量材料预分析、标签生成、Embedding、FTS5/BM25 和混合检索。
-- `.scripts/check-citations.js`：检查 Markdown 脚注引用是否缺少定义、是否重复或未被引用；不判断引用的语义正确性。
+- \`.scripts/smart_func.js\`：Prompt + 文本/图像上下文的结构化模型调用。
+- \`.scripts/providers/copilot.js\`：Smart Function 使用的 Copilot SDK 适配代码。
+- \`.scripts/providers/workbuddy.js\`：Smart Function 使用的 Workbuddy（\`@tencent-ai/agent-sdk\`）适配代码，含模型回退链、思考强度映射与结构化输出处理。
+- \`.scripts/extract-office.js\`、\`.scripts/extract-pdf.js\`：文档提取入口，共用文档处理代码。
+- \`.scripts/analyze-visual.js\`：图片或 PDF 页面视觉分析；PDF 页面由 Poppler 渲染，不执行 OCR。
+- \`.scripts/pre-analyze.js\`：独立的批量材料预分析、标签生成、Embedding、FTS5/BM25 和混合检索。
+- \`.scripts/check-citations.js\`：检查 Markdown 脚注引用是否缺少定义、是否重复或未被引用；不判断引用的语义正确性。
 
 ## 执行边界
 
 调用方 Agent 负责 Deep Research 的研究执行和报告组织；本仓库不实现第二套研究编排流程。
 
-批量预分析是独立的离线准备工具，由用户显式运行。它只生成本地材料索引，不参与 Deep Research 调度，不会在研究请求中自动运行。Embedding、标签和全文索引写入 `.data/pre-analysis/index.sqlite`。
+批量预分析是独立的离线准备工具，由用户显式运行。它只生成本地材料索引，不参与 Deep Research 调度，不会在研究请求中自动运行。Embedding、标签和全文索引写入 \`.data/pre-analysis/index.sqlite\`。
 
-`original/` 是只读输入。辅助脚本只读取原始文件；需跨会话复用的派生数据和索引写入 Git 管理的 `.data/`，研究产物写入 `topics/<topic-slug>/` 或用户指定的输出位置。临时文件和认证状态不放入仓库。
+\`original/\` 是只读输入。辅助脚本只读取原始文件；需跨会话复用的派生数据和索引写入 Git 管理的 \`.data/\`，研究产物写入 \`topics/<topic-slug>/\` 或用户指定的输出位置。临时文件和认证状态不放入仓库。
