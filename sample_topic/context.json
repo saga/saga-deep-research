@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema_version": "1.0.0",
+  "context_id": "sample-topic",
+  "status": "draft",
+  "updated_at": null,
+  "language": "zh-CN",
+  "topic": {
+    "title": "在此填写研究主题",
+    "slug": "sample-topic",
+    "question": "用一到三句话描述本次研究必须回答的核心问题。",
+    "background": "说明问题产生的背景，以及已有认知。",
+    "decision_or_use": "说明研究结果将用于什么决策、设计或行动。"
+  },
+  "scope": {
+    "include": [],
+    "exclude": [],
+    "time_range": {
+      "from": null,
+      "to": null,
+      "as_of": null
+    },
+    "geography": [],
+    "domains": [],
+    "definitions": []
+  },
+  "research_plan": {
+    "questions": [],
+    "directions": [],
+    "success_criteria": [],
+    "deliverables": [
+      {
+        "type": "report",
+        "path": "report.md",
+        "status": "pending"
+      }
+    ]
+  },
+  "constraints": {
+    "must": [],
+    "must_not": [],
+    "preferred_sources": [],
+    "source_exclusions": [],
+    "budget": {
+      "max_search_calls": null,
+      "max_parallel_agents": null,
+      "notes": null
+    }
+  },
+  "project_context": {
+    "facts": [],
+    "existing_systems": [],
+    "architecture_decisions": [],
+    "assumptions": []
+  },
+  "evidence": {
+    "important_sources": [],
+    "verified_findings": [],
+    "disputed_findings": [],
+    "evidence_gaps": []
+  },
+  "analysis": {
+    "quantitative_inputs": [],
+    "definitions_and_units": [],
+    "calculations": [],
+    "limitations": []
+  },
+  "decisions": [],
+  "artifacts": {
+    "working_files": [],
+    "final_outputs": [],
+    "external_references": []
+  },
+  "execution": {
+    "active_skill": "deep-research",
+    "loaded_skills": [],
+    "completed_steps": [],
+    "pending_steps": [],
+    "blocked_items": []
+  },
+  "handoff": {
+    "current_summary": null,
+    "next_actions": [],
+    "open_questions": []
+  }
+}
