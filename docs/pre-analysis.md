@@ -39,19 +39,22 @@ npm run pre-analyze:search -- "Snowflake micro-partition pruning"
 
 ## 模型配置
 
-Embedding 默认使用本机 Ollama：
+Embedding 直接调用远程 API，不依赖 Ollama 或本地 Embedding 服务。默认使用 OpenAI Embeddings API：
+
+- `EMBEDDING_BASE_URL`：完整 API 地址，默认 `https://api.openai.com/v1/embeddings`。
+- `EMBEDDING_MODEL`：默认 `text-embedding-3-small`。
+- `EMBEDDING_API_KEY`：API Key，通过 Bearer Token 发送。
+- 也可将地址和模型改为其他兼容 OpenAI Embeddings API 的服务。
+
+示例：
 
 ```sh
-ollama pull embeddinggemma
+EMBEDDING_BASE_URL="https://api.openai.com/v1/embeddings"
+EMBEDDING_MODEL="text-embedding-3-small"
+EMBEDDING_API_KEY="your-api-key"
 ```
 
-通过环境变量切换模型或服务：
-
-- `EMBEDDING_BASE_URL`：默认 `http://localhost:11434/api/embed`。也支持 OpenAI 兼容的 `/v1/embeddings` 端点。
-- `EMBEDDING_MODEL`：默认 `embeddinggemma`。
-- `EMBEDDING_API_KEY`：远程服务需要时配置。
-- `COPILOT_GITHUB_TOKEN` 或 `GITHUB_TOKEN`：批量标签使用的模型凭据。
-- `COPILOT_MODEL`：标签分析模型。
+Embedding 请求使用标准的 `{ model, input, encoding_format: "float" }` 格式，响应按 `data[].index` 排序后读取向量。更换模型或服务端点会触发重新生成向量；索引和查询必须使用相同的模型与端点。标签生成仍复用现有 Smart Function/Copilot 配置，与 Embedding API 相互独立。
 
 Embedding 请求按文本块批量发送；标签按多个文件组成一批调用，不逐个文件实时请求。标签是模型辅助生成的索引元数据，不是经过独立核验的研究结论。
 
