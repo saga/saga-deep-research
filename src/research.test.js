@@ -7,6 +7,7 @@ test('research workflow checkpoints evidence and produces a report', async () =>
   const store = {
     async save(task) { saved.set(task.id, structuredClone(task)); },
     async load(id) { return structuredClone(saved.get(id)); },
+    async artifact() {},
   };
   let plans = 0;
   const model = {

@@ -53,11 +53,20 @@ class ResearchStore {
       });
       await this.writeFileAtomic(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
     };
-    this.manifestQueue = this.manifestQueue.then(updateManifest);
+    this.manifestQueue = this.manifestQueue.then(updateManifest, updateManifest);
     await this.manifestQueue;
     return relativePath;
   }
-  async load(id) { return JSON.parse(await fs.readFile(this.file(id), 'utf8')); }
+  async load(id) {
+    try { return JSON.parse(await fs.readFile(this.file(id), 'utf8')); }
+    catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      const legacyFile = path.join(this.root, id + '.json');
+      const task = JSON.parse(await fs.readFile(legacyFile, 'utf8'));
+      await this.save(task);
+      return task;
+    }
+  }
   async list() {
     await this.init();
     return (await fs.readdir(this.root, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
