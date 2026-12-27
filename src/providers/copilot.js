@@ -6,7 +6,7 @@ class CopilotProvider {
     this.model = options.model || process.env.COPILOT_MODEL || 'auto';
     this.client = new CopilotClient({
       mode: 'empty',
-      runtime: RuntimeConnection.forInProcess({
+      runtime: RuntimeConnection.forSpawnedStdio({
         baseDirectory: path.resolve(process.env.COPILOT_HOME || '.data/copilot'),
       }),
       github: (options.githubToken || process.env.COPILOT_GITHUB_TOKEN || process.env.GITHUB_TOKEN)
