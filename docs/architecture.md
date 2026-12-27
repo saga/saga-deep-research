@@ -29,7 +29,7 @@ The loop is deliberately single-agent. Parallelism is limited to independent sea
 
 ## Persistence and recovery
 
-Each research task has a repository-local artifact directory, by default `.data/research/<research-id>/`. Its task record and durable files retain the raw retrieved material, metadata, extracted text, intermediate analysis, evidence and report versions. Persist the raw response before parsing or transforming it; a final report is not a substitute for its source evidence. Artifacts must remain available for later re-analysis and must not be stored only in memory or in an operating-system temporary directory.
+Each research task has a repository-local artifact directory, by default `.data/research/<research-id>/`, containing `task.json`, `manifest.json`, and categorized `search/`, `sources/`, `extracted/`, `planning/`, `analysis/`, and `reports/` files. Its task record and durable files retain the raw retrieved material, metadata, extracted text, intermediate analysis, evidence and report versions. Persist the raw response before parsing or transforming it; a final report is not a substitute for its source evidence. Artifacts must remain available for later re-analysis and must not be stored only in memory or in an operating-system temporary directory.
 
 A task is checkpointed after each iteration and at state transitions. A failed or cancelled task retains collected sources and evidence; resume continues from saved task data. If atomic replacement requires staging, stage within the same task directory. Credentials and SDK session objects are never stored. Raw captures must exclude or redact credentials, cookies, authorization headers and other secrets.
 
@@ -49,3 +49,8 @@ Defaults are intentionally conservative: four research iterations, twelve search
 - [ADR-0004: Keep the research loop single-agent and parallelize I/O only](adr/0004-single-agent-bounded-parallelism.md)
 - [ADR-0005: Keep original materials immutable and minimize architecture](adr/0005-immutable-original-and-minimal-design.md)
 - [ADR-0006: Preserve raw research inputs and intermediate artifacts in the repository](adr/0006-durable-raw-evidence-and-intermediates.md)
+
+
+## Operational verification
+
+Run `npm run verify` before merging changes. It runs the unit tests, rejects OS temporary-directory usage in runtime/scripts, and verifies every saved task manifest and artifact SHA-256/byte count. Run `npm run verify:artifacts` after research runs to audit the on-disk artifact store independently.

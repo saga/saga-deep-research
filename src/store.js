@@ -1,26 +1,71 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 class ResearchStore {
   constructor(root = process.env.RESEARCH_DIR || '.data/research') {
     this.root = path.resolve(root);
+    this.repoRoot = path.resolve(process.cwd());
+    if (this.root !== this.repoRoot && !this.root.startsWith(this.repoRoot + path.sep)) {
+      throw new Error('RESEARCH_DIR must be inside the repository');
+    }
   }
 
   async init() {
     await fs.mkdir(this.root, { recursive: true });
   }
 
-  file(id) {
+  directory(id) {
     if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error('Invalid research id');
-    return path.join(this.root, id + '.json');
+    return path.join(this.root, id);
+  }
+
+  file(id) {
+    return path.join(this.directory(id), 'task.json');
+  }
+
+  async writeFileAtomic(target, content) {
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    const temp = target + '.' + process.pid + '.' + crypto.randomBytes(4).toString('hex') + '.tmp';
+    try {
+      await fs.writeFile(temp, content, { mode: 0o600, flag: 'wx' });
+      await fs.rename(temp, target);
+    } catch (error) {
+      await fs.rm(temp, { force: true }).catch(() => {});
+      throw error;
+    }
   }
 
   async save(task) {
     await this.init();
-    const target = this.file(task.id);
-    const temp = target + '.' + process.pid + '.tmp';
-    await fs.writeFile(temp, JSON.stringify(task, null, 2) + '\n', { mode: 0o600 });
-    await fs.rename(temp, target);
+    const dir = this.directory(task.id);
+    await fs.mkdir(dir, { recursive: true });
+    await this.writeFileAtomic(this.file(task.id), JSON.stringify(task, null, 2) + '\n');
+  }
+
+  async artifact(task, category, name, content, metadata = {}) {
+    if (!/^[a-z0-9_-]+$/i.test(category) || !/^[a-z0-9_.-]+$/i.test(name)) {
+      throw new Error('Invalid artifact path');
+    }
+    const dir = path.join(this.directory(task.id), category);
+    const body = Buffer.isBuffer(content) ? content : Buffer.from(String(content));
+    const target = path.join(dir, name);
+    await this.writeFileAtomic(target, body);
+    const manifestPath = path.join(this.directory(task.id), 'manifest.json');
+    let manifest = { researchId: task.id, artifacts: [] };
+    try { manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8')); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    manifest.artifacts = manifest.artifacts.filter((item) => item.path !== path.relative(this.directory(task.id), target));
+    manifest.artifacts.push({
+      path: path.relative(this.directory(task.id), target),
+      bytes: body.length,
+      sha256: crypto.createHash('sha256').update(body).digest('hex'),
+      savedAt: new Date().toISOString(),
+      ...metadata,
+    });
+    await this.writeFileAtomic(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+    return path.relative(this.directory(task.id), target);
   }
 
   async load(id) {
@@ -29,7 +74,8 @@ class ResearchStore {
 
   async list() {
     await this.init();
-    return (await fs.readdir(this.root)).filter((name) => name.endsWith('.json'));
+    return (await fs.readdir(this.root, { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory()).map((entry) => entry.name);
   }
 }
 

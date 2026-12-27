@@ -69,10 +69,14 @@ class ResearchEngine {
       while (task.iteration < this.limits.maxIterations && task.queries.length < this.limits.maxQueries) {
         if (signal && signal.aborted) throw new Error('Research cancelled');
         task.stage = 'planning';
-        const plan = parseJson(await this.model.complete(promptForPlan(task.question, {
+        const planPrompt = promptForPlan(task.question, {
           iteration: task.iteration, queries: task.queries, findings: task.findings,
           gaps: task.gaps, contradictions: task.contradictions,
-        })));
+        });
+        const planOutput = await this.model.complete(planPrompt);
+        await this.store.artifact(task, 'planning', 'iteration-' + (task.iteration + 1) + '.json',
+          JSON.stringify({ prompt: planPrompt, output: planOutput }, null, 2));
+        const plan = parseJson(planOutput);
         if (plan.stop || !Array.isArray(plan.questions) || !plan.questions.length) break;
 
         const candidates = plan.questions.flatMap((item) => (item.queries || []).map((query) => ({
@@ -86,9 +90,20 @@ class ResearchEngine {
         const results = [];
         for (let i = 0; i < batch.length; i += this.limits.maxParallel) {
           const group = batch.slice(i, i + this.limits.maxParallel);
-          const found = await Promise.all(group.map(async (item) => ({
-            ...item, results: await this.web.search(item.query, signal),
-          })));
+          const found = await Promise.all(group.map(async (item) => {
+            if (typeof this.web.searchDetailed === 'function') {
+              const capture = await this.web.searchDetailed(item.query, signal);
+              await this.store.artifact(task, 'search', 'iteration-' + (task.iteration + 1) + '-' +
+                crypto.createHash('sha256').update(item.query).digest('hex').slice(0, 12) + '.json',
+                capture.rawBody, { query: item.query, ...capture.metadata });
+              return { ...item, results: capture.results };
+            }
+            const results = await this.web.search(item.query, signal);
+            await this.store.artifact(task, 'search', 'iteration-' + (task.iteration + 1) + '-' +
+              crypto.createHash('sha256').update(item.query).digest('hex').slice(0, 12) + '.json',
+              JSON.stringify(results, null, 2), { query: item.query, captureType: 'provider-result-fallback' });
+            return { ...item, results };
+          }));
           results.push(...found);
         }
         task.queries.push(...batch.map((item) => item.query));
@@ -98,10 +113,25 @@ class ResearchEngine {
         }))).filter((source) => source.url && !known.has(source.url)).slice(0, this.limits.maxSources - task.sources.length);
 
         task.stage = 'reading';
-        const readSources = await Promise.all(newSources.map(async (source) => {
+        const readSources = await Promise.all(newSources.map(async (source, index) => {
+          const key = crypto.createHash('sha256').update(source.url).digest('hex').slice(0, 16);
           try {
-            return { ...source, text: await this.web.read(source.url, signal), readError: null };
+            if (typeof this.web.readDetailed === 'function') {
+              const capture = await this.web.readDetailed(source.url, signal);
+              await this.store.artifact(task, 'sources', key + '.raw.txt', capture.rawBody,
+                { sourceUrl: source.url, ...capture.metadata });
+              await this.store.artifact(task, 'extracted', key + '.txt', capture.text,
+                { sourceUrl: source.url, derivedFrom: 'sources/' + key + '.raw.txt' });
+              return { ...source, text: capture.text, rawArtifact: 'sources/' + key + '.raw.txt',
+                extractedArtifact: 'extracted/' + key + '.txt', readError: null };
+            }
+            const text = await this.web.read(source.url, signal);
+            await this.store.artifact(task, 'extracted', key + '.txt', text,
+              { sourceUrl: source.url, captureType: 'provider-extracted-text-only' });
+            return { ...source, text, extractedArtifact: 'extracted/' + key + '.txt', readError: null };
           } catch (error) {
+            await this.store.artifact(task, 'sources', key + '.read-error.json',
+              JSON.stringify({ sourceUrl: source.url, error: error.message, at: new Date().toISOString() }, null, 2));
             return { ...source, text: '', readError: error.message };
           }
         }));
@@ -109,9 +139,13 @@ class ResearchEngine {
         const usable = readSources.filter((source) => source.text);
         task.stage = 'analyzing';
         if (usable.length) {
-          const analysis = parseJson(await this.model.complete(promptForEvidence(task.question, usable.map((s) => ({
+          const evidencePrompt = promptForEvidence(task.question, usable.map((s) => ({
             title: s.title, url: s.url, text: s.text,
-          }))));
+          })));
+          const evidenceOutput = await this.model.complete(evidencePrompt);
+          await this.store.artifact(task, 'analysis', 'iteration-' + (task.iteration + 1) + '.json',
+            JSON.stringify({ prompt: evidencePrompt, output: evidenceOutput }, null, 2));
+          const analysis = parseJson(evidenceOutput);
           task.findings.push(...(analysis.findings || []).map((finding) => ({
             ...finding, iteration: task.iteration + 1,
           })));
@@ -126,7 +160,7 @@ class ResearchEngine {
       }
 
       task.stage = 'synthesizing';
-      task.report = await this.model.complete([
+      const reportPrompt = [
         'Write a concise, analytical research report answering the question.',
         'Use only the evidence below. Cite claims inline using [S1], [S2], etc. Do not invent sources.',
         'Separate established facts, analysis/inference, disagreements and unresolved questions.',
@@ -138,7 +172,9 @@ class ResearchEngine {
         'Evidence: ' + JSON.stringify(task.findings),
         'Remaining gaps: ' + JSON.stringify(task.gaps),
         'Contradictions: ' + JSON.stringify(task.contradictions),
-      ].join('\n\n'));
+      ].join('\n\n');
+      task.report = await this.model.complete(reportPrompt);
+      await this.store.artifact(task, 'reports', 'draft-' + new Date().toISOString().replace(/[:.]/g, '-') + '.md', task.report);
       task.status = 'completed';
       task.stage = 'completed';
       task.completedAt = new Date().toISOString();
