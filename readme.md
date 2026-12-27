@@ -30,7 +30,8 @@ Set `COPILOT_GITHUB_TOKEN` (or `GITHUB_TOKEN`), `TAVILY_API_KEY`, and optionally
 ```sh
 npm start -- research "Compare current approaches to X"
 npm start -- resume <research-id>
-npm test\nnpm run verify
+npm test
+npm run verify
 ```
 
 Research records, original retrievals and intermediate artifacts are stored under the repository-local `.data/research/<research-id>/` directory by default. Each task directory contains `task.json`, a hash/size `manifest.json`, and categorized raw search/source captures, extracted text, planning/evidence model outputs and report drafts. Use `npm run verify` to run tests plus storage-integrity and no-OS-temp checks. They are retained for future re-analysis, not only held in memory or written to OS temp directories. The `original/` directory is immutable raw material.
