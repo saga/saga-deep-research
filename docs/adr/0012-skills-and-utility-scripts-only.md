@@ -12,7 +12,7 @@
 - 仓库只维护研究方法、Skills、文档和必要的辅助脚本，不作为独立应用发布。
 - 研究规划、搜索、阅读、证据分析、迭代和报告综合由调用方当前的 Agent 执行；本仓库不实现第二套研究编排运行时。
 - 所有可执行代码统一放在 `.scripts/`。不设置 `src/` 或顶层 `scripts/`。
-- 保留 Smart Function、Office/PDF 提取和视觉语义分析等明确的辅助工具；Copilot 适配代码仅供 Smart Function 使用。
+- 保留 Smart Function、Office/PDF 提取和视觉语义分析等明确的辅助工具；模型 SDK 适配代码仅供 Smart Function 使用。
 - Skills 遵循 Agent Skills 标准：每个技能使用 `.skills/<kebab-case-name>/SKILL.md`，并通过 YAML frontmatter 声明与目录名一致的 `name` 和简洁的 `description`。不使用 `index.md` 作为技能入口，不保留空技能目录。
 - Skills 正文使用普通 Markdown，不要求安装特定 Agent SDK 或使用特定模型供应商。辅助工具是可选项，不是使用 Skills 的前置条件。
 - 原始材料目录 `original/` 保持只读。

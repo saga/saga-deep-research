@@ -12,6 +12,8 @@ function parseArgs(argv) {
     if (arg === '--prompt' || arg === '-p') options.prompt = argv[++i];
     else if (arg === '--provider') options.provider = argv[++i];
     else if (arg === '--model') options.model = argv[++i];
+    else if (arg === '--tier') options.tier = argv[++i];
+    else if (arg === '--effort') options.effort = argv[++i];
     else if (arg === '--output' || arg === '-o') options.output = argv[++i];
     else if (arg === '--from-page') options.fromPage = Number(argv[++i]);
     else if (arg === '--to-page') options.toPage = Number(argv[++i]);
@@ -57,7 +59,8 @@ async function main() {
   if (options.help) {
     process.stdout.write('用法：node .scripts/analyze-visual.js <图片或PDF...> --prompt "分析要求" [--from-page 1] [--to-page 10] [--dpi 144] [--output result.json] [--provider copilot|workbuddy] [--model 模型ID]\n' +
       '支持 PNG/JPEG/WebP/GIF 和 PDF。PDF 使用 pdftoppm 渲染页面，不执行 OCR。单次最多 20 页。\n' +
-      '默认使用 Copilot SDK；--provider workbuddy（或 SMART_FUNC_PROVIDER=workbuddy）使用本机 Workbuddy SDK，--model 或 WORKBUDDY_MODEL 指定模型。\n');
+      '默认使用 Copilot SDK；--provider workbuddy（或 SMART_FUNC_PROVIDER=workbuddy）使用 Workbuddy SDK。\n' +
+      'Workbuddy 模型：默认 fast 链（hy4.1-flash → kimi-k3.2-flash → deepseek-v4.1-flash），--tier strong（或 minimax-m4 模型）用强力模型；--effort 默认 high（分析汇总可传 max）。\n');
     return;
   }
 
@@ -95,6 +98,8 @@ async function main() {
     files: imageFiles,
     provider: options.provider,
     model: options.model,
+    tier: options.tier,
+    effort: options.effort,
   });
 
   const record = { id, createdAt: new Date().toISOString(), inputs, images: imageFiles, prompt: options.prompt, result };

@@ -13,7 +13,7 @@
 
 ## 限制
 
-- 当前 Smart Function 的 Copilot 适配器要求模型支持 Vision；不支持时应显式报错，不得静默退化为文本分析。
+- Smart Function 所选模型与适配器（Copilot 或 Workbuddy）必须支持 Vision；不支持时应显式报错，不得静默退化为文本分析。
 - 单次最多发送 20 张图片，长 PDF 需分批处理。
 - PDF 页面渲染依赖系统 Poppler；不增加 OCR 依赖。
 - 视觉模型可能误读小字、表格和复杂版面；关键数值应保留页码并人工核对原图。

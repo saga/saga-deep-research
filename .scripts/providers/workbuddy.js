@@ -1,13 +1,11 @@
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
-const os = require('node:os');
 const path = require('node:path');
-const zlib = require('node:zlib');
 const { query } = require('@tencent-ai/agent-sdk');
 
 const STRUCTURED_OUTPUT_TOOL = 'StructuredOutput';
 const STRUCTURED_DATA_KEY = 'data';
-const DEFAULT_TIMEOUT_MS = 120000;
+const DEFAULT_TIMEOUT_MS = 300000;
 const IMAGE_MEDIA_TYPES = new Map([
   ['.png', 'image/png'],
   ['.jpg', 'image/jpeg'],
@@ -16,120 +14,94 @@ const IMAGE_MEDIA_TYPES = new Map([
   ['.gif', 'image/gif'],
 ]);
 
-// 参考 vocal-saga literature-service：按顺序退让，credits 指定时必须精确匹配，避免厂商调价后悄悄换贵。
-const PREFERRED_MODELS = [
-  { id: 'deepseek-v4.1-flash', credits: 0 },
-  { id: 'glm-5.3-flash' },
-  { id: 'hy3' },
+// 模型链：fast 首选 hy4.1-flash 免费档，免费额度/可用性失败后依次回退 kimi-k3.2-flash、deepseek-v4.1-flash；
+// strong 对应稍强力的 minimax-m4。显式指定 model（或 WORKBUDDY_MODEL）时只使用该模型。
+const MODEL_TIERS = Object.freeze({
+  fast: ['hy4.1-flash', 'kimi-k3.2-flash', 'deepseek-v4.1-flash'],
+  strong: ['minimax-m4'],
+});
+
+// 产品配置中各模型支持的 reasoning effort；hy4.1-flash 仅支持 high，deepseek-v4.1-flash 不支持 medium/xhigh。
+const MODEL_SUPPORTED_EFFORTS = Object.freeze({
+  'hy4.1-flash': ['high'],
+  'kimi-k3.2-flash': ['low', 'medium', 'high', 'xhigh', 'max'],
+  'deepseek-v4.1-flash': ['low', 'high', 'max'],
+  'minimax-m4': ['low', 'medium', 'high', 'xhigh', 'max'],
+});
+
+const EFFORT_ORDER = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+
+// 从 WorkBuddy 桌面宿主内运行脚本时，避免把宿主会话代理/工具钩子变量传给独立子 CLI。
+const HOST_ENV_KEYS_TO_CLEAR = [
+  'CODEBUDDY_SERVICE_PROXY_URL',
+  'CODEBUDDY_HOST',
+  'CODEBUDDY_FORCE_HEADLESS_BUNDLE',
+  'CODEBUDDY_FORCE_LITE_WB_BUNDLE',
+  'CODEBUDDY_API_KEY_HELPER_DISABLED',
+  'CODEBUDDY_DISABLE_PRODUCT_CACHE',
+  'CODEBUDDY_DOCUMENT_IPC_ADDRESS',
+  'CODEBUDDY_DOCUMENT_TOKEN',
 ];
 
-function parseCredits(raw) {
-  if (typeof raw !== 'string') return null;
-  const match = /^x?\s*(-?\d+(?:\.\d+)?)/i.exec(raw.trim());
-  if (!match) return null;
-  const value = Number(match[1]);
-  return Number.isFinite(value) ? value : null;
-}
+// 部分模型在鉴权失败、额度耗尽或限流时会先吐出错误文本而非结构化错误，需立即中断并尝试链上下一个模型。
+const FATAL_STREAM_TEXT_RE = /(401\s+Unauthorized|403\s+Forbidden|Authentication required|Please use \/login|insufficient\s+(?:credits|quota|balance)|quota\s+(?:exceeded|exhausted)|rate\s*limit|额度不足|配额已用完|余额不足)/i;
 
-function positiveInteger(value) {
-  const parsed = typeof value === 'number' ? value : Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
-}
-
-function modelsFromConfig(raw) {
-  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.models)) return [];
-  return raw.models.flatMap((item) => {
-    const id = typeof item?.id === 'string' ? item.id.trim() : '';
-    if (!id) return [];
-    const maxInputTokens = positiveInteger(item.maxInputTokens);
-    return [{ id, credits: parseCredits(item.credits), ...(maxInputTokens ? { maxInputTokens } : {}) }];
-  });
-}
-
-function decodeProductConfig(text) {
-  let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return [];
-  }
-  const direct = modelsFromConfig(parsed);
-  if (direct.length || typeof parsed !== 'string') return direct;
-  try {
-    const decoded = zlib.gunzipSync(Buffer.from(parsed, 'base64')).toString('utf8');
-    return modelsFromConfig(JSON.parse(decoded));
-  } catch {
-    return [];
+class WorkbuddyModelError extends Error {
+  constructor(message, { retryable = true, auth = false } = {}) {
+    super(message);
+    this.name = 'WorkbuddyModelError';
+    this.retryable = retryable;
+    this.auth = auth;
   }
 }
 
-function readModelsJson(filePath) {
-  try {
-    return modelsFromConfig(JSON.parse(fs.readFileSync(filePath, 'utf8')));
-  } catch {
-    return [];
-  }
+function cleanHostEnvOverrides() {
+  return Object.fromEntries(HOST_ENV_KEYS_TO_CLEAR.map((key) => [key, undefined]));
 }
 
-function mergeCatalog(base, overrides) {
-  const merged = new Map(base.map((model) => [model.id, model]));
-  for (const override of overrides) {
-    const previous = merged.get(override.id);
-    merged.set(override.id, { ...previous, ...override, credits: override.credits ?? previous?.credits ?? null });
-  }
-  return [...merged.values()];
-}
+// 若已完成 WorkBuddy AI 独立 CLI 登录（.data/workbuddy/auth.info），自动复用其会话、产品配置与桌面端 CLI bundle。
+const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const STANDALONE_DIR = path.join(REPO_ROOT, '.data', 'workbuddy');
+const WB_APP_CLI_BUNDLE = '/Applications/WorkBuddy AI.app/Contents/Resources/app.asar.unpacked/cli/dist/codebuddy-lite-wb.mjs';
 
-/** 读取本机 CodeBuddy/Workbuddy 模型目录；读不到时返回空数组。 */
-function readModelCatalog(options = {}) {
-  const envFile = (process.env.ACC_PRODUCT_CONFIG_PATH || '').trim();
-  let base = envFile ? modelsFromConfigSafe(() => decodeProductConfig(fs.readFileSync(envFile, 'utf8'))) : [];
-  if (!base.length) {
-    const dir = options.localStorageDir || path.join(os.homedir(), '.codebuddy', 'local_storage');
-    let files = [];
-    try {
-      files = fs.readdirSync(dir)
-        .filter((name) => name.endsWith('.info'))
-        .map((name) => {
-          const full = path.join(dir, name);
-          try { return { full, mtime: fs.statSync(full).mtimeMs }; } catch { return null; }
-        })
-        .filter(Boolean)
-        .sort((a, b) => b.mtime - a.mtime);
-    } catch {
-      files = [];
-    }
-    for (const { full } of files) {
-      try {
-        const models = decodeProductConfig(fs.readFileSync(full, 'utf8').trim());
-        if (models.length) { base = models; break; }
-      } catch { /* 继续尝试下一份缓存 */ }
-    }
-  }
-  const userModels = readModelsJson(options.userModelsPath || path.join(os.homedir(), '.codebuddy', 'models.json'));
-  const projectModels = options.projectRoot !== null
-    ? readModelsJson(path.join(options.projectRoot || process.cwd(), '.codebuddy', 'models.json'))
+function resolveModelChain(options = {}) {
+  const explicit = String(
+    options.model
+      || process.env.WORKBUDDY_MODEL
+      || process.env.LOCAL_WORKBUDDY_MODEL
+      || process.env.CODEBUDDY_DEFAULT_MODEL
+      || '',
+  ).trim();
+  const extra = Array.isArray(options.fallbackModels)
+    ? options.fallbackModels.map((m) => String(m || '').trim()).filter(Boolean)
     : [];
-  return mergeCatalog(mergeCatalog(base, userModels), projectModels);
-}
-
-function modelsFromConfigSafe(read) {
-  try { return read(); } catch { return []; }
-}
-
-/** `auto` 或空值视为未指定：优先选偏好/免费模型，目录不可用时返回空串（交给 CLI 默认模型）。 */
-function resolveWorkbuddyModel(explicit, catalog = readModelCatalog()) {
-  const value = String(explicit || '').trim();
-  if (value && value.toLowerCase() !== 'auto') return value;
-  for (const rule of PREFERRED_MODELS) {
-    const hit = catalog.find((m) => m.id === rule.id && (rule.credits === undefined || m.credits === rule.credits));
-    if (hit) return hit.id;
+  if (explicit && explicit.toLowerCase() !== 'auto') {
+    return [...new Set([explicit, ...extra])];
   }
-  const free = catalog.find((m) => m.credits === 0);
-  return free ? free.id : '';
+  const tierName = String(options.tier || process.env.WORKBUDDY_TIER || 'fast').trim().toLowerCase();
+  if (!MODEL_TIERS[tierName]) {
+    throw new Error('不支持的 Workbuddy 模型档位：' + tierName + '（支持 fast、strong，或显式指定 model）');
+  }
+  return [...new Set([...MODEL_TIERS[tierName], ...extra])];
 }
 
-/** 从文本中提取第一个完整 JSON 对象/数组（支持代码围栏、前后解释文字、data 字符串多余尾括号）。 */
+/** 选择不超过请求档位的最高受支持 effort；模型只有更高档位时回退到其支持档位（如 hy4.1-flash 的 high）。 */
+function resolveEffortForModel(model, requested) {
+  const effort = String(requested || process.env.WORKBUDDY_EFFORT || 'high').trim().toLowerCase();
+  if (!EFFORT_ORDER.includes(effort)) {
+    throw new Error('不支持的 Workbuddy 思考强度：' + effort + '（可选 ' + EFFORT_ORDER.join(', ') + '）');
+  }
+  const supported = MODEL_SUPPORTED_EFFORTS[model];
+  if (!supported || !supported.length || supported.includes(effort)) return effort;
+  const targetRank = EFFORT_ORDER.indexOf(effort);
+  const below = supported
+    .filter((e) => EFFORT_ORDER.includes(e) && EFFORT_ORDER.indexOf(e) <= targetRank)
+    .sort((a, b) => EFFORT_ORDER.indexOf(b) - EFFORT_ORDER.indexOf(a));
+  if (below.length) return below[0];
+  return supported.includes('high') ? 'high' : supported[0];
+}
+
+/** 从文本中提取第一个完整 JSON 对象/数组（支持代码围栏、前后解释文字、字符串多余尾括号）。 */
 function parseJsonValue(text) {
   const original = String(text ?? '').trim();
   if (!original) return null;
@@ -206,27 +178,50 @@ function unwrapStructuredOutput(value, schema) {
 
 class WorkbuddyProvider {
   constructor(options = {}) {
-    this.model = resolveWorkbuddyModel(
-      options.model || process.env.WORKBUDDY_MODEL || process.env.LOCAL_WORKBUDDY_MODEL || process.env.CODEBUDDY_DEFAULT_MODEL,
-    );
+    this.model = options.model || '';
+    this.tier = options.tier || '';
+    this.effort = options.effort || '';
     this.thinking = options.thinking;
-    this.effort = options.effort;
+    this.timeoutMs = options.timeoutMs;
+    const defaultAuthFile = path.join(STANDALONE_DIR, 'auth.info');
+    const defaultProductConfig = path.join(STANDALONE_DIR, 'product-config.json');
+    this.authFilePath = options.authFilePath
+      || process.env.WORKBUDDY_AUTH_FILE_PATH
+      || (fs.existsSync(defaultAuthFile) ? defaultAuthFile : '');
+    this.productConfigPath = options.productConfigPath
+      || process.env.WORKBUDDY_PRODUCT_CONFIG_PATH
+      || (this.authFilePath && fs.existsSync(defaultProductConfig) ? defaultProductConfig : '');
+    const preferWbBundle = this.authFilePath && fs.existsSync(WB_APP_CLI_BUNDLE);
+    this.pathToCodebuddyCode = options.pathToCodebuddyCode
+      || process.env.WORKBUDDY_PATH_TO_CODEBUDDY_CODE
+      || (preferWbBundle ? WB_APP_CLI_BUNDLE : '');
+    this.queryFn = options.queryFn || query;
     this.active = new Set();
   }
 
-  buildOptions(schema, options) {
+  buildOptions(model, schema, options) {
+    const effort = resolveEffortForModel(model, options.effort || this.effort);
+    const thinking = options.thinking || this.thinking;
+    const pathToCodebuddyCode = options.pathToCodebuddyCode || this.pathToCodebuddyCode;
+    const authFilePath = options.authFilePath || this.authFilePath;
+    const productConfigPath = options.productConfigPath || this.productConfigPath;
+    const env = cleanHostEnvOverrides();
+    if (productConfigPath) env.ACC_PRODUCT_CONFIG_PATH = productConfigPath;
+    if (authFilePath) env.CODEBUDDY_AUTH_FILE_PATH = authFilePath;
     const canUseTool = async (toolName) => {
       if (schema && toolName === STRUCTURED_OUTPUT_TOOL) return { behavior: 'allow' };
       return { behavior: 'deny', message: 'Smart Function 不允许执行工具：' + toolName };
     };
     const base = {
-      ...(this.model ? { model: this.model } : {}),
+      model,
       cwd: process.cwd(),
       permissionMode: 'default',
       settingSources: [],
       persistSession: false,
-      ...(this.thinking ? { thinking: this.thinking } : {}),
-      ...(this.effort || options.effort ? { effort: options.effort || this.effort } : {}),
+      effort,
+      ...(thinking ? { thinking } : {}),
+      env,
+      ...(pathToCodebuddyCode ? { pathToCodebuddyCode } : {}),
       ...(options.systemPrompt ? { systemPrompt: { append: options.systemPrompt } } : {}),
       canUseTool,
     };
@@ -262,29 +257,42 @@ class WorkbuddyProvider {
     })();
   }
 
-  async complete(prompt, options = {}) {
+  async runOnce(prompt, model, options) {
     const schema = options.schema;
-    const timeoutMs = options.timeoutMs || Number(process.env.WORKBUDDY_TIMEOUT_MS) || DEFAULT_TIMEOUT_MS;
+    const timeoutMs = options.timeoutMs || this.timeoutMs || Number(process.env.WORKBUDDY_TIMEOUT_MS) || DEFAULT_TIMEOUT_MS;
     const sdkPrompt = await this.buildPrompt(prompt, options.attachments);
-    const sdkOptions = this.buildOptions(schema, options);
+    const sdkOptions = this.buildOptions(model, schema, options);
 
     let queryHandle;
-    let timer;
-    let timedOut = false;
     let iterator;
-    const timeoutPromise = new Promise((_, reject) => {
-      timer = setTimeout(() => {
-        timedOut = true;
-        try { Promise.resolve(queryHandle?.interrupt()).catch(() => {}); } catch { /* 忽略中断异常 */ }
-        reject(new Error('Workbuddy 调用超时（' + (timeoutMs / 1000).toFixed(0) + 's 内未返回）'));
-      }, timeoutMs);
-      timer.unref?.();
-    });
+    let timer;
+    let finishedNaturally = false;
+    let timedOut = false;
+    let rejectExternal;
+    const timeoutPromise = new Promise((_, reject) => { rejectExternal = reject; });
+    const onAbort = () => {
+      try { Promise.resolve(queryHandle?.interrupt()).catch(() => {}); } catch { /* 忽略 */ }
+      rejectExternal(new WorkbuddyModelError('模型调用已取消', { retryable: false }));
+    };
+    if (options.signal?.aborted) throw new WorkbuddyModelError('模型调用已取消', { retryable: false });
+    options.signal?.addEventListener('abort', onAbort, { once: true });
+    timer = setTimeout(() => {
+      timedOut = true;
+      try { Promise.resolve(queryHandle?.interrupt()).catch(() => {}); } catch { /* 忽略 */ }
+      rejectExternal(new WorkbuddyModelError('模型 ' + model + ' 调用超时（' + (timeoutMs / 1000).toFixed(0) + 's）'));
+    }, timeoutMs);
+    timer.unref?.();
 
     let text = '';
     let structuredOutput;
+    const cleanup = () => {
+      if (finishedNaturally || !queryHandle) return;
+      try { void Promise.resolve(iterator?.return?.()).catch(() => {}); } catch { /* 忽略 */ }
+      try { queryHandle.transport?.close?.(); } catch { /* 忽略 */ }
+    };
+
     try {
-      queryHandle = query({ prompt: sdkPrompt, options: sdkOptions });
+      queryHandle = this.queryFn({ prompt: sdkPrompt, options: sdkOptions });
       this.active.add(queryHandle);
       iterator = queryHandle[Symbol.asyncIterator]();
       const consume = (async () => {
@@ -295,13 +303,24 @@ class WorkbuddyProvider {
           if (raw.type === 'assistant' && Array.isArray(raw.message?.content)) {
             for (const part of raw.message.content) {
               if (part?.type === 'text' && typeof part.text === 'string' && part.text.trim()) {
-                text += (text ? '\n' : '') + part.text;
+                const piece = part.text.trim();
+                if (FATAL_STREAM_TEXT_RE.test(piece)) {
+                  throw new WorkbuddyModelError('模型 ' + model + ' 返回错误：' + piece.slice(0, 200), {
+                    auth: /401|403|Authentication|login/i.test(piece),
+                  });
+                }
+                text += (text ? '\n' : '') + piece;
               }
             }
           }
           if (raw.type === 'result') {
-            if (raw.subtype && raw.subtype !== 'success') {
-              throw new Error('Workbuddy 执行失败：' + String(raw.error?.message || raw.error || raw.subtype));
+            finishedNaturally = true;
+            if ((raw.subtype && raw.subtype !== 'success') || raw.is_error) {
+              const detail = raw.error?.message || raw.error || (Array.isArray(raw.errors) ? raw.errors.join('; ') : '') || raw.subtype || 'is_error';
+              const msg = String(detail);
+              throw new WorkbuddyModelError('模型 ' + model + ' 执行失败：' + msg.slice(0, 300), {
+                auth: /401|403|Authentication|login|Unauthorized/i.test(msg),
+              });
             }
             if (raw.structured_output !== undefined) structuredOutput = raw.structured_output;
             if (!text.trim() && typeof raw.result === 'string') text = raw.result;
@@ -310,22 +329,21 @@ class WorkbuddyProvider {
       })();
       await Promise.race([consume, timeoutPromise]);
     } catch (error) {
-      if (timedOut) {
-        try { Promise.resolve(queryHandle?.interrupt()).catch(() => {}); } catch { /* 忽略中断异常 */ }
-        if (iterator?.return) void Promise.resolve(iterator.return()).catch(() => {});
-        throw new Error('Workbuddy 调用超时（' + (timeoutMs / 1000).toFixed(0) + 's 内未返回）');
-      }
-      throw error instanceof Error && error.message.startsWith('Workbuddy')
-        ? error
-        : new Error('Workbuddy Agent SDK 调用失败：' + (error?.message || String(error)));
+      if (error instanceof WorkbuddyModelError) throw error;
+      const msg = error?.message || String(error);
+      throw new WorkbuddyModelError('Workbuddy Agent SDK 调用失败（模型 ' + model + '）：' + msg, {
+        auth: /401|403|Authentication|login|Unauthorized/i.test(msg),
+      });
     } finally {
       clearTimeout(timer);
+      options.signal?.removeEventListener('abort', onAbort);
       this.active.delete(queryHandle);
+      cleanup();
     }
 
     if (!schema) {
       const content = text.trim();
-      if (!content) throw new Error('Workbuddy SDK returned an empty response');
+      if (!content) throw new WorkbuddyModelError('模型 ' + model + ' 返回为空');
       return content;
     }
 
@@ -337,23 +355,50 @@ class WorkbuddyProvider {
       : unwrapStructuredOutput(parseJsonValue(text), schema);
     const value = fromTool !== undefined ? fromTool : fromText;
     if (value === undefined || value === null) {
-      throw new Error('Workbuddy 返回内容不是有效 JSON：' + text.trim().slice(0, 300));
+      throw new WorkbuddyModelError('模型 ' + model + ' 返回内容不是有效 JSON：' + text.trim().slice(0, 300));
     }
     return JSON.stringify(value);
+  }
+
+  async complete(prompt, options = {}) {
+    const chain = resolveModelChain({
+      model: options.model || this.model,
+      tier: options.tier || this.tier,
+      fallbackModels: options.fallbackModels,
+    });
+    const errors = [];
+    let hasAuthError = false;
+    for (const model of chain) {
+      try {
+        return await this.runOnce(prompt, model, options);
+      } catch (error) {
+        if (options.signal?.aborted || error?.retryable === false) throw error;
+        if (error?.auth) hasAuthError = true;
+        errors.push('- ' + error.message);
+      }
+    }
+    const hint = hasAuthError
+      ? '\n提示：本机 CodeBuddy 登录态无效或已过期。请在本机 CodeBuddy CLI 执行 /login 登录，或设置 CODEBUDDY_API_KEY / CODEBUDDY_AUTH_TOKEN 后重试；也可通过 WORKBUDDY_MODEL 指定其他可用模型。'
+      : '';
+    throw new Error('Workbuddy 模型调用全部失败（尝试顺序：' + chain.join(' → ') + '）：\n' + errors.join('\n') + hint);
   }
 
   async close() {
     const pending = [...this.active];
     this.active.clear();
-    await Promise.allSettled(pending.map((item) => item.interrupt()));
+    for (const item of pending) {
+      try { item.transport?.close?.(); } catch { /* 忽略 */ }
+    }
   }
 }
 
 module.exports = {
   WorkbuddyProvider,
-  resolveWorkbuddyModel,
-  readModelCatalog,
+  WorkbuddyModelError,
+  resolveModelChain,
+  resolveEffortForModel,
   parseJsonValue,
   wrapStructuredSchema,
   unwrapStructuredOutput,
+  MODEL_TIERS,
 };

@@ -42,8 +42,13 @@ npm run analyze:visual -- ./扫描件.pdf --from-page 1 --to-page 5 --prompt "�
 ```
 
 - Office/PDF 提取使用 `officeparser`。
-- Smart Function 使用 Microsoft Copilot SDK；配置 `COPILOT_GITHUB_TOKEN` 或 `GITHUB_TOKEN`，可选配置 `COPILOT_MODEL` 和 `COPILOT_HOME`。
-- 视觉分析直接发送图片附件；PDF 页面通过 Poppler 的 `pdftoppm` 渲染，不使用 OCR。单次最多 20 张图像。
+- Smart Function 默认使用 Microsoft Copilot SDK（配置 `COPILOT_GITHUB_TOKEN` 或 `GITHUB_TOKEN`，可选 `COPILOT_MODEL`、`COPILOT_HOME`）；也可切换到 Workbuddy SDK（`@tencent-ai/agent-sdk`）。
+- Workbuddy SDK 配置方式：
+  - 开关：`SMART_FUNC_PROVIDER=workbuddy`，或 `smartFunc({ provider: 'workbuddy', ... })`、`analyze-visual.js --provider workbuddy`。
+  - 认证：使用本机 CodeBuddy CLI 登录态（需先在本机 CodeBuddy CLI 执行 `/login`，与 WorkBuddy 桌面端加密凭据相互独立），或设置 `CODEBUDDY_API_KEY` / `CODEBUDDY_AUTH_TOKEN`。
+  - 模型：默认 `fast` 链 `hy4.1-flash`（免费）→ `kimi-k3.2-flash` → `deepseek-v4.1-flash`（前一模型额度耗尽或调用失败时自动回退）；`--tier strong` / `WORKBUDDY_TIER=strong` 使用 `minimax-m4`；`--model` / `WORKBUDDY_MODEL` 可固定指定模型。
+  - 思考强度：`WORKBUDDY_EFFORT` 或 `--effort` 控制，默认 `high`；分析汇总场景建议 `max`（自动映射到模型支持的档位，例如 `hy4.1-flash` 仅支持 `high`）。超时默认 `300000ms`（`WORKBUDDY_TIMEOUT_MS`）。
+- 视觉分析直接发送图片附件（Workbuddy 通道以 base64 图像块发送）；PDF 页面通过 Poppler 的 `pdftoppm` 渲染，不使用 OCR。单次最多 20 张图像。
 - 脚本产生的本地材料写入独立目录或 `.data/`，不要修改 `original/`。
 
 ## 独立的批量预分析
@@ -58,7 +63,7 @@ npm run pre-analyze -- --dir ./original
 npm run pre-analyze:search -- "Snowflake micro-partition pruning"
 ```
 
-默认直接调用 OpenAI Embeddings API（`text-embedding-3-small`），也可配置其他兼容 API；不依赖 Ollama 或本地 Embedding 服务。标签生成复用 Smart Function/Copilot。索引位于 `.data/pre-analysis/index.sqlite`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
+默认直接调用 OpenAI Embeddings API（`text-embedding-3-small`），也可配置其他兼容 API；不依赖 Ollama 或本地 Embedding 服务。标签生成复用 Smart Function 当前配置的模型（`SMART_FUNC_PROVIDER` 可选 `copilot` 或 `workbuddy`）。索引位于 `.data/pre-analysis/index.sqlite`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
 
 ## 引用检查
 
