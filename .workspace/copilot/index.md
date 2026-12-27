@@ -1,0 +1,1 @@
+# folder is for Github Copilot and Microsoft Copilot SDK.
