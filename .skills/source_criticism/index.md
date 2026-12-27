@@ -1,13 +1,13 @@
-# Source criticism
+# 来源批判与评价
 
-Assess a source in the context of the specific claim and research question. Keep material type separate from publisher authority, independence and claim epistemic status. A prestigious publisher or domain is not sufficient evidence of quality.
+结合具体主张和研究问题评价来源。材料类型必须与发布者权威性、独立性和主张认知状态分开。发布机构知名或域名权威，并不足以证明材料质量。
 
-Record what the source is (raw data, primary record, normative document, research publication, official technical documentation, vendor statement, independent analysis or author opinion), who published it, when, which version, its methods, data provenance, conflicts of interest and concrete limitations. Use `unknown` when metadata is unavailable.
+记录材料性质（原始数据、原始记录、规范性文件、研究出版物、官方技术文档、厂商陈述、独立分析或作者观点）、发布者、发布时间、版本、研究方法、数据溯源、利益冲突和具体局限。元数据不可得时使用 `unknown`。
 
-A source can be authoritative for one question and unsuitable for another:
-- A standard is authoritative about its normative text, not proof that a system complies.
-- Vendor documentation can establish what the vendor documents about its product; vendor performance claims need independent testing.
-- Original data still needs sampling, coverage, collection-method and quality checks.
-- Secondary analysis can be useful, but distinguish its interpretation from the underlying primary evidence.
+同一来源对某个问题可能具有权威性，对另一个问题却不适用：
+- 标准对其规范文本具有权威性，但不能证明系统符合标准。
+- 厂商文档可以说明厂商如何描述其产品；厂商性能主张需要独立测试。
+- 原始数据仍需检查采样、覆盖范围、采集方法和数据质量。
+- 二手分析可以提供参考，但必须区分作者解释与底层一手证据。
 
-For each claim, ask whether the cited passage directly supports, contradicts, qualifies or merely contextualizes it. Seek independent corroboration for consequential or contested claims. Treat undated/stale pages cautiously. Never let an LLM-generated summary replace the underlying source, and never turn an attributed statement into a verified fact without verification.
+针对每条主张，判断引用段落是直接支持、反驳、限定，还是仅提供背景。对影响重大的主张或存在争议的主张，寻找独立佐证。谨慎对待没有日期或已经过时的页面。不得用 LLM 生成的摘要替代原始来源；未经验证，不得把来源陈述改写成已核实事实。

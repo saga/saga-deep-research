@@ -1,3 +1,3 @@
-# Search web
+# 网页搜索
 
-Search the public web for a specific research question. Prefer primary sources, official documentation, standards, papers and original datasets. Return title, URL, short snippet and publication date when available. Do not treat snippets as verified evidence; fetch and inspect the source before extracting claims.
+围绕具体研究问题搜索公开网络。优先查找一手来源、官方文档、标准、论文和原始数据集。可获得时返回标题、URL、简短摘要和发布日期。不得把搜索摘要当作已核实证据；提取主张之前必须读取并检查原始来源。

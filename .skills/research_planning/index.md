@@ -1,3 +1,3 @@
-# Research planning
+# 研究规划
 
-Break the user's question into the smallest useful set of answerable sub-questions. Prefer independent questions and concise queries. Identify what evidence would resolve each question. Reuse findings already collected, avoid duplicate queries, and stop when the evidence is sufficient or the task budget is exhausted.
+将用户的问题拆分为数量尽可能少、但足以回答问题的子问题。优先选择相互独立的问题和简洁查询。明确每个问题需要什么证据才能解决。复用已经收集的发现，避免重复查询；证据充分或任务预算耗尽时停止。

@@ -1,19 +1,19 @@
-# ADR-0002: Use Microsoft Copilot SDK v2 in an isolated, tool-restricted runtime
+# ADR-0002：在隔离且限制工具的运行时中使用 Microsoft Copilot SDK v2
 
-- Status: Accepted
-- Date: 2026-12-27
+- 状态：已接受
+- 日期：2026-12-27
 
-## Context
+## 背景
 
-The project needs a supported model integration while keeping web search and source retrieval under workflow control. The previous GitHub-scoped SDK package was superseded by Microsoft's `@microsoft/copilot-sdk` package. Running the SDK in-process also shares the application process failure boundary.
+项目需要受支持的模型集成，同时确保网页搜索和来源读取由 Workflow 控制。此前 GitHub 范围的 SDK 包已由 Microsoft 的 `@microsoft/copilot-sdk` 包取代。在应用进程内运行 SDK，也会让 SDK 与 Workflow 共用故障边界。
 
-## Decision
+## 决策
 
-Use `@microsoft/copilot-sdk` v2. Create sessions in `empty` mode and provide an empty available-tools list. Run the SDK through `RuntimeConnection.forSpawnedStdio()` so the SDK runtime is a child process rather than sharing the workflow process. Keep model selection and the Copilot home directory configurable through environment variables.
+使用 `@microsoft/copilot-sdk` v2。创建会话时使用 `empty` 模式，并提供空的可用工具列表。通过 `RuntimeConnection.forSpawnedStdio()` 运行 SDK，使 SDK 运行时作为子进程运行，不与 Workflow 共用进程。模型选择和 Copilot 主目录通过环境变量配置。
 
-## Consequences
+## 影响
 
-- The agent cannot independently invoke shell, filesystem, browser or other Copilot tools; research I/O remains in the workflow provider.
-- The spawned runtime provides process isolation, but does not replace timeouts, error handling or lifecycle cleanup in the host.
-- SDK upgrades must be checked against the v2 API and runtime behavior; changing the package name alone is not a valid migration.
-- Requires a supported Node.js runtime and the platform-specific SDK runtime dependencies.
+- Agent 无法自行调用 Shell、文件系统、浏览器或其他 Copilot 工具；研究 I/O 由 Workflow Provider 负责。
+- 子进程提供进程隔离，但不能替代宿主进程中的超时、错误处理和生命周期清理。
+- SDK 升级必须检查 v2 API 和运行时行为；仅修改包名不构成有效迁移。
+- 需要受支持的 Node.js 运行时及平台对应的 SDK 运行依赖。

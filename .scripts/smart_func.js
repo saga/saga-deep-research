@@ -9,8 +9,8 @@ function parseStructuredOutput(text) {
 }
 
 /**
- * Small prompt + context + files helper. Pass a Zod schema to validate the
- * returned object; schema validation is deterministic and does not add a model call.
+ * 轻量的 Prompt + 上下文 + 文件调用辅助函数。
+ * 可传入 Zod Schema 校验返回对象；结构校验由代码完成，不会额外调用模型。
  */
 async function smartFunc({ prompt, context = null, files = [], schema, model } = {}) {
   if (!prompt || !prompt.trim()) throw new TypeError('prompt is required');

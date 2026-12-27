@@ -1,3 +1,3 @@
-# Evidence analysis
+# 证据分析
 
-Extract only claims supported by supplied source text. Every finding must include its source URL, a short exact quote and a confidence label. Keep facts separate from inference. Record contradictory evidence and unresolved gaps. Never fabricate a quotation, source, publication date or citation.
+只提取所提供来源文本能够支持的主张。每条发现必须包含来源 URL、简短的精确引文和置信标签。事实必须与推断分开。记录矛盾证据和未解决的缺口。不得编造引文、来源、发布日期或引用。

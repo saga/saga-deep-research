@@ -2,11 +2,11 @@
 
 ## 目的
 
-研究系统不能把搜索结果、原始数据、标准、厂商宣传、作者观点和 Agent 推断混成同一种“来源”，也不能用一个可信度分数概括它们。材料的性质、发布者的权威范围、材料对具体主张的支持程度，以及研究者最终作出的判断，是不同问题。
+研究系统不能把搜索结果、原始数据、标准、厂商宣传、作者观点和 Agent 推断混成同一种“来源”，也不能用一个可信度分数概括它们。材料性质、发布者的权威范围、材料对具体主张的支持程度，以及研究者最终作出的判断，是不同问题。
 
 采用最小模型：**Source 描述材料，Claim 描述主张，Evidence 连接二者，Assessment 记录适用性和局限，Decision 记录人为选择。** 不建立通用知识图谱或复杂评分引擎。
 
-## 1. 四个必须分开的维度
+## 1. 必须分开的维度
 
 ### 1.1 材料性质（materialType）
 
@@ -28,7 +28,7 @@
 
 记录可获得的作者、发布机构、发布日期/更新时间、版本、发布状态、司法管辖区域，以及是否为利益相关方。权威性必须结合具体领域和主张判断：机构在某领域的权威，不自动延伸到其他领域。
 
-最小字段：`publisher`、`authors`、`publishedAt`、`updatedAt`、`version`、`publicationStatus`（`final`/`draft`/`preprint`/`unknown`）、`independence`（`independent`/`interested_party`/`unknown`）、`jurisdiction`、`authorityScope`、`limitations`。未知值应明确记为 `unknown`，不能由模型补猜。
+最小字段包括：`publisher`、`authors`、`publishedAt`、`updatedAt`、`version`、`publicationStatus`（`final`/`draft`/`preprint`/`unknown`）、`independence`（`independent`/`interested_party`/`unknown`）、`jurisdiction`、`authorityScope` 和 `limitations`。未知值应明确记为 `unknown`，不能由模型猜测。
 
 ### 1.3 Claim 的认知状态（epistemicStatus）
 
@@ -52,7 +52,7 @@
 
 ## 2. 最小数据关系
 
-- **Source**：材料本身及来源元数据、原始 artifact、提取 artifact。
+- **Source**：材料本身及来源元数据、原始产物、提取产物。
 - **Claim**：可被支持、反驳或限定的原子化主张。
 - **Evidence**：Source 中的原文/数据位置，以及它与 Claim 的关系。
 - **Assessment**：针对 Claim-Evidence 组合的评价和局限。
@@ -60,12 +60,12 @@
 
 一个 Source 可以关联多个 Claim；一个 Claim 可以有多条支持或反驳 Evidence。Agent 推断也应作为 Claim 保存，并链接到它依赖的 Evidence，而不是伪装成外部 Source。
 
-原始响应、原始文件和提取文本继续分别保存在 `.data/research/<research-id>/`。分类和分析是派生记录，不覆盖原始材料。记录原始 URL、抓取时间、版本（可得时）、hash 和原文位置。
+原始响应、原始文件和提取文本继续分别保存在 `.data/research/<research-id>/`。分类和分析是派生记录，不覆盖原始材料。记录原始 URL、抓取时间、版本（可得时）、哈希和原文位置。
 
 ## 3. 工作流
 
 1. 采集：先保存原始响应及检索元数据。
-2. 分类：对材料类型、发布方、版本、利益关系作初步分类；不确定就标 unknown。
+2. 分类：对材料类型、发布方、版本、利益关系作初步分类；不确定就标记为 unknown。
 3. 提取：提取原文段落、数据和页码/章节位置。
 4. 拆分主张：将材料中的陈述拆成可验证的 Claim。
 5. 建立证据关系：标记支持、反驳、限定或仅背景，并保留精确引文。
@@ -86,14 +86,14 @@
 
 报告至少区分已核实事实、来源陈述、计算结果、推断/假设、争议、人工判断/决定和未知/局限。厂商、机构、作者或论文的陈述必须保留归因；推断说明依赖的证据和假设；争议并列呈现支持与反对证据。
 
-## 6. KISS 边界
+## 6. 简洁性边界
 
 不引入知识图谱、RDF 存储、通用信任评分、复杂权重模型或新的 Agent Framework。参考 W3C PROV 的实体/活动/派生溯源思想，参考 NIST AI RMF 对数据来源与转换记录的要求，并借鉴 GRADE“针对具体结论评价整组证据”的思路；只实现当前研究流程需要的字段和校验。
 
 ## 参考资料
 
-- W3C, [PROV-DM](https://www.w3.org/TR/prov-dm/)
-- W3C, [PROV-O](https://www.w3.org/TR/prov-o/)
-- NIST, [AI Risk Management Framework 1.0](https://doi.org/10.6028/NIST.AI.100-1)
-- NIST, [AI RMF Playbook](https://airc.nist.gov/airmf-resources/playbook/)
-- GRADE Working Group, [GRADE Handbook](https://gdt.gradepro.org/app/handbook/handbook.html)
+- W3C，[PROV-DM](https://www.w3.org/TR/prov-dm/)
+- W3C，[PROV-O](https://www.w3.org/TR/prov-o/)
+- NIST，[AI Risk Management Framework 1.0](https://doi.org/10.6028/NIST.AI.100-1)
+- NIST，[AI RMF Playbook](https://airc.nist.gov/airmf-resources/playbook/)
+- GRADE Working Group，[GRADE Handbook](https://gdt.gradepro.org/app/handbook/handbook.html)

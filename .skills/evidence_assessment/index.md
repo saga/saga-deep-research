@@ -1,5 +1,5 @@
-# Evidence assessment
+# 证据评价
 
-Assess evidence for the specific claim, not the source in isolation. Consider directness, method quality, independence, recency, completeness, reproducibility, consistency and conflicts of interest. Record concrete limitations and what the evidence can and cannot establish.
+针对具体主张评价证据，不要孤立评价来源。考虑直接性、研究方法质量、独立性、时效性、完整性、可复现性、一致性和利益冲突。记录具体局限，以及该证据能够和不能够证明什么。
 
-Do not calculate a universal source credibility score. A source may be highly relevant for one question and unsuitable for another. For consequential or contested claims, seek independent corroboration and counter-evidence. If evidence is insufficient, mark the claim unknown or contested rather than upgrading confidence.
+不得计算统一的来源可信度分数。同一来源对某个问题可能高度相关，对另一个问题却不适用。对于影响重大的主张或存在争议的主张，应寻找独立佐证和反面证据。证据不足时，应将主张标记为 unknown 或 contested，而不是人为提高置信度。

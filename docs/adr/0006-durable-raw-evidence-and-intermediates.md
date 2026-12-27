@@ -1,23 +1,23 @@
-# ADR-0006: Preserve raw research inputs and intermediate artifacts in the repository
+# ADR-0006：在仓库内保留原始研究输入和中间产物
 
-- Status: Accepted
-- Date: 2026-12-27
+- 状态：已接受
+- 日期：2026-12-27
 
-## Context
+## 背景
 
-A final report and a compact evidence summary are not sufficient for future research. Sources may change or disappear, extraction methods may improve, and later work may ask new questions of material already retrieved. Keeping only in-memory content or a final normalized representation loses the ability to reproduce and re-mine earlier research.
+最终报告和精简证据摘要不足以支持后续研究。来源可能变化或消失，提取方法可能改进，后续研究也可能针对已有材料提出新问题。只保留内存内容或最终规范化结果，会失去复现和重新挖掘历史研究的能力。
 
-## Decision
+## 决策
 
-Store all downloaded/retrieved research content and meaningful intermediate artifacts in a repository-local directory organized by research ID, defaulting to `.data/research/<research-id>/`. Preserve the original response/body before extraction or transformation, together with source URL, retrieval timestamp, available response metadata, content type and content hash. Also persist search results, extracted text, converted documents, plans, queries, model-generated intermediate analyses, evidence, gaps/contradictions, checkpoints and report drafts.
+将下载/检索到的研究内容和有意义的中间产物，按研究 ID 保存在仓库内目录，默认路径为 `.data/research/<research-id>/`。在提取或转换之前保存原始响应/正文，并同时保存来源 URL、检索时间戳、可用响应元数据、内容类型和内容哈希。还要持久化搜索结果、提取文本、转换后的文档、计划、查询、模型生成的中间分析、证据、缺口/矛盾、检查点和报告草稿。
 
-Do not use operating-system temporary directories for downloads, extracted content, checkpoints or intermediate research files. Any staging file required for atomic replacement must be created within the same repository-local task directory. Keep this data directory Git-ignored by default; individual artifacts may be deliberately versioned when there is a concrete reason.
+下载、提取内容、检查点和中间研究文件不得使用操作系统临时目录。原子替换所需的暂存文件必须创建在同一个仓库内任务目录。研究数据目录默认由 Git 忽略；有明确理由时可以有意选择个别产物纳入版本控制。
 
-Never persist credentials, cookies, authorization headers, API keys or other secrets. Redact them without discarding the underlying non-sensitive source evidence and provenance.
+不得持久化凭据、Cookie、授权头、API Key 或其他秘密。脱敏时不得丢弃底层非敏感来源证据和溯源信息。
 
-## Consequences
+## 影响
 
-- Existing research can be re-parsed, re-indexed, compared or mined without relying on the source remaining online.
-- Disk usage grows with research activity; retention or cleanup must be an explicit user-controlled operation, not silent deletion during a run.
-- Storage layout and artifact names should remain simple and discoverable; this decision does not require a database or a new artifact framework.
-- The implementation must write durable artifacts before discarding in-memory representations or moving to the next stage.
+- 即使来源不再在线，也可以重新解析、重新索引、比较或挖掘已有研究。
+- 研究活动会增加磁盘使用量；保留策略或清理必须由用户明确控制，不能在运行期间静默删除。
+- 存储布局和产物命名应保持简单、易发现；本决策不要求数据库或新的产物框架。
+- 实现必须在丢弃内存表示或进入下一阶段之前，先写入持久化产物。

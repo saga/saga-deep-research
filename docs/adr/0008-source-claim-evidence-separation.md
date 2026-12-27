@@ -1,25 +1,25 @@
-# ADR-0008: Separate source material, claims and evidence assessment
+# ADR-0008：分离来源材料、主张和证据评价
 
-- Status: Accepted
-- Date: 2026-12-27
+- 状态：已接受
+- 日期：2026-12-27
 
-## Context
+## 背景
 
-Research inputs have different natures and relevance to different questions. Raw data, legal standards, official technical documentation, vendor statements, independent analysis, author opinions, model inferences and human decisions must not be collapsed into one source-confidence score. A source can be authoritative for one claim and weak for another.
+研究输入的性质各不相同，对不同研究问题的参考价值也不同。原始数据、法律标准、官方技术文档、厂商陈述、独立分析、作者观点、模型推断和人工决策不能被压缩成一个来源可信度分数。同一来源对某条主张可能具有权威性，对另一条主张却可能证据薄弱。
 
-## Decision
+## 决策
 
-Use a small, explicit distinction:
-- Source records material type and publisher/provenance metadata.
-- Claim records the epistemic status of a statement.
-- Evidence links a claim to a source passage and labels the relationship (supports, contradicts, qualifies or context-only).
-- Assessment records claim-specific limitations and review status.
-- Human decisions remain distinct from research findings.
+采用简单、明确的区分：
+- Source 记录材料类型及发布者/溯源元数据。
+- Claim 记录一条陈述的认知状态。
+- Evidence 将主张关联到来源段落，并标记二者关系（支持、反驳、限定或仅提供背景）。
+- Assessment 记录针对具体主张的局限和复核状态。
+- 人工决策与研究发现分开记录。
 
-Classifications are contextual. Unknown is allowed; the system must not invent missing metadata. Keep raw captures immutable and store classifications/analysis as derived artifacts. Use deterministic JavaScript for schema, enum, source-link and exact-quote validation. Use the model for semantic classification and assessment.
+分类必须结合具体研究问题。允许使用 unknown；系统不得臆造缺失元数据。原始捕获材料保持不可变，分类和分析作为派生产物保存。使用确定性 JavaScript 校验结构、枚举、来源关联和精确引文；语义分类和评价由模型完成。
 
-Do not add a global trust score, weighted ranking engine, knowledge graph, RDF store or agent framework. Semantic support still requires model review or human judgment; deterministic checks cannot prove entailment.
+不增加全局可信度分数、加权排名引擎、知识图谱、RDF 存储或 Agent 框架。语义支持关系仍需模型复核或人工判断；确定性检查不能证明语义蕴含。
 
-## Consequences
+## 影响
 
-Reports can distinguish verified facts, attributed statements, calculations, inferences, disputes and decisions. Source quality is evaluated against the specific claim rather than assigned as a permanent source property.
+报告能够区分已核实事实、来源陈述、计算结果、推断、争议和决策。来源质量针对具体主张评价，而不是作为来源的永久属性。

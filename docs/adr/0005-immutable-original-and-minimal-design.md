@@ -1,18 +1,18 @@
-# ADR-0005: Keep original materials immutable and minimize architecture
+# ADR-0005：原始材料保持不可变，架构保持简洁
 
-- Status: Accepted
-- Date: 2026-12-27
+- 状态：已接受
+- 日期：2026-12-27
 
-## Context
+## 背景
 
-The repository contains original source material that must remain a trustworthy baseline. The research workflow is intentionally small; speculative abstractions and infrastructure would add maintenance cost before the project has corresponding needs.
+仓库包含必须作为可信基线保留的原始来源材料。研究 Workflow 刻意保持轻量；在没有实际需求前引入推测性的抽象和基础设施，只会增加维护成本。
 
-## Decision
+## 决策
 
-Treat `original/` as read-only input: never modify, move, rename or delete its contents. Write generated state and reports only to configured data/output locations. Build the smallest implementation that satisfies the current workflow; prefer Node.js built-ins and existing dependencies, and do not add frameworks, services, registries, worker fleets or configuration options without a concrete requirement.
+将 `original/` 视为只读输入：不得修改、移动、重命名或删除其中内容。生成的状态和报告只写入配置的数据/输出位置。实现应满足当前 Workflow 的最小需求；优先使用 Node.js 内置能力和现有依赖。没有具体需求时，不增加框架、服务、注册表、工作者集群或配置项。
 
-## Consequences
+## 影响
 
-- Original inputs remain intact and can be compared with generated research outputs.
-- Generated artifacts have a separate lifecycle from source material.
-- New abstractions and infrastructure require a demonstrated use case and an explicit decision.
+- 原始输入保持完整，可与生成的研究结果进行比较。
+- 生成产物与原始材料具有独立生命周期。
+- 新增抽象和基础设施必须有实际用例及明确决策依据。

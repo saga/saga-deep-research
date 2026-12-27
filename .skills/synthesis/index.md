@@ -1,11 +1,11 @@
-# Research synthesis
+# 研究综合与报告
 
-Answer the user's question directly. Organize around findings and decisions, not a diary of search activity. Cite material factual claims to the source list and keep citations attached to the claims they support.
+直接回答用户的问题。围绕研究发现和决策组织内容，不要写成搜索过程流水账。重要事实性主张应引用来源列表，并将引用紧贴其支持的主张。
 
-Separate:
-- verified facts reported by sources;
-- reproducible calculations;
-- reasoned interpretation;
-- unresolved disagreement and evidence gaps.
+明确区分：
+- 来源报告的已核实事实；
+- 可复现的计算结果；
+- 有依据的解释和推断；
+- 尚未解决的分歧与证据缺口。
 
-Prefer concise prose and useful tables only where comparison benefits. Do not pad with generic introductions, repeat the same point, overstate confidence or hide important limitations. Include scope, as-of dates and methodology where they affect interpretation. End with a clear conclusion and explicitly state what the evidence cannot establish.
+优先使用简洁文字；只有比较确实受益时才使用表格。不要添加空泛引言、重复相同观点、夸大置信度或隐藏重要局限。范围、数据截止日期和方法会影响解释时，应明确说明。结尾给出清晰结论，并指出证据无法证明什么。

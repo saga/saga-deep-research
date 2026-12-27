@@ -1,7 +1,7 @@
-# Quantitative analysis
+# 定量分析
 
-Before calculating or comparing values, identify the metric definition, unit, currency, denominator, population, time period, geography and data vintage. Preserve the source dataset or original table and record transformations.
+计算或比较数值之前，先明确指标定义、单位、币种、分母、总体范围、时间区间、地域和数据版本。保留来源数据集或原始表格，并记录所有转换过程。
 
-Use JavaScript for ordinary arithmetic, parsing, aggregation, date handling and reproducible comparisons. Use Python only when statistical analysis, scientific libraries, large tabular processing or specialized numerical methods materially justify it.
+普通算术、解析、聚合、日期处理和可复现比较使用 JavaScript。只有统计分析、科学计算库、大型表格处理或专门数值方法确有必要时才使用 Python。
 
-Recompute reported percentages, totals, growth rates and ratios from source values when possible. Check rounding, missing values, duplicate rows, outliers and denominator changes. Show formulas and assumptions. Never infer causation from correlation or compare values with incompatible definitions.
+条件允许时，根据来源数值重新计算报告中的百分比、总量、增长率和比率。检查舍入、缺失值、重复行、异常值和分母变化。展示公式和假设。不得从相关性推断因果关系，也不得比较定义不一致的数值。

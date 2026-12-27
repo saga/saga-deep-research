@@ -1,19 +1,19 @@
-# ADR-0003: Persist resumable tasks and evidence provenance as JSON
+# ADR-0003：使用 JSON 持久化可恢复任务和证据溯源记录
 
-- Status: Accepted
-- Date: 2026-12-27
+- 状态：已接受
+- 日期：2026-12-27
 
-## Context
+## 背景
 
-Research may take multiple iterations and can be interrupted by process termination, provider errors or budget limits. Final prose alone is insufficient for resuming work or auditing how a conclusion was reached.
+研究可能需要多轮迭代，也可能因进程终止、Provider 错误或预算限制而中断。仅保存最终文本，无法充分恢复工作，也无法审计结论的形成过程。
 
-## Decision
+## 决策
 
-Persist each research task as a JSON document. Save meaningful stage and iteration checkpoints, including the plan, queries, discovered sources, extracted evidence, unresolved gaps and task status. Each finding must retain its source URL and supporting excerpt; reports cite the corresponding source records.
+每项研究任务保存为 JSON 文档。在有意义的阶段和迭代节点保存检查点，包括计划、查询、发现的来源、提取的证据、未解决的缺口和任务状态。每条发现都必须保留来源 URL 和支持段落；报告引用对应的来源记录。
 
-## Consequences
+## 影响
 
-- A task can resume without repeating all completed work.
-- Evidence and claims remain traceable for review.
-- Credentials, provider sessions and transient secrets must never be persisted.
-- JSON is adequate for the current single-process workflow. A database or event-sourcing layer is deferred until a demonstrated requirement justifies it.
+- 无需重复所有已完成工作即可恢复任务。
+- 证据和主张可以追溯，便于复核。
+- 凭据、Provider 会话和临时秘密不得持久化。
+- 对当前单进程 Workflow，JSON 已足够。只有出现明确需求后才考虑数据库或事件溯源层。

@@ -1,18 +1,18 @@
-# ADR-0004: Keep the research loop single-agent and parallelize I/O only
+# ADR-0004：研究循环默认单 Agent，仅对 I/O 操作并行
 
-- Status: Accepted
-- Date: 2026-12-27
+- 状态：已接受
+- 日期：2026-12-27
 
-## Context
+## 背景
 
-Multi-agent research can increase coverage for genuinely independent branches, but it also introduces coordination, duplicated work, conflicting state and additional model cost. The current project does not yet have workload evidence that justifies those costs.
+多 Agent 研究可以提高真正独立分支的覆盖率，但也会引入协调成本、重复工作、状态冲突和额外模型费用。当前项目尚无真实工作负载数据证明这些成本值得承担。
 
-## Decision
+## 决策
 
-Use one research agent for planning, evidence analysis and synthesis. Allow bounded concurrency for independent search and source-fetch operations, with limits enforced by the workflow. Introduce parallel research agents only when measured workloads show a clear benefit that cannot be achieved by parallel I/O.
+规划、证据分析和综合写作默认使用一个研究 Agent。独立搜索和来源读取允许受限并发，并由 Workflow 执行并发限制。只有实测工作负载证明并行研究 Agent 能带来明显收益，且并行 I/O 无法达到同样效果时，才引入多个研究 Agent。
 
-## Consequences
+## 影响
 
-- The execution model remains understandable and easier to resume.
-- Search throughput is improved without distributed agent coordination.
-- Independent research branches remain a future optimization, not a default architecture.
+- 执行模型更容易理解和恢复。
+- 无需分布式 Agent 协调也能提高搜索吞吐量。
+- 独立研究分支是未来优化方向，不是默认架构。

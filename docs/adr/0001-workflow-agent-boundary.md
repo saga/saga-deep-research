@@ -1,19 +1,19 @@
-# ADR-0001: Workflow owns orchestration; agent owns research reasoning
+# ADR-0001：Workflow 负责编排，Agent 负责研究推理
 
-- Status: Accepted
-- Date: 2026-12-27
+- 状态：已接受
+- 日期：2026-12-27
 
-## Context
+## 背景
 
-Deep research requires iterative planning and interpretation, but task execution also has operational requirements: durable state, bounded cost, concurrency control, cancellation and recovery. Delegating those operational responsibilities to a model makes behavior difficult to reproduce and recover.
+深度研究需要迭代规划和解释，但任务执行也有明确的运行要求：状态持久化、成本限制、并发控制、取消和恢复。将这些运行职责交给模型，会使行为难以复现和恢复。
 
-## Decision
+## 决策
 
-The deterministic workflow owns task lifecycle, stage transitions, persistence, budgets, concurrency, cancellation and resume. The agent is used for research planning, evidence analysis, gap interpretation and report synthesis. The workflow invokes the agent at explicit boundaries and validates its structured outputs before applying them.
+确定性 Workflow 负责任务生命周期、阶段转换、持久化、预算、并发、取消和恢复。Agent 用于研究规划、证据分析、缺口解释和报告综合。Workflow 在明确的边界调用 Agent，并在应用其结构化输出前进行校验。
 
-## Consequences
+## 影响
 
-- Task state and resource limits remain inspectable and enforceable without model cooperation.
-- Research direction can adapt based on evidence without giving the model control of execution state.
-- Model output must be treated as untrusted input and validated.
-- We avoid a general-purpose agent orchestration framework; the current workflow is sufficient.
+- 无需模型配合，也能检查和执行任务状态及资源限制。
+- 研究方向可以根据证据动态调整，但模型不能控制执行状态。
+- 模型输出必须视为不可信输入并进行校验。
+- 不引入通用 Agent 编排框架；当前 Workflow 已能满足需求。

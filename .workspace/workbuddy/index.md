@@ -1,1 +1,3 @@
-# folder is for Tencent Workbuddy.
+# 目录说明
+
+本目录用于保存腾讯 WorkBuddy 相关的工作区配置与指引。

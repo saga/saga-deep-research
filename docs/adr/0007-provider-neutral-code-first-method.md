@@ -1,23 +1,23 @@
-# ADR-0007: Provider-neutral deep research method with code-first validation
+# ADR-0007：与模型供应商无关的深度研究方法及代码优先校验
 
-- Status: Accepted
-- Date: 2026-12-27
+- 状态：已接受
+- 日期：2026-12-27
 
-## Context
+## 背景
 
-A research workflow needs repeatable research methodology, but the method should survive changes to model providers, search services and agent frameworks. Many operations in research are deterministic and should not consume model calls.
+研究 Workflow 需要可重复的研究方法，但方法本身应能适应模型供应商、搜索服务和 Agent 框架的变化。研究中的许多操作是确定性的，不应消耗模型调用。
 
-## Decision
+## 决策
 
-Maintain a parent Deep Research skill and focused sub-skills as plain Markdown. Use the skills as role instructions in one agent session by default; separate sub-agents are optional for independent branches or specialist review. Keep provider integrations behind small adapters.
+维护一个 Deep Research 主技能和若干聚焦的子技能，全部使用普通 Markdown。默认在同一个 Agent 会话中按角色加载技能；只有独立研究分支或专业复核才考虑单独启动子 Agent。模型 Provider 通过小型 Adapter 接入。
 
-Implement deterministic operations in JavaScript/Node.js: parsing and schema checks, URL normalization/deduplication, calculations, date/unit handling, exact quote matching, citation-reference validation, hashes, budgets and workflow state. Use Python only when its scientific or data-processing ecosystem is materially advantageous.
+使用 JavaScript/Node.js 实现确定性操作：解析和结构校验、URL 规范化/去重、计算、日期/单位处理、精确引文匹配、引用校验、哈希、预算和 Workflow 状态。只有 Python 的科学计算或数据处理生态确有明显优势时才使用 Python。
 
-Reserve model calls for semantic tasks such as research planning, source criticism, evidence interpretation, gap assessment and synthesis. The model does not own deterministic validation or workflow control.
+模型调用保留给语义任务，例如研究规划、来源批判、证据解释、缺口评价和综合写作。模型不负责确定性校验或 Workflow 控制。
 
-## Consequences
+## 影响
 
-- The research method is portable across providers and agent frameworks.
-- Routine validation is reproducible and does not require model tokens.
-- Skills remain easy to inspect, edit and reuse.
-- The project avoids a general-purpose multi-agent framework and unnecessary Python runtime dependencies.
+- 研究方法可以迁移到不同模型供应商和 Agent 框架。
+- 常规校验可重复执行，不需要消耗模型 Token。
+- 技能易于检查、修改和复用。
+- 项目不需要通用多 Agent 框架或不必要的 Python 运行时依赖。
