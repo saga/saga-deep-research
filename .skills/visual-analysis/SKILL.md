@@ -19,10 +19,10 @@ description: 直接分析截图、图表和扫描页面，区分可见内容与�
 
 ```sh
 node .scripts/analyze-visual.js ./screenshot.png --prompt "分析界面功能、信息层级和异常"
-node .scripts/analyze-visual.js ./scan.pdf --from-page 1 --to-page 5 --prompt "分析页面内容和关键视觉信息"
+node .scripts/analyze-visual.js ./scan.pdf --from-page 1 --to-page 5 --prompt "分析页面内容和关键视觉信息" --workdir ./topics/<topic-slug>
 ```
 
-PDF 页面渲染需要安装 Poppler。此流程不使用 OCR。
+PDF 页面渲染需要安装 Poppler。此流程不使用 OCR。需要跨会话保留渲染页和分析结果时，传入 `--workdir ./topics/<topic-slug>`；脚本会在主题目录下创建独立的 `visual-analysis/<id>/`。不传时，临时产物仍写入 `.data/`。
 
 ## 共享上下文
 
