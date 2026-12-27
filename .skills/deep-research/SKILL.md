@@ -384,6 +384,7 @@ Deep Research 不是一次搜索后写一篇总结，而是一个**以研究问�
 主 Skill 负责研究设计和整个闭环；专项 Skill 用于执行具体环节：
 
 - \`web-research\`：网页搜索、资料发现、打开原文和记录定位。
+- \`research-gate\`：独立审查阶段产物，判断放行、返工或阻塞。
 - \`source-evidence-review\`：来源性质、主张支持关系、冲突和证据强度审查。
 - \`quantitative-analysis\`：数据口径、统计、计算和指标复核。
 - \`synthesis\`：报告结构、综合判断和结论表达。
