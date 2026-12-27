@@ -7,8 +7,16 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 - `.skills/`：研究主方法和按需加载的专项技能。
 - `.scripts/`：必要的辅助脚本。
 - `docs/`：简短的方法说明和重要决策。
+- `topics/<topic-slug>/`：各研究主题的持久工作目录，保存上下文、证据、研究材料和交付物。
+- `sample_topic/context.json`：新主题的共享上下文模板。
 - `original/`：原始材料，只读。
-- `.data/`：本地运行产物，默认不纳入 Git。
+- `.data/`：缓存、索引和 SDK 运行产物，默认不纳入 Git；不是所有研究报告的默认存储位置。
+
+## 研究产物目录
+
+在本仓库开展持续性研究时，默认在 `topics/<topic-slug>/` 中工作。每个主题使用自己的 `context.json`，并按需要保存来源材料、提取结果、数据、计算过程、分析草稿、图表和最终报告。用户明确指定其他输出目录时，遵循用户指定路径。
+
+不要将 `sample_topic/` 模板目录当作实际研究项目；不要把 `.data/` 的工具缓存约定扩大成研究产物路径限制。唯一只读的原始材料目录是 `original/`。
 
 ## Skills
 
@@ -49,7 +57,7 @@ npm run analyze:visual -- ./扫描件.pdf --from-page 1 --to-page 5 --prompt "�
   - 模型：默认 `fast` 链 `hy4.1-flash`（免费）→ `kimi-k3.2-flash` → `deepseek-v4.1-flash`（前一模型额度耗尽或调用失败时自动回退）；`--tier strong` / `WORKBUDDY_TIER=strong` 使用 `minimax-m4`；`--model` / `WORKBUDDY_MODEL` 可固定指定模型。
   - 思考强度：`WORKBUDDY_EFFORT` 或 `--effort` 控制，默认 `high`；分析汇总场景建议 `max`（自动映射到模型支持的档位，例如 `hy4.1-flash` 仅支持 `high`）。超时默认 `300000ms`（`WORKBUDDY_TIMEOUT_MS`）。
 - 视觉分析直接发送图片附件（Workbuddy 通道以 base64 图像块发送）；PDF 页面通过 Poppler 的 `pdftoppm` 渲染，不使用 OCR。单次最多 20 张图像。
-- 脚本产生的本地材料写入独立目录或 `.data/`，不要修改 `original/`。
+- 脚本产生的临时材料写入适当的 `.data/` 目录；需要作为研究交付物长期保留的结果，应明确指定到对应的 topic 目录或用户指定目录。
 
 ## 独立的批量预分析
 
