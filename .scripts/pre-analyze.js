@@ -33,6 +33,7 @@ function parseArgs(argv) {
   }
   if (options.command==='search') options.query=positional.join(' ').trim();
   if (options.command==='search'&&!options.query&&!options.help) throw new Error('search 命令需要查询文本。');
+  if (options.tagsFrom&&!options.tags) throw new Error('--tags-from 不能与 --no-tags 同时使用。');
   if (!Number.isInteger(options.embedBatchSize)||options.embedBatchSize<1||options.embedBatchSize>128) throw new Error('--embed-batch-size 必须是 1 到 128。');
   if (!Number.isInteger(options.fileBatchSize)||options.fileBatchSize<1||options.fileBatchSize>20) throw new Error('--file-batch-size 必须是 1 到 20。');
   return options;
@@ -168,10 +169,14 @@ async function tagBatch(documents) {
   });
 }
 
+function isGeneratedBatchFile(name) {
+  return name==='manifest.json'||/^batch-\d+\.json$/.test(name);
+}
+
 async function loadTagsFrom(target) {
   const stat=await fs.stat(target);
   const files=stat.isDirectory()
-    ? (await fs.readdir(target)).filter((name)=>name.endsWith('.json')).sort().map((name)=>path.join(target,name))
+    ? (await fs.readdir(target)).filter((name)=>name.endsWith('.json')&&!isGeneratedBatchFile(name)).sort().map((name)=>path.join(target,name))
     : [target];
   const schema=tagSchema();
   const byPath=new Map();
