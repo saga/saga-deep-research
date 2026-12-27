@@ -24,6 +24,7 @@
 
 - 优先 Node.js 内置能力和现有依赖；只有确有必要才增加依赖。
 - Office/PDF 提取共用现有文档处理依赖；视觉分析直接使用 Vision，PDF 页面由 Poppler 渲染，不做 OCR。
+- 本地材料预分析是独立的批量工具：批量提取、打标签、生成 Embedding 和 FTS5/BM25 索引。它不属于 Deep Research，不由研究 Agent 实时触发，也不修改原始材料。
 - 凭据、授权头、API Key 和 Cookie 不得写入文件、日志或提交。
 - 辅助脚本输出写入独立目标或 `.data/`，不得写入 `original/`。
 

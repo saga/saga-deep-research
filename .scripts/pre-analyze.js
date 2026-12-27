@@ -1,0 +1,293 @@
+#!/usr/bin/env node
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { Database } = require('node:sqlite');
+const { z } = require('zod');
+const { smartFunc } = require('./smart_func');
+
+const ROOT = process.cwd();
+const DEFAULT_DB = path.join(ROOT, '.data', 'pre-analysis', 'index.sqlite');
+const TEXT_EXTENSIONS = new Set(['.md','.mdx','.txt','.rst','.html','.htm','.json','.csv','.tsv','.xml','.yaml','.yml','.log','.sql','.js','.cjs','.mjs','.ts','.tsx','.jsx','.py','.c','.h','.cc','.cpp','.hpp','.java','.go','.rs','.cs','.sh','.toml','.ini','.properties']);
+const OFFICE_EXTENSIONS = new Set(['.docx','.pptx','.xlsx','.odt','.odp','.ods','.odg','.rtf','.pdf']);
+const SKIP_DIRS = new Set(['.git','.data','.scripts','.skills','node_modules','coverage']);
+
+function parseArgs(argv) {
+  const options = { command:'index', dir:ROOT, db:DEFAULT_DB, force:false, tags:true, embedBatchSize:32, tagBatchSize:6 };
+  const positional=[];
+  for (let i=0;i<argv.length;i++) {
+    const arg=argv[i];
+    if (arg==='index'||arg==='search') options.command=arg;
+    else if (arg==='--dir') options.dir=path.resolve(argv[++i]);
+    else if (arg==='--db') options.db=path.resolve(argv[++i]);
+    else if (arg==='--force') options.force=true;
+    else if (arg==='--no-tags') options.tags=false;
+    else if (arg==='--embed-batch-size') options.embedBatchSize=Number(argv[++i]);
+    else if (arg==='--tag-batch-size') options.tagBatchSize=Number(argv[++i]);
+    else if (arg==='--help'||arg==='-h') options.help=true;
+    else if (arg.startsWith('-')) throw new Error('不支持的参数：'+arg);
+    else positional.push(arg);
+  }
+  if (options.command==='search') options.query=positional.join(' ').trim();
+  if (options.command==='search'&&!options.query&&!options.help) throw new Error('search 命令需要查询文本。');
+  if (!Number.isInteger(options.embedBatchSize)||options.embedBatchSize<1||options.embedBatchSize>128) throw new Error('--embed-batch-size 必须是 1 到 128。');
+  if (!Number.isInteger(options.tagBatchSize)||options.tagBatchSize<1||options.tagBatchSize>20) throw new Error('--tag-batch-size 必须是 1 到 20。');
+  return options;
+}
+
+function printHelp() {
+  process.stdout.write([
+    '批量预分析：提取文本、生成标签、创建 Embedding 和 BM25 全文索引。','',
+    '建立或更新索引：',
+    '  node .scripts/pre-analyze.js index [--dir ./original] [--force] [--no-tags]','',
+    '混合检索（显式执行，不会被 Deep Research 自动调用）：',
+    '  node .scripts/pre-analyze.js search "查询内容"','',
+    '环境变量：',
+    '  EMBEDDING_BASE_URL 默认 http://localhost:11434/api/embed（Ollama）',
+    '  EMBEDDING_MODEL 默认 embeddinggemma',
+    '  EMBEDDING_API_KEY 可选；OpenAI 兼容服务的 API Key',
+    '  COPILOT_GITHUB_TOKEN / GITHUB_TOKEN 用于批量生成标签','',
+    '索引默认保存在 .data/pre-analysis/index.sqlite。',
+    '支持文本/代码文件、Office 文档和 PDF；不执行 OCR。'
+  ].join('\n')+'\n');
+}
+
+async function walk(dir) {
+  const entries=await fs.readdir(dir,{withFileTypes:true});
+  const files=[];
+  for (const entry of entries) {
+    if (entry.isSymbolicLink()) continue;
+    const fullPath=path.join(dir,entry.name);
+    if (entry.isDirectory()) {
+      if (!SKIP_DIRS.has(entry.name)) files.push(...await walk(fullPath));
+    } else if (entry.isFile()) {
+      const ext=path.extname(entry.name).toLowerCase();
+      if (TEXT_EXTENSIONS.has(ext)||OFFICE_EXTENSIONS.has(ext)) files.push(fullPath);
+    }
+  }
+  return files.sort();
+}
+
+async function extractText(filePath) {
+  const ext=path.extname(filePath).toLowerCase();
+  if (TEXT_EXTENSIONS.has(ext)) return await fs.readFile(filePath,'utf8');
+  const library=require('officeparser');
+  const parser=library.OfficeParser||library;
+  const ast=await parser.parseOffice(filePath,{extractAttachments:false,ocr:false});
+  const converted=await ast.to('text');
+  return String(converted.value??'');
+}
+
+function splitChunks(text,maxChars=1800,overlap=220) {
+  const normalized=text.replace(/\r\n/g,'\n').replace(/[ \t]+\n/g,'\n').trim();
+  if (!normalized) return [];
+  const chunks=[];
+  let start=0;
+  while (start<normalized.length) {
+    let end=Math.min(start+maxChars,normalized.length);
+    if (end<normalized.length) {
+      const boundary=normalized.lastIndexOf('\n\n',end);
+      if (boundary>start+maxChars*0.55) end=boundary;
+    }
+    const content=normalized.slice(start,end).trim();
+    if (content) chunks.push(content);
+    if (end>=normalized.length) break;
+    start=Math.max(start+1,end-overlap);
+  }
+  return chunks;
+}
+
+function openDatabase(filePath) {
+  require('node:fs').mkdirSync(path.dirname(filePath),{recursive:true});
+  const db=new Database(filePath);
+  db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;');
+  db.exec([
+    'CREATE TABLE IF NOT EXISTS documents (',
+    'id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, sha256 TEXT NOT NULL,',
+    "title TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '',",
+    "material_type TEXT NOT NULL DEFAULT 'unknown', language TEXT NOT NULL DEFAULT 'unknown',",
+    "tags_json TEXT NOT NULL DEFAULT '[]', entities_json TEXT NOT NULL DEFAULT '[]',",
+    "embedding_model TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL);",
+    'CREATE TABLE IF NOT EXISTS chunks (',
+    'id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,',
+    'chunk_index INTEGER NOT NULL, content TEXT NOT NULL, embedding_json TEXT NOT NULL,',
+    'UNIQUE(document_id,chunk_index));',
+    "CREATE VIRTUAL TABLE IF NOT EXISTS chunk_fts USING fts5(content,path UNINDEXED,chunk_id UNINDEXED,tokenize='trigram');",
+    'CREATE INDEX IF NOT EXISTS idx_chunks_document ON chunks(document_id);'
+  ].join('\n'));
+  return db;
+}
+
+function tagSchema() {
+  return z.object({documents:z.array(z.object({
+    path:z.string(), title:z.string(), summary:z.string(),
+    materialType:z.enum(['raw_data','primary_record','normative_document','research_publication','official_technical_document','vendor_statement','independent_analysis','author_opinion','source_code','other','unknown']),
+    language:z.string(), tags:z.array(z.string()).max(10), entities:z.array(z.string()).max(12)
+  }))});
+}
+
+async function tagBatch(documents) {
+  const context=documents.map((doc)=>({path:doc.relativePath,content:doc.text.slice(0,6500)}));
+  const result=await smartFunc({
+    prompt:[
+      '你负责对一批本地研究材料做简短预分析和打标签。',
+      '每个输入文件都必须返回一条记录，path 必须原样返回。',
+      'summary 用中文概括材料实际内容，不要补充材料中没有的事实。',
+      'materialType 判断材料性质；代码文件使用 source_code。',
+      'tags 给出 3 到 8 个简短主题标签，优先使用材料原文中的领域术语。',
+      'entities 只列出材料中明确出现且有检索价值的人物、组织、产品、技术或标准名称。',
+      '无法判断时使用 unknown 或空数组。不要把猜测写成事实。',
+      '只返回符合结构的 JSON。'
+    ].join('\n'),
+    context,
+    schema:tagSchema()
+  });
+  const byPath=new Map(result.documents.map((item)=>[item.path,item]));
+  return documents.map((doc)=>byPath.get(doc.relativePath)||{
+    path:doc.relativePath,title:path.basename(doc.relativePath),summary:'',
+    materialType:'unknown',language:'unknown',tags:[],entities:[]
+  });
+}
+
+async function embedBatch(texts) {
+  const baseUrl=process.env.EMBEDDING_BASE_URL||'http://localhost:11434/api/embed';
+  const model=process.env.EMBEDDING_MODEL||'embeddinggemma';
+  const isOllama=/\/api\/embed(?:\?|$)/.test(baseUrl)||/localhost:11434/.test(baseUrl);
+  const response=await fetch(baseUrl,{
+    method:'POST',
+    headers:{'content-type':'application/json',...(process.env.EMBEDDING_API_KEY?{authorization:'Bearer '+process.env.EMBEDDING_API_KEY}:{})},
+    body:JSON.stringify(isOllama?{model,input:texts}:{model,input:texts,encoding_format:'float'})
+  });
+  if (!response.ok) throw new Error('Embedding 服务返回 '+response.status+': '+(await response.text()).slice(0,500));
+  const payload=await response.json();
+  const vectors=isOllama?payload.embeddings:(payload.data||[]).sort((a,b)=>a.index-b.index).map((item)=>item.embedding);
+  if (!Array.isArray(vectors)||vectors.length!==texts.length||vectors.some((v)=>!Array.isArray(v)||!v.length)) throw new Error('Embedding 服务返回的向量数量或格式不正确。');
+  return vectors;
+}
+
+function sha256(buffer) {
+  return crypto.createHash('sha256').update(buffer).digest('hex');
+}
+
+async function buildIndex(options) {
+  const root=path.resolve(options.dir);
+  const db=openDatabase(options.db);
+  const model=process.env.EMBEDDING_MODEL||'embeddinggemma';
+  const files=await walk(root);
+  const getExisting=db.prepare('SELECT sha256,embedding_model FROM documents WHERE path=?');
+  const prepared=[];
+  let skipped=0;
+  process.stdout.write('扫描到 '+files.length+' 个候选文件。\n');
+  for (const filePath of files) {
+    const relativePath=path.relative(root,filePath).split(path.sep).join('/');
+    const buffer=await fs.readFile(filePath);
+    const digest=sha256(buffer);
+    const existing=getExisting.get(relativePath);
+    if (!options.force&&existing&&existing.sha256===digest&&existing.embedding_model===model) { skipped++; continue; }
+    try {
+      const text=await extractText(filePath);
+      if (!text.trim()) { process.stderr.write('跳过空文本：'+relativePath+'\n'); continue; }
+      const limited=text.slice(0,2000000);
+      prepared.push({relativePath,digest,text:limited,chunks:splitChunks(limited)});
+    } catch(error) {
+      process.stderr.write('提取失败，跳过 '+relativePath+'：'+error.message+'\n');
+    }
+  }
+  process.stdout.write('待处理 '+prepared.length+' 个文件，跳过未变化文件 '+skipped+' 个。\n');
+  if (!prepared.length) { db.close(); return; }
+
+  const tags=new Map();
+  if (options.tags) {
+    for (let i=0;i<prepared.length;i+=options.tagBatchSize) {
+      const batch=prepared.slice(i,i+options.tagBatchSize);
+      const tagged=await tagBatch(batch);
+      for (const item of tagged) tags.set(item.path,item);
+      process.stdout.write('标签分析：'+Math.min(i+batch.length,prepared.length)+'/'+prepared.length+'\n');
+    }
+  }
+
+  const chunkItems=[];
+  for (const doc of prepared) doc.chunks.forEach((content,chunkIndex)=>chunkItems.push({doc,content,chunkIndex}));
+  const vectors=[];
+  for (let i=0;i<chunkItems.length;i+=options.embedBatchSize) {
+    const batch=chunkItems.slice(i,i+options.embedBatchSize);
+    vectors.push(...await embedBatch(batch.map((item)=>item.content)));
+    process.stdout.write('Embedding：'+Math.min(i+batch.length,chunkItems.length)+'/'+chunkItems.length+'\n');
+  }
+
+  const upsert=db.prepare('INSERT INTO documents(path,sha256,title,summary,material_type,language,tags_json,entities_json,embedding_model,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(path) DO UPDATE SET sha256=excluded.sha256,title=excluded.title,summary=excluded.summary,material_type=excluded.material_type,language=excluded.language,tags_json=excluded.tags_json,entities_json=excluded.entities_json,embedding_model=excluded.embedding_model,updated_at=excluded.updated_at');
+  const getId=db.prepare('SELECT id FROM documents WHERE path=?');
+  const deleteChunks=db.prepare('DELETE FROM chunks WHERE document_id=?');
+  const insertChunk=db.prepare('INSERT INTO chunks(document_id,chunk_index,content,embedding_json) VALUES(?,?,?,?)');
+  const deleteFts=db.prepare('DELETE FROM chunk_fts WHERE path=?');
+  const insertFts=db.prepare('INSERT INTO chunk_fts(content,path,chunk_id) VALUES(?,?,?)');
+  const write=()=>{
+    db.exec('BEGIN');
+    try {
+    let vectorIndex=0;
+    for (const doc of prepared) {
+      const tag=tags.get(doc.relativePath)||{title:path.basename(doc.relativePath),summary:'',materialType:'unknown',language:'unknown',tags:[],entities:[]};
+      upsert.run(doc.relativePath,doc.digest,tag.title||path.basename(doc.relativePath),tag.summary||'',tag.materialType||'unknown',tag.language||'unknown',JSON.stringify(tag.tags||[]),JSON.stringify(tag.entities||[]),model,new Date().toISOString());
+      const documentId=getId.get(doc.relativePath).id;
+      deleteChunks.run(documentId);
+      deleteFts.run(doc.relativePath);
+      doc.chunks.forEach((content,chunkIndex)=>{
+        const vector=vectors[vectorIndex++];
+        const inserted=insertChunk.run(documentId,chunkIndex,content,JSON.stringify(vector));
+        insertFts.run(content,doc.relativePath,Number(inserted.lastInsertRowid));
+      });
+    }
+    db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  };
+  write();
+  db.close();
+  process.stdout.write('完成：更新 '+prepared.length+' 个文件，生成 '+chunkItems.length+' 个文本块。\n索引：'+options.db+'\n');
+}
+
+function cosine(a,b) {
+  let dot=0,aa=0,bb=0;
+  for (let i=0;i<Math.min(a.length,b.length);i++) { dot+=a[i]*b[i]; aa+=a[i]*a[i]; bb+=b[i]*b[i]; }
+  return aa&&bb?dot/Math.sqrt(aa*bb):0;
+}
+
+async function searchIndex(options) {
+  const db=openDatabase(options.db);
+  const [queryVector]=await embedBatch([options.query]);
+  const vectorRows=db.prepare('SELECT c.id,c.content,c.embedding_json,d.path,d.title,d.summary,d.tags_json FROM chunks c JOIN documents d ON d.id=c.document_id').all();
+  const vectorResults=vectorRows.map((row)=>({...row,score:cosine(queryVector,JSON.parse(row.embedding_json))})).sort((a,b)=>b.score-a.score).slice(0,30);
+  const terms=options.query.replace(/[^\p{L}\p{N}_-]+/gu,' ').trim().split(/\s+/).filter((term)=>Array.from(term).length>=3);
+  const ftsQuery=terms.map((term)=>'"'+term.replace(/"/g,'""')+'"').join(' OR ');
+  const textResults=ftsQuery?db.prepare('SELECT k.id,k.content,f.path,d.title,d.summary,d.tags_json,bm25(chunk_fts) AS score FROM chunk_fts f JOIN chunks k ON k.id=CAST(f.chunk_id AS INTEGER) JOIN documents d ON d.id=k.document_id WHERE chunk_fts MATCH ? ORDER BY bm25(chunk_fts) LIMIT 30').all(ftsQuery):[];
+  const ranks=new Map();
+  for (const pair of [[vectorResults,'vector'],[textResults,'bm25']]) {
+    pair[0].forEach((item,index)=>{
+      const entry=ranks.get(item.id)||{...item,rrf:0,vectorRank:null,bm25Rank:null};
+      entry.rrf+=1/(60+index+1);
+      entry[pair[1]==='vector'?'vectorRank':'bm25Rank']=index+1;
+      ranks.set(item.id,entry);
+    });
+  }
+  const results=[...ranks.values()].sort((a,b)=>b.rrf-a.rrf).slice(0,15);
+  for (const item of results) {
+    process.stdout.write('\n'+item.path+'  ['+(item.bm25Rank?'BM25#'+item.bm25Rank:'')+(item.vectorRank?' Vector#'+item.vectorRank:'')+']\n');
+    process.stdout.write(item.content.slice(0,700).replace(/\s+/g,' ')+'\n');
+    process.stdout.write('标签：'+JSON.parse(item.tags_json).join('、')+'\n');
+  }
+  db.close();
+}
+
+async function main() {
+  const options=parseArgs(process.argv.slice(2));
+  if (options.help) return printHelp();
+  if (options.command==='search') return searchIndex(options);
+  return buildIndex(options);
+}
+
+main().catch((error)=>{
+  process.stderr.write('预分析失败：'+(error.stack||error.message)+'\n');
+  process.exitCode=1;
+});

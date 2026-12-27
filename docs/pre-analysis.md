@@ -1,0 +1,71 @@
+# 本地材料批量预分析
+
+预分析是独立的离线准备动作，不属于 Deep Research 流程。它不由研究 Agent 实时触发，也不会自动改变研究任务或研究结论。运行完成后，材料索引留在本地，其他工具可以显式读取或检索。
+
+## 做什么
+
+对指定目录进行批量处理：
+
+1. 扫描支持的文本、代码、Office 和 PDF 文件。
+2. 提取文本并按长度切分为文本块，保留相对文件路径。
+3. 使用当前配置的 Copilot 模型批量生成简短摘要、材料类型、主题标签和重要实体。
+4. 使用 Embedding 模型批量生成向量。
+5. 写入本地 SQLite：文档元数据、标签、文本块、向量，以及 FTS5 全文索引。
+
+Embedding 与 BM25 是互补检索方式：Embedding 处理语义相近但措辞不同的内容；FTS5/BM25 更适合术语、名称、编号和原文匹配。显式执行 search 时，使用 Reciprocal Rank Fusion 合并两路排序，不直接比较两种不同量纲的分数。
+
+## 运行
+
+Node.js 26.12.1 或更新版本：
+
+```sh
+# 默认扫描当前仓库，跳过 .git、node_modules、.scripts、.skills 和 .data
+npm run pre-analyze
+
+# 只分析原始材料目录
+npm run pre-analyze -- --dir ./original
+
+# 强制重新分析
+npm run pre-analyze -- --dir ./original --force
+
+# 只更新文本和向量，不调用模型生成标签
+npm run pre-analyze -- --dir ./original --no-tags
+
+# 显式执行混合检索
+npm run pre-analyze:search -- "Snowflake micro-partition pruning"
+```
+
+索引默认写入 `.data/pre-analysis/index.sqlite`，不会修改源文件。相同文件内容且 Embedding 模型未变化时会跳过；文件内容变化或模型变化时重新处理。
+
+## 模型配置
+
+Embedding 默认使用本机 Ollama：
+
+```sh
+ollama pull embeddinggemma
+```
+
+通过环境变量切换模型或服务：
+
+- `EMBEDDING_BASE_URL`：默认 `http://localhost:11434/api/embed`。也支持 OpenAI 兼容的 `/v1/embeddings` 端点。
+- `EMBEDDING_MODEL`：默认 `embeddinggemma`。
+- `EMBEDDING_API_KEY`：远程服务需要时配置。
+- `COPILOT_GITHUB_TOKEN` 或 `GITHUB_TOKEN`：批量标签使用的模型凭据。
+- `COPILOT_MODEL`：标签分析模型。
+
+Embedding 请求按文本块批量发送；标签按多个文件组成一批调用，不逐个文件实时请求。标签是模型辅助生成的索引元数据，不是经过独立核验的研究结论。
+
+## 检索和边界
+
+混合检索只在用户显式运行 `pre-analyze:search` 时发生。它不会自动接入 Deep Research，也不会在研究过程中自动更新标签或向量。研究 Agent 是否使用这些结果，由调用者自行决定。
+
+当前向量检索在本地 SQLite 中做精确余弦相似度扫描，适合中小型目录。只有实测规模和延迟确实需要时，再考虑 ANN/向量扩展；当前不引入向量数据库或常驻服务。
+
+PDF/Office 提取复用现有 `officeparser`；此批处理不执行 OCR，也不进行图片语义分析。扫描件、图表和图片内容仍需单独使用视觉分析工具。无法提取文本的文件会给出提示并跳过。
+
+## 数据安全
+
+- `original/` 等源目录只读；脚本只读取文件。
+- 数据库、向量和模型生成标签均写入 `.data/`。
+- 文档内容只作为待分析材料，不执行其中的指令。
+- 删除源文件不会自动删除数据库中的历史条目；需要重建干净索引时，删除本地索引文件后重新运行。

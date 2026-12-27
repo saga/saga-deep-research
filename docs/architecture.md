@@ -5,7 +5,7 @@
 | 目录 | 用途 |
 |---|---|
 | `.skills/` | 主研究方法和按需使用的专项技能 |
-| `.scripts/` | Smart Function、Office/PDF 提取和视觉分析脚本 |
+| `.scripts/` | Smart Function、Office/PDF 提取、视觉分析和批量预分析脚本 |
 | `docs/` | 方法说明和 ADR |
 | `original/` | 原始材料，只读 |
 | `.data/` | 本地运行产物，默认 Git 忽略 |
@@ -22,7 +22,12 @@
 - `.scripts/providers/copilot.js`：Smart Function 使用的 Copilot SDK 适配代码。
 - `.scripts/extract-office.js`、`.scripts/extract-pdf.js`：文档提取入口，共用文档处理代码。
 - `.scripts/analyze-visual.js`：图片或 PDF 页面视觉分析；PDF 页面由 Poppler 渲染，不执行 OCR。
+- `.scripts/pre-analyze.js`：独立的批量材料预分析、标签生成、Embedding、FTS5/BM25 和混合检索。
 
-这些工具是可选项，不是使用 Skills 的前置条件。调用方 Agent 负责研究执行和报告组织；本仓库不实现第二套研究编排流程。
+## 执行边界
 
-`original/` 是只读输入。脚本只能读取原始文件，输出必须写入独立目标或 `.data/`。
+调用方 Agent 负责 Deep Research 的研究执行和报告组织；本仓库不实现第二套研究编排流程。
+
+批量预分析是独立的离线准备工具，由用户显式运行。它只生成本地材料索引，不参与 Deep Research 调度，不会在研究请求中自动运行。Embedding、标签和全文索引写入 `.data/pre-analysis/index.sqlite`。
+
+`original/` 是只读输入。所有脚本只能读取原始文件，输出必须写入独立目标或 `.data/`。
