@@ -23,3 +23,7 @@ node .scripts/analyze-visual.js ./scan.pdf --from-page 1 --to-page 5 --prompt "�
 ```
 
 PDF 页面渲染需要安装 Poppler。此流程不使用 OCR。
+
+## 共享上下文
+
+分析前读取工作目录的 `context.json`，结合研究问题和范围确定需要观察的页面/图像。将关键视觉观察、文件名/页码、无法辨认项及其对结论的影响增量记录到 `evidence` 或 `analysis.limitations`；明确区分直接观察与推断。原始文件和完整分析保存在独立产物中，并在 `artifacts.working_files` 登记。只更新相关字段。
