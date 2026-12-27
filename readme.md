@@ -60,8 +60,16 @@ npm run pre-analyze:search -- "Snowflake micro-partition pruning"
 
 默认直接调用 OpenAI Embeddings API（`text-embedding-3-small`），也可配置其他兼容 API；不依赖 Ollama 或本地 Embedding 服务。标签生成复用 Smart Function/Copilot。索引位于 `.data/pre-analysis/index.sqlite`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
 
-## 基本研究要求
+## 引用检查
 
-优先阅读原始材料和一手来源。区分材料本身是什么、发布者说了什么，以及研究者据此得出的结论。重要或有争议的结论要核对原文和反面证据；普通信息不需要建立复杂证据模型。详见[研究材料与证据](docs/evidence-and-source-quality.md)。
+重要结论建议在正文就近引用来源。较长的研究报告可用 Markdown 脚注保存来源标题、链接和原文位置；不要求每个普通回答都建立来源清单。
+
+可用轻量脚本检查报告中的脚注引用是否缺少定义、是否有重复定义：
+
+```sh
+npm run check:citations -- ./研究报告.md
+```
+
+该检查只验证脚注引用结构，不判断引用是否真的支持结论，也不代替人工核对原文。研究材料与证据原则见[研究材料与证据](docs/evidence-and-source-quality.md)。
 
 重要设计取舍见 [docs/adr/](docs/adr/)。

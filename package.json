@@ -17,7 +17,8 @@
     "extract:pdf": "node .scripts/extract-pdf.js",
     "analyze:visual": "node .scripts/analyze-visual.js",
     "pre-analyze": "node .scripts/pre-analyze.js index",
-    "pre-analyze:search": "node .scripts/pre-analyze.js search"
+    "pre-analyze:search": "node .scripts/pre-analyze.js search",
+    "check:citations": "node .scripts/check-citations.js"
   },
   "dependencies": {
     "@microsoft/copilot-sdk": "^2.0.16",
