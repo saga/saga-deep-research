@@ -176,6 +176,8 @@ class ResearchEngine {
         'Contradictions: ' + JSON.stringify(task.contradictions),
       ].join('\n\n');
       task.report = await this.model.complete(reportPrompt);
+      await this.store.artifact(task, 'reports', 'final-generation.json',
+        JSON.stringify({ prompt: reportPrompt, output: task.report }, null, 2));
       await this.store.artifact(task, 'reports', 'draft-' + new Date().toISOString().replace(/[:.]/g, '-') + '.md', task.report);
       task.status = 'completed';
       task.stage = 'completed';
