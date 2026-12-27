@@ -2,15 +2,18 @@
 
 ## 项目定位
 
-- 本仓库是 Deep Research 方法论、Skills 和辅助脚本集合，不是独立应用。
+- 本仓库是 Deep Research 方法论、可复用 Agent Skills 和少量辅助脚本集合，不是独立应用。
 - 不新增 ResearchEngine、任务编排器、Agent 生命周期管理、Provider 注册系统、任务数据库或 CLI 工作流。
 - Skills 是核心交付物；代码只用于明确需要的辅助能力。
 - 所有可执行代码统一放在 `.scripts/`，不要创建 `src/` 或第二个脚本目录。
-- Skills 必须使用普通 Markdown，保持模型和 Agent 框架无关。
+- 每个可加载技能必须使用 Agent Skills 标准目录结构：`.skills/<skill-name>/SKILL.md`。
+- 每个 `SKILL.md` 必须包含 YAML frontmatter，至少声明与目录名一致的 `name` 和简洁的 `description`。
+- 技能正文使用 Markdown；技能名称使用小写 kebab-case。不要用 `index.md` 代替技能入口文件。
+- 不保留空技能目录或仅有占位文件的技能。只有具备可执行的方法指引时才加入技能集合。
 
 ## 研究方法与质量
 
-- 遵循 `.skills/deep_research/index.md` 主方法，并按需加载相关子技能。
+- 遵循 `.skills/deep-research/SKILL.md` 主方法，并按需加载相关子技能。
 - 区分原始材料/数据、标准规范、官方文档、厂商陈述、独立分析和作者观点。
 - 将来源材料类型、发布者背景、主张认知状态和证据关系分别记录，不使用单一通用可信度分数。
 - 保留精确来源段落、URL 和可用的页码/定位信息。

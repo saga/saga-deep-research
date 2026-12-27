@@ -1,19 +1,21 @@
 # saga-deep-research
 
-Deep Research 方法论、可复用 Skills 和少量辅助脚本。**本仓库不是独立应用，也不提供研究工作流运行时。**
+Deep Research 方法论、可复用 Agent Skills 和少量辅助脚本。**本仓库不是独立应用，也不提供研究工作流运行时。**
 
 ## 内容
 
-- `.skills/`：Deep Research 主方法及研究规划、搜索、来源分类、来源批判、证据映射、实体抽取、定量分析、综合写作、文档提取和视觉语义分析等子技能。
+- `.skills/`：符合 Agent Skills 规范的 Deep Research 主方法及子技能。
 - `.scripts/`：供 Agent 或使用者按需调用的辅助代码，例如 Smart Function、Office/PDF 文档提取和视觉分析。
 - `docs/`：方法说明、来源与证据质量规范，以及架构决策记录。
 - `original/`：原始材料，只读，不得修改、移动或删除。
 
 ## 使用方式
 
-将所需的 `.skills/<skill-name>/index.md` 提供给当前 Agent。主方法见 [Deep Research](.skills/deep_research/index.md)，再按任务加载相关子技能。
+将所需的技能目录提供给当前 Agent，入口文件为 `SKILL.md`。主方法见 [Deep Research](.skills/deep-research/SKILL.md)，再按任务加载相关子技能。
 
-Skills 使用普通 Markdown，不绑定 Copilot、Claude 或其他 Agent 框架。研究规划、搜索、证据分析和报告综合由调用方当前的 Agent 完成；本仓库不负责创建任务、调度 Agent、管理 Provider、检查点或恢复执行。
+技能目录遵循 Agent Skills 标准：每个技能目录包含 `SKILL.md`，文件开头使用 YAML frontmatter 声明 `name` 和 `description`；技能名称与目录名一致，采用小写 kebab-case。技能正文使用普通 Markdown，不绑定 Copilot、Claude 或其他 Agent 框架。
+
+研究规划、搜索、证据分析和报告综合由调用方当前的 Agent 完成；本仓库不负责创建任务、调度 Agent、管理 Provider、检查点或恢复执行。
 
 ## 辅助脚本
 
