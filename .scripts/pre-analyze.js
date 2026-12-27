@@ -39,13 +39,14 @@ function printHelp() {
   process.stdout.write([
     '批量预分析：提取文本、生成标签、创建 Embedding 和 BM25 全文索引。','',
     '建立或更新索引：',
-    '  node .scripts/pre-analyze.js index [--dir ./original] [--force] [--no-tags]','',
+    '  node .scripts/pre-analyze.js index [--dir ./original] [--force] [--no-tags] [--file-batch-size 4]','',
     '混合检索（显式执行，不会被 Deep Research 自动调用）：',
     '  node .scripts/pre-analyze.js search "查询内容"','',
     '环境变量：',
     '  EMBEDDING_BASE_URL 默认 https://api.openai.com/v1/embeddings',
     '  EMBEDDING_MODEL 默认 text-embedding-3-small',
     '  EMBEDDING_API_KEY：Embedding API Key',
+    '  --file-batch-size：每批处理文件数，默认 4；--embed-batch-size：每次 Embedding 请求文本块数，默认 32',
     '  COPILOT_GITHUB_TOKEN / GITHUB_TOKEN 用于批量生成标签','',
     '索引默认保存在 .data/pre-analysis/index.sqlite。',
     '支持文本/代码文件、Office 文档和 PDF；不执行 OCR。'
