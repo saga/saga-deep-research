@@ -32,9 +32,10 @@ function parseArgs(argv) {
 }
 
 async function renderPdf(pdfPath, outputDir, options) {
+  const lastPage = options.toPage == null ? options.fromPage + 19 : options.toPage;
+  if (lastPage - options.fromPage > 19) throw new Error('单次最多渲染 20 页，请缩小页码范围。');
   const prefix = path.join(outputDir, path.basename(pdfPath, '.pdf') + '-page');
-  const args = ['-png', '-r', String(options.dpi), '-f', String(options.fromPage)];
-  if (options.toPage != null) args.push('-l', String(options.toPage));
+  const args = ['-png', '-r', String(options.dpi), '-f', String(options.fromPage), '-l', String(lastPage)];
   args.push(pdfPath, prefix);
   const result = spawnSync('pdftoppm', args, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
   if (result.error || result.status !== 0) {
