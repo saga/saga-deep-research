@@ -4,10 +4,10 @@
 
 ## 输入处理
 
-- PNG、JPEG、WebP、GIF：直接作为 Copilot SDK image attachment。
+- PNG、JPEG、WebP、GIF：直接作为视觉附件。
 - PDF：使用 Poppler 的 `pdftoppm` 将指定页渲染为 PNG，再作为图像附件。渲染不是 OCR。
 - 单次最多分析 20 张图像；较长 PDF 应按页码范围分批处理。
-- 保留原始文件，只在任务目录写入页面渲染结果和分析 JSON。
+- 保留原始文件，只在独立输出目录写入页面渲染结果和分析 JSON。
 
 ## 分析要求
 
@@ -21,8 +21,8 @@
 ## 使用
 
 ```sh
-node scripts/analyze-visual.js ./screenshot.png --prompt "分析该界面的功能、信息层级和异常"
-node scripts/analyze-visual.js ./scan.pdf --from-page 1 --to-page 5 --prompt "提取各页的业务语义和关键证据"
+node .scripts/analyze-visual.js ./screenshot.png --prompt "分析该界面的功能、信息层级和异常"
+node .scripts/analyze-visual.js ./scan.pdf --from-page 1 --to-page 5 --prompt "提取各页的业务语义和关键证据"
 ```
 
 PDF 页面渲染需要系统安装 Poppler（提供 `pdftoppm`）。此流程不依赖 OCR 工具或 OCR 服务。
