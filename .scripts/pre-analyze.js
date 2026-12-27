@@ -43,9 +43,9 @@ function printHelp() {
     '混合检索（显式执行，不会被 Deep Research 自动调用）：',
     '  node .scripts/pre-analyze.js search "查询内容"','',
     '环境变量：',
-    '  EMBEDDING_BASE_URL 默认 http://localhost:11434/api/embed（Ollama）',
-    '  EMBEDDING_MODEL 默认 embeddinggemma',
-    '  EMBEDDING_API_KEY 可选；OpenAI 兼容服务的 API Key',
+    '  EMBEDDING_BASE_URL 默认 https://api.openai.com/v1/embeddings',
+    '  EMBEDDING_MODEL 默认 text-embedding-3-small',
+    '  EMBEDDING_API_KEY：Embedding API Key',
     '  COPILOT_GITHUB_TOKEN / GITHUB_TOKEN 用于批量生成标签','',
     '索引默认保存在 .data/pre-analysis/index.sqlite。',
     '支持文本/代码文件、Office 文档和 PDF；不执行 OCR。'
@@ -151,18 +151,22 @@ async function tagBatch(documents) {
 }
 
 async function embedBatch(texts) {
-  const baseUrl=process.env.EMBEDDING_BASE_URL||'http://localhost:11434/api/embed';
-  const model=process.env.EMBEDDING_MODEL||'embeddinggemma';
-  const isOllama=/\/api\/embed\/?(?:\?|$)/.test(baseUrl);
-  const response=await fetch(baseUrl,{
+  const endpoint=process.env.EMBEDDING_BASE_URL||'https://api.openai.com/v1/embeddings';
+  const model=process.env.EMBEDDING_MODEL||'text-embedding-3-small';
+  const response=await fetch(endpoint,{
     method:'POST',
-    headers:{'content-type':'application/json',...(process.env.EMBEDDING_API_KEY?{authorization:'Bearer '+process.env.EMBEDDING_API_KEY}:{})},
-    body:JSON.stringify(isOllama?{model,input:texts}:{model,input:texts,encoding_format:'float'})
+    headers:{
+      'content-type':'application/json',
+      ...(process.env.EMBEDDING_API_KEY?{authorization:'Bearer '+process.env.EMBEDDING_API_KEY}:{})
+    },
+    body:JSON.stringify({model,input:texts,encoding_format:'float'})
   });
-  if (!response.ok) throw new Error('Embedding 服务返回 '+response.status+': '+(await response.text()).slice(0,500));
+  if (!response.ok) throw new Error('Embedding API 返回 '+response.status+': '+(await response.text()).slice(0,500));
   const payload=await response.json();
-  const vectors=isOllama?payload.embeddings:(payload.data||[]).sort((a,b)=>a.index-b.index).map((item)=>item.embedding);
-  if (!Array.isArray(vectors)||vectors.length!==texts.length||vectors.some((v)=>!Array.isArray(v)||!v.length)) throw new Error('Embedding 服务返回的向量数量或格式不正确。');
+  const vectors=(payload.data||[]).sort((a,b)=>a.index-b.index).map((item)=>item.embedding);
+  if (!Array.isArray(vectors)||vectors.length!==texts.length||vectors.some((v)=>!Array.isArray(v)||!v.length)) {
+    throw new Error('Embedding API 返回的向量数量或格式不正确。请确认服务兼容 OpenAI Embeddings API。');
+  }
   return vectors;
 }
 
@@ -171,8 +175,8 @@ function sha256(buffer) {
 }
 
 function embeddingFingerprint() {
-  const baseUrl = process.env.EMBEDDING_BASE_URL || 'http://localhost:11434/api/embed';
-  const model = process.env.EMBEDDING_MODEL || 'embeddinggemma';
+  const baseUrl = process.env.EMBEDDING_BASE_URL || 'https://api.openai.com/v1/embeddings';
+  const model = process.env.EMBEDDING_MODEL || 'text-embedding-3-small';
   const endpoint = new URL(baseUrl);
   // 只保存端点和模型配置的哈希，避免将 URL 查询参数中的凭据写入索引。
   return sha256(Buffer.from(endpoint.origin + endpoint.pathname + '|' + model));
