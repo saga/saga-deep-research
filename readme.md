@@ -5,6 +5,8 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 ## 目录
 
 - \`.skills/\`：研究主方法和按需加载的专项技能。
+- \`.codebuddy/agents/\`：WorkBuddy 项目级子代理定义，薄封装并引用 \`.skills/\`。
+- \`.github/agents/\`：GitHub Copilot 项目级自定义代理定义，薄封装并引用 \`.skills/\`。
 - \`.scripts/\`：必要的辅助脚本。
 - \`docs/\`：简短的方法说明和重要决策。
 - \`topics/<topic-slug>/\`：各研究主题的持久工作目录，保存上下文、研究计划、来源索引、证据、分析和交付物。
@@ -44,7 +46,22 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 | \`visual-analysis\` | 图片、图表和扫描页面分析 |
 | \`diagram-design\` | 需要图表解释结构时使用 |
 
-主 Skill 定义完整研究闭环、双钻石发散/收敛方法和 Flash / Normal / Power 模型分配策略；`research-gate` 作为独立审查角色按阶段执行 Gate。代码只做可重复的确定性检查，当前不提供自动模型路由或研究流程运行时。专项技能执行具体环节，不要求每项研究都加载所有专项技能。
+主 Skill 定义完整研究闭环、双钻石发散/收敛方法和 Flash / Normal / Power 模型分配策略；`research-gate` 作为独立审查角色按阶段执行 Gate。代码只做可重复的确定性检查，脚本不提供自动模型路由或研究流程运行时；宿主可通过子代理定义按角色选择模型。专项技能执行具体环节，不要求每项研究都加载所有专项技能。
+
+## 宿主子代理
+
+仓库为需要不同模型或独立上下文的任务提供三个可选子代理；方法正文仍以 `.skills/<name>/SKILL.md` 为准，agent 文件只定义角色、输入输出契约和边界。
+
+| 子代理 | 档位 | 用途 | WorkBuddy 模型 | Copilot 模型 |
+|---|---|---|---|---|
+| `source-screening` | Flash / lite | 批量筛选、元数据提取、短摘要、标签建议 | `lite` | `claude-haiku-5.5` |
+| `synthesis` | Power / reasoning | 最终跨章节综合、权衡分析和报告修订 | `reasoning` | `claude-opus-5.5` |
+| `research-gate` | 独立 Gate | 阶段审查和放行判断；与 Creator 使用不同模型或供应商 | `minimax-m4` | `gpt-6.3-astra` |
+
+- WorkBuddy 读取 `.codebuddy/agents/*.md`，使用 `model`、`effort`；Copilot 读取 `.github/agents/*.agent.md`，使用 `model`、`reasoning-effort`。两套 frontmatter 和工具名不同，不要直接共用同一份文件。
+- 模型字段是宿主适配层的默认值，不是通用档位名。账号无对应模型时，在 agent 文件或宿主配置中改成当前可用模型；WorkBuddy 的 `lite` / `reasoning` 由 `/model` 或 `variantModels` 映射。Copilot 使用按优先级排列的模型列表，首项不可用时依次回退；表中列出首选模型，若客户端要求显示名或 BYOK 限定 ID，以当前模型选择器/补全插入的标识为准。`research-gate` 应尽量选与 Creator 不同的模型或供应商，无法满足时在审查结果中注明独立性有限。
+- Copilot 适配面向 VS Code Copilot 和 Copilot CLI；GitHub.com cloud agent 不应用自定义代理的 `model`，也不支持子代理编排。Copilot CLI 旧版本可能忽略交互调用中的 agent 模型，可用 `--agent=` 显式调用验证。
+- `.skills/` 不是两个宿主的默认技能发现目录；子代理正文直接读取 `.skills/<name>/SKILL.md`。如需宿主自动发现技能，可将其放到 `.codebuddy/skills/`（WorkBuddy）或 `.github/skills/`（Copilot）。
 
 ## 辅助脚本
 

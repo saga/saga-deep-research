@@ -5,6 +5,8 @@
 | 目录 | 用途 |
 |---|---|
 | \`.skills/\` | 主研究方法和按需使用的专项技能 |
+| \`.codebuddy/agents/\` | WorkBuddy 项目级子代理定义，薄封装并引用 \`.skills/\` |
+| \`.github/agents/\` | GitHub Copilot 项目级自定义代理定义，薄封装并引用 \`.skills/\` |
 | \`.scripts/\` | Smart Function、Office/PDF 提取、视觉分析、批量预分析和引用结构检查脚本 |
 | \`docs/\` | 方法说明和 ADR |
 | \`topics/<topic-slug>/\` | 持久研究工作目录，保存该主题的共享上下文、研究计划、来源索引、证据、研究材料和交付物 |
@@ -19,6 +21,16 @@
 \`.skills/research-gate/\` 提供独立 Gate Agent 的统一审查方法，按阶段检查研究简报、方向、资料覆盖、来源索引、证据、报告和是否继续研究。它是可复用的审查 Skill，不是新的运行时或调度器。
 
 每个技能目录包含 \`SKILL.md\`，使用 YAML frontmatter 声明与目录名一致的 \`name\` 和简洁的 \`description\`。Skills 使用普通 Markdown，不绑定特定模型、SDK 或 Agent 框架。
+
+## 宿主 Agent 适配
+
+为让宿主按任务使用不同模型，仓库提供三个可选子代理的薄封装：\`research-gate\`（独立 Gate）、\`source-screening\`（Flash/lite 批量初筛）和 \`synthesis\`（Power/reasoning 最终综合）。它们只定义角色、输入输出契约和边界，方法正文仍引用 \`.skills/<name>/SKILL.md\`。
+
+- WorkBuddy 读取项目级 \`.codebuddy/agents/*.md\`，使用 \`model\`、\`effort\` 等字段。
+- GitHub Copilot 读取 \`.github/agents/*.agent.md\`，使用 \`model\`、\`reasoning-effort\` 等字段。
+- 两边 frontmatter 和工具名不同，不能直接共用同一份文件；同名子代理保持相同职责和输出契约。
+- 宿主不支持子代理、模型不可用或用户未启用时，由主 Agent 按同等角色执行并记录限制。Copilot cloud agent 不应用自定义代理的 \`model\`，也不支持子代理编排；该适配面向 VS Code Copilot 和 Copilot CLI。
+- 子代理只写主 Agent 指定的输出路径，不并发覆盖 \`context.json\`、来源索引或报告；共享上下文由主 Agent 合并。
 
 ## 研究工作目录
 
@@ -40,7 +52,7 @@
 
 ## 执行边界
 
-调用方 Agent 负责 Deep Research 的研究执行、模型选择、Gate 调用和报告组织；脚本只执行确定性检查，`research-gate` Skill 提供独立语义审查规则。本仓库不实现第二套研究编排流程，也不提供 Flash / Normal / Power 自动路由。
+调用方 Agent 负责 Deep Research 的研究执行、模型选择、Gate 调用和报告组织；脚本只执行确定性检查，`research-gate` Skill 提供独立语义审查规则。宿主可通过 `.codebuddy/agents/` 或 `.github/agents/` 的子代理定义按角色选择模型；本仓库不实现第二套研究编排流程，也不提供脚本级 Flash / Normal / Power 自动路由。
 
 批量预分析是独立的离线准备工具，由用户显式运行。它只生成本地材料索引，不参与 Deep Research 调度，不会在研究请求中自动运行。Embedding、标签和全文索引写入 \`.data/pre-analysis/index.sqlite\`。
 
