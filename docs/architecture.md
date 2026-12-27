@@ -36,7 +36,7 @@
 
 ## 执行边界
 
-调用方 Agent 负责 Deep Research 的研究执行和报告组织；本仓库不实现第二套研究编排流程。
+调用方 Agent 负责 Deep Research 的研究执行、模型选择、Gate 调用和报告组织；脚本只执行确定性检查，`research-gate` Skill 提供独立语义审查规则。本仓库不实现第二套研究编排流程，也不提供 Flash / Normal / Power 自动路由。
 
 批量预分析是独立的离线准备工具，由用户显式运行。它只生成本地材料索引，不参与 Deep Research 调度，不会在研究请求中自动运行。Embedding、标签和全文索引写入 \`.data/pre-analysis/index.sqlite\`。
 
