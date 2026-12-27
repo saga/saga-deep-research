@@ -1,13 +1,15 @@
+const os = require('node:os');
 const path = require('node:path');
 const { CopilotClient, RuntimeConnection } = require('@microsoft/copilot-sdk');
 
 class CopilotProvider {
   constructor(options = {}) {
     this.model = options.model || process.env.COPILOT_MODEL || 'auto';
+    const defaultHome = path.join(os.homedir(), '.saga-deep-research', 'copilot');
     this.client = new CopilotClient({
       mode: 'empty',
       runtime: RuntimeConnection.forSpawnedStdio({
-        baseDirectory: path.resolve(process.env.COPILOT_HOME || '.data/copilot'),
+        baseDirectory: path.resolve(process.env.COPILOT_HOME || defaultHome),
       }),
       github: (options.githubToken || process.env.COPILOT_GITHUB_TOKEN || process.env.GITHUB_TOKEN)
         ? { token: options.githubToken || process.env.COPILOT_GITHUB_TOKEN || process.env.GITHUB_TOKEN }
