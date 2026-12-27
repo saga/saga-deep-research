@@ -50,11 +50,11 @@ objective: 理解用户请求和已有上下文，判断采用轻量查询还是
 - 需要多方向调查、系统证据、持续报告或重要决策支持的任务，进入完整研究设计。
 - 关键输入缺失且无法合理假设时，向用户说明具体缺口。
 
-- quick -> quick-research
-- full -> research-design
-- need-user -> wait-user
+- quick -> quick_research
+- full -> research_design
+- need_user -> wait_user
 
-## @task quick-research
+## @task quick_research
 
 title: 轻量查询与核实
 objective: 以与问题相称的方式查询、打开必要原文并核实答案。
@@ -65,11 +65,11 @@ objective: 以与问题相称的方式查询、打开必要原文并核实答案
 
 不建立不必要的研究目录、来源数据库或多 Agent 流程。答案超出一次性查询范围时，转入完整研究设计。
 
-- success -> final-delivery
-- expand -> research-design
-- blocked -> wait-user
+- success -> final_delivery
+- expand -> research_design
+- blocked -> wait_user
 
-## @task research-design
+## @task research_design
 
 title: 研究问题与方向设计
 objective: 将宽泛主题转化为可调查的问题、边界、互补方向和成功标准。
@@ -78,13 +78,13 @@ objective: 将宽泛主题转化为可调查的问题、边界、互补方向和
 
 形成简明研究简报，至少明确核心问题、研究用途、研究范围、时间/地域边界、关键定义、用户约束和预期交付物。围绕问题探索不同参与者、系统层次、时间、利益关系、替代方案、失败案例和反面视角，再收敛为核心问题、支持问题和暂存线索。
 
-按需读取 `references/research-design.md`。将研究简报和方向写入研究计划及 `context.json`。对复杂研究执行 Gate 0/1；具体审核标准只读取 `research-gate` Skill。
+按需读取 `references/research_design.md`。将研究简报和方向写入研究计划及 `context.json`。对复杂研究执行 Gate 0/1；具体审核标准只读取 `research-gate` Skill。
 
-- ready -> scope-confirmation
-- revise -> research-design
-- blocked -> wait-user
+- ready -> scope_confirmation
+- revise -> research_design
+- blocked -> wait_user
 
-## @review scope-confirmation
+## @review scope_confirmation
 
 title: 确认研究范围与方向
 objective: 由用户确认研究问题、实质范围、研究方向和预期交付物。
@@ -95,11 +95,11 @@ objective: 由用户确认研究问题、实质范围、研究方向和预期交
 
 用户已明确给出完整计划或授权自主开展时，不必重复等待。研究中新发现只在实质改变范围或交付目标时重新确认。
 
-- approved -> research-discovery
-- revise -> research-design
-- stop -> final-delivery
+- approved -> research_discovery
+- revise -> research_design
+- stop -> final_delivery
 
-## @task research-discovery
+## @task research_discovery
 
 title: 资料搜集与来源整理
 objective: 按确认的方向扩展检索、阅读原始资料、整理来源索引并发现证据缺口。
@@ -112,12 +112,12 @@ objective: 按确认的方向扩展检索、阅读原始资料、整理来源索
 
 阶段结束前执行 Gate 2/3。来源覆盖不足时继续本阶段；新发现实质改变问题定义时返回研究设计。
 
-- analysis-ready -> research-analysis
-- continue -> research-discovery
-- reframe -> research-design
-- blocked -> wait-user
+- analysis_ready -> research_analysis
+- continue -> research_discovery
+- reframe -> research_design
+- blocked -> wait_user
 
-## @task research-analysis
+## @task research_analysis
 
 title: 证据分析与判断
 objective: 综合原始资料和数据，形成可检验、可追溯并包含反证的阶段性判断。
@@ -128,12 +128,12 @@ objective: 综合原始资料和数据，形成可检验、可追溯并包含反
 
 明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。阶段结束前执行 Gate 4；证据不足时返回搜集阶段，不要用流畅的推理补齐缺失事实。
 
-- synthesis-ready -> research-synthesis
-- evidence-gap -> research-discovery
-- reframe -> research-design
-- blocked -> wait-user
+- synthesis_ready -> research_synthesis
+- evidence_gap -> research_discovery
+- reframe -> research_design
+- blocked -> wait_user
 
-## @task research-synthesis
+## @task research_synthesis
 
 title: 报告综合与迭代
 objective: 围绕研究问题组织发现，形成报告，并从报告中提取下一轮研究缺口。
@@ -144,12 +144,12 @@ objective: 围绕研究问题组织发现，形成报告，并从报告中提取
 
 按需加载 `synthesis` Skill；宿主提供 `synthesis` 子代理时可委派跨章节综合。每次报告更新后检查未覆盖问题、单一来源重大判断、反面证据、口径不一致和新证据对旧结论的影响。阶段结束前执行 Gate 5。
 
-- review -> research-closure
-- further-research -> research-discovery
-- reframe -> research-design
-- revise -> research-synthesis
+- review -> research_closure
+- further_research -> research_discovery
+- reframe -> research_design
+- revise -> research_synthesis
 
-## @task research-closure
+## @task research_closure
 
 title: 判断继续研究或结束
 objective: 根据核心问题覆盖、未解决缺口和新增信息价值决定下一步。
@@ -160,13 +160,13 @@ objective: 根据核心问题覆盖、未解决缺口和新增信息价值决定
 
 可以补充资料、重开/调整方向、暂存线索、修订报告、交由用户决定或结束研究。不能以来源数量、搜索次数或报告长度单独决定完成。
 
-- complete -> final-delivery
-- further-research -> research-discovery
-- reframe -> research-design
-- revise-report -> research-synthesis
-- blocked -> wait-user
+- complete -> final_delivery
+- further_research -> research_discovery
+- reframe -> research_design
+- revise_report -> research_synthesis
+- blocked -> wait_user
 
-## @review wait-user
+## @review wait_user
 
 title: 等待用户决定
 objective: 等待用户补充会实质影响研究的问题、批准范围调整或决定是否继续。
@@ -175,10 +175,10 @@ objective: 等待用户补充会实质影响研究的问题、批准范围调整
 
 只提出继续工作所必需的问题，并保留已完成的研究材料和状态。用户补充后先更新研究简报，再从适当阶段继续；用户选择停止时交付已完成内容，并明确标记部分完成或未完成。
 
-- resume -> research-design
-- stop -> final-delivery
+- resume -> research_design
+- stop -> final_delivery
 
-## @task final-delivery
+## @task final_delivery
 
 title: 整理并交付研究结果
 objective: 校验最终产物状态，清楚交付结论、证据、范围和未解决问题。
