@@ -213,7 +213,7 @@ async function buildIndex(options) {
   const readStage=db.prepare('SELECT chunk_index,content,embedding_json FROM staged_chunks WHERE path=? ORDER BY chunk_index');
   const removeStage=db.prepare('DELETE FROM staged_chunks WHERE path=?');
   let updated=0,skipped=0,failed=0,totalChunks=0;
-  process.stdout.write('扫描到 '+files.length+' 个候选文件。\\n');
+  process.stdout.write('扫描到 '+files.length+' 个候选文件。\n');
 
   try {
     // 只保留一个文件批次的正文；向量按单文件的小批次写入临时表，不在内存中累计全目录结果。
@@ -232,13 +232,13 @@ async function buildIndex(options) {
           }
           const text=(await extractText(filePath)).slice(0,2000000);
           if (!text.trim()) {
-            process.stderr.write('跳过空文本：'+relativePath+'\\n');
+            process.stderr.write('跳过空文本：'+relativePath+'\n');
             continue;
           }
           batch.push({relativePath,digest,text,existing});
         } catch(error) {
           failed++;
-          process.stderr.write('提取失败，跳过 '+relativePath+'：'+error.message+'\\n');
+          process.stderr.write('提取失败，跳过 '+relativePath+'：'+error.message+'\n');
         }
       }
       if (!batch.length) continue;
@@ -250,7 +250,7 @@ async function buildIndex(options) {
           tagByPath=new Map(tagged.map((item)=>[item.path,item]));
         } catch(error) {
           failed+=batch.length;
-          process.stderr.write('标签批次失败，跳过本批 '+batch.length+' 个文件：'+error.message+'\\n');
+          process.stderr.write('标签批次失败，跳过本批 '+batch.length+' 个文件：'+error.message+'\n');
           continue;
         }
       }
@@ -296,15 +296,15 @@ async function buildIndex(options) {
         } catch(error) {
           removeStage.run(doc.relativePath);
           failed++;
-          process.stderr.write('处理失败，保留旧索引 '+doc.relativePath+'：'+error.message+'\\n');
+          process.stderr.write('处理失败，保留旧索引 '+doc.relativePath+'：'+error.message+'\n');
         }
       }
-      process.stdout.write('文件批次：'+Math.min(offset+batchFiles.length,files.length)+'/'+files.length+'；已更新 '+updated+'，跳过 '+skipped+'，失败 '+failed+'\\n');
+      process.stdout.write('文件批次：'+Math.min(offset+batchFiles.length,files.length)+'/'+files.length+'；已更新 '+updated+'，跳过 '+skipped+'，失败 '+failed+'\n');
     }
   } finally {
     db.close();
   }
-  process.stdout.write('完成：更新 '+updated+' 个文件，生成 '+totalChunks+' 个文本块；跳过 '+skipped+' 个未变化文件，失败 '+failed+' 个。\\n索引：'+options.db+'\\n');
+  process.stdout.write('完成：更新 '+updated+' 个文件，生成 '+totalChunks+' 个文本块；跳过 '+skipped+' 个未变化文件，失败 '+failed+' 个。\n索引：'+options.db+'\n');
 }
 
 function cosine(a,b) {
