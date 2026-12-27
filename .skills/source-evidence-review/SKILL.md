@@ -71,3 +71,7 @@ Snowflake 会依据微分区元数据裁剪无需扫描的数据[^sf-pruning]。
 - 数据口径、样本、方法或时效性可能改变结论。
 
 此时记录支持和反对证据、来源局限及尚未解决的问题。不要计算统一可信度分数，不要默认构建实体图或知识图谱。
+
+## 共享上下文
+
+审查前读取工作目录的 `context.json`，特别是 `topic`、`scope`、`constraints` 和已有 `evidence`。将影响结论的重要核验结果、争议和证据缺口增量更新到 `evidence.verified_findings`、`evidence.disputed_findings`、`evidence.evidence_gaps`；每项尽可能附来源标识/URL及定位，并区分来源陈述、核实结果和推断。只修改相关字段，不重写整份文件。
