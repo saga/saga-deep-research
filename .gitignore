@@ -1,5 +1,8 @@
 node_modules/
 .env
-.data/
 .DS_Store
 coverage/
+
+# 旧版 Workbuddy 凭据文件：保留忽略规则，避免误提交历史登录密钥。
+.data/workbuddy/auth.info
+.data/workbuddy/product-config.json
