@@ -58,7 +58,7 @@ npm run pre-analyze -- --dir ./original
 npm run pre-analyze:search -- "Snowflake micro-partition pruning"
 ```
 
-默认使用本机 Ollama 的 `embeddinggemma`；标签生成复用 Smart Function/Copilot。索引位于 `.data/pre-analysis/index.sqlite`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
+默认直接调用 OpenAI Embeddings API（`text-embedding-3-small`），也可配置其他兼容 API；不依赖 Ollama 或本地 Embedding 服务。标签生成复用 Smart Function/Copilot。索引位于 `.data/pre-analysis/index.sqlite`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
 
 ## 基本研究要求
 
