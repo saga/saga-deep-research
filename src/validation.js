@@ -1,7 +1,7 @@
 const MATERIAL_TYPES = new Set([
   'raw_data', 'primary_record', 'normative_document', 'research_publication',
   'official_technical_document', 'vendor_statement', 'independent_analysis',
-  'author_opinion', 'agent_inference', 'human_decision', 'unknown',
+  'author_opinion', 'unknown',
 ]);
 const EPISTEMIC_STATUSES = new Set([
   'verified_fact', 'attributed_claim', 'derived_result', 'inference',
