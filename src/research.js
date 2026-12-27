@@ -178,8 +178,18 @@ class ResearchEngine {
           if (!entityCheck.valid) throw new Error('Entity graph failed deterministic validation: ' + entityCheck.errors.join('; '));
           task.entities ||= [];
           task.relations ||= [];
-          task.entities.push(...entityCheck.entities.map((item) => ({ ...item, iteration: task.iteration + 1 })));
-          task.relations.push(...entityCheck.relations.map((item) => ({ ...item, iteration: task.iteration + 1 })));
+          const entityIds = new Map(entityCheck.entities.map((item) => [
+            item.id, 'I' + (task.iteration + 1) + '-' + item.id,
+          ]));
+          task.entities.push(...entityCheck.entities.map((item) => ({
+            ...item, id: entityIds.get(item.id), iteration: task.iteration + 1,
+          })));
+          task.relations.push(...entityCheck.relations.map((item) => ({
+            ...item,
+            sourceEntityId: entityIds.get(item.sourceEntityId),
+            targetEntityId: entityIds.get(item.targetEntityId),
+            iteration: task.iteration + 1,
+          })));
           task.validation.push({ stage: 'evidence', iteration: task.iteration + 1, ...evidenceCheck });
           task.rejectedFindings.push(...evidenceCheck.rejected.map((item) => ({ ...item, iteration: task.iteration + 1 })));
           await this.store.artifact(task, 'validation', 'evidence-' + (task.iteration + 1) + '.json', JSON.stringify(evidenceCheck, null, 2));
