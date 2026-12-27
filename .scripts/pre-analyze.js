@@ -324,28 +324,31 @@ function cosine(a,b) {
 
 async function searchIndex(options) {
   const db=openDatabase(options.db);
-  const [queryVector]=await embedBatch([options.query]);
-  const vectorRows=db.prepare('SELECT c.id,c.content,c.embedding_json,d.path,d.title,d.summary,d.tags_json FROM chunks c JOIN documents d ON d.id=c.document_id').all();
-  const vectorResults=vectorRows.map((row)=>({...row,score:cosine(queryVector,JSON.parse(row.embedding_json))})).sort((a,b)=>b.score-a.score).slice(0,30);
-  const terms=options.query.replace(/[^\p{L}\p{N}_-]+/gu,' ').trim().split(/\s+/).filter((term)=>Array.from(term).length>=3);
-  const ftsQuery=terms.map((term)=>'"'+term.replace(/"/g,'""')+'"').join(' OR ');
-  const textResults=ftsQuery?db.prepare('SELECT k.id,k.content,f.path,d.title,d.summary,d.tags_json,bm25(chunk_fts) AS score FROM chunk_fts f JOIN chunks k ON k.id=CAST(f.chunk_id AS INTEGER) JOIN documents d ON d.id=k.document_id WHERE chunk_fts MATCH ? ORDER BY bm25(chunk_fts) LIMIT 30').all(ftsQuery):[];
-  const ranks=new Map();
-  for (const pair of [[vectorResults,'vector'],[textResults,'bm25']]) {
-    pair[0].forEach((item,index)=>{
-      const entry=ranks.get(item.id)||{...item,rrf:0,vectorRank:null,bm25Rank:null};
-      entry.rrf+=1/(60+index+1);
-      entry[pair[1]==='vector'?'vectorRank':'bm25Rank']=index+1;
-      ranks.set(item.id,entry);
-    });
+  try {
+    const [queryVector]=await embedBatch([options.query]);
+    const vectorRows=db.prepare('SELECT c.id,c.content,c.embedding_json,d.path,d.title,d.summary,d.tags_json FROM chunks c JOIN documents d ON d.id=c.document_id').all();
+    const vectorResults=vectorRows.map((row)=>({...row,score:cosine(queryVector,JSON.parse(row.embedding_json))})).sort((a,b)=>b.score-a.score).slice(0,30);
+    const terms=options.query.replace(/[^\p{L}\p{N}_-]+/gu,' ').trim().split(/\s+/).filter((term)=>Array.from(term).length>=3);
+    const ftsQuery=terms.map((term)=>'"'+term.replace(/"/g,'""')+'"').join(' OR ');
+    const textResults=ftsQuery?db.prepare('SELECT k.id,k.content,f.path,d.title,d.summary,d.tags_json,bm25(chunk_fts) AS score FROM chunk_fts f JOIN chunks k ON k.id=CAST(f.chunk_id AS INTEGER) JOIN documents d ON d.id=k.document_id WHERE chunk_fts MATCH ? ORDER BY bm25(chunk_fts) LIMIT 30').all(ftsQuery):[];
+    const ranks=new Map();
+    for (const pair of [[vectorResults,'vector'],[textResults,'bm25']]) {
+      pair[0].forEach((item,index)=>{
+        const entry=ranks.get(item.id)||{...item,rrf:0,vectorRank:null,bm25Rank:null};
+        entry.rrf+=1/(60+index+1);
+        entry[pair[1]==='vector'?'vectorRank':'bm25Rank']=index+1;
+        ranks.set(item.id,entry);
+      });
+    }
+    const results=[...ranks.values()].sort((a,b)=>b.rrf-a.rrf).slice(0,15);
+    for (const item of results) {
+      process.stdout.write('\n'+item.path+'  ['+(item.bm25Rank?'BM25#'+item.bm25Rank:'')+(item.vectorRank?' Vector#'+item.vectorRank:'')+']\n');
+      process.stdout.write(item.content.slice(0,700).replace(/\s+/g,' ')+'\n');
+      process.stdout.write('标签：'+JSON.parse(item.tags_json).join('、')+'\n');
+    }
+  } finally {
+    db.close();
   }
-  const results=[...ranks.values()].sort((a,b)=>b.rrf-a.rrf).slice(0,15);
-  for (const item of results) {
-    process.stdout.write('\n'+item.path+'  ['+(item.bm25Rank?'BM25#'+item.bm25Rank:'')+(item.vectorRank?' Vector#'+item.vectorRank:'')+']\n');
-    process.stdout.write(item.content.slice(0,700).replace(/\s+/g,' ')+'\n');
-    process.stdout.write('标签：'+JSON.parse(item.tags_json).join('、')+'\n');
-  }
-  db.close();
 }
 
 async function main() {
