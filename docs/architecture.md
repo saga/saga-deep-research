@@ -22,7 +22,8 @@
 - `.scripts/providers/copilot.js`：Smart Function 使用的 Copilot SDK 适配代码。
 - `.scripts/extract-office.js`、`.scripts/extract-pdf.js`：文档提取入口，共用文档处理代码。
 - `.scripts/analyze-visual.js`：图片或 PDF 页面视觉分析；PDF 页面由 Poppler 渲染，不执行 OCR。
-- `.scripts/pre-analyze.js`：独立的批量材料预分析、标签生成、Embedding、FTS5/BM25 和混合检索。\n- `.scripts/check-citations.js`：检查 Markdown 脚注引用是否缺少定义、是否重复或未被引用；不判断引用的语义正确性。
+- `.scripts/pre-analyze.js`：独立的批量材料预分析、标签生成、Embedding、FTS5/BM25 和混合检索。
+- `.scripts/check-citations.js`：检查 Markdown 脚注引用是否缺少定义、是否重复或未被引用；不判断引用的语义正确性。
 
 ## 执行边界
 
