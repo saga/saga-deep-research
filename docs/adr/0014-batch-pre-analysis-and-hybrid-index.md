@@ -11,7 +11,7 @@
 
 - 增加独立的批量预分析脚本 `.scripts/pre-analyze.js`，由用户显式运行。
 - 扫描指定目录，提取文本、切分文本块、批量生成摘要/材料类型/主题标签/实体标签，并批量生成 Embedding。
-- 使用 SQLite 保存文档元数据、标签、文本块和向量；使用 FTS5/BM25 做全文检索。
+- 使用 SQLite 保存文档元数据、标签、文本块和向量；使用 FTS5/BM25 做全文检索。索引按有限文件批次处理，向量按小批次写入临时表；单个文件全部向量成功后再以事务替换正式记录，避免全目录内容和向量驻留内存，也避免留下半份文件索引。
 - 显式检索时结合向量相似度和 BM25 排名，使用 Reciprocal Rank Fusion 合并结果。
 - Embedding 直接调用远程 OpenAI-compatible Embeddings API，默认使用 OpenAI `text-embedding-3-small`；通过环境变量配置端点、模型和 API Key，不依赖 Ollama 或本地 Embedding 服务。标签生成复用现有 Smart Function/Copilot 配置。
 - 预分析与 Deep Research 解耦。Deep Research 不触发索引更新，也不强制消费预分析结果。
