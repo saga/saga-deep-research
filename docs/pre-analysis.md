@@ -34,6 +34,10 @@ node .scripts/pre-analyze.js index --dir ./original --file-batch-size 4 --embed-
 # 只更新文本和向量，不调用模型生成标签
 npm run pre-analyze -- --dir ./original --no-tags
 
+# 由当前 Agent 生成标签：先导出待打标批次，再导入标签结果
+node .scripts/pre-analyze.js prepare --dir ./original
+node .scripts/pre-analyze.js index --tags-from <批次目录> --dir ./original
+
 # 显式执行混合检索
 npm run pre-analyze:search -- "Snowflake micro-partition pruning"
 ```
@@ -58,6 +62,8 @@ EMBEDDING_API_KEY="your-api-key"
 ```
 
 Embedding 请求使用标准的 `{ model, input, encoding_format: "float" }` 格式，响应按 `data[].index` 排序后读取向量。更换模型或服务端点会触发重新生成向量；索引和查询必须使用相同的模型与端点。标签生成仍复用现有 Smart Function 配置（`SMART_FUNC_PROVIDER` 及对应的 `COPILOT_*` 或 `WORKBUDDY_*` 环境变量），与 Embedding API 相互独立。
+
+由当前 Agent 生成标签时，`prepare` 在 `--pending-dir`（默认 `.data/pre-analysis/pending/<id>/`）写出按 `--file-batch-size` 分批的 `batch-XXX.json`，每批含 `prompt`、`context` 和 `outputFormat`。Agent 为每个批次输出 `{ "documents": [...] }` 到独立目录后，`index --tags-from` 用 `tagSchema()` 校验并合入索引；未匹配到路径的文件使用空标签，不触发脚本内模型调用。
 
 选择 Workbuddy 时标签生成默认使用 `fast` 链（`hy4.1-flash` → `kimi-k3.2-flash` → `deepseek-v4.1-flash`），默认关闭思考且 `effort=low`（与 vocal-saga 无 taskProfile 的默认一致），可用 `WORKBUDDY_TIER=strong` 切到 `minimax-m4`，或 `WORKBUDDY_MODEL` 固定模型。批量标签打标无需更高思考强度。
 

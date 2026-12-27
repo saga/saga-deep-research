@@ -36,6 +36,8 @@
 - \`.scripts/pre-analyze.js\`：独立的批量材料预分析、标签生成、Embedding、FTS5/BM25 和混合检索。
 - \`.scripts/check-citations.js\`：检查 Markdown 脚注引用是否缺少定义、是否重复或未被引用；不判断引用的语义正确性。
 
+调用方 Agent 直接承担语义分析时，\`analyze-visual.js --prepare / --result\` 与 \`pre-analyze.js prepare / index --tags-from\` 把视觉分析与打标拆成「脚本准备输入、Agent 产出结果、脚本校验落盘」；脚本内的 Smart Function 适配器继续保留，用于不带这些参数的直接调用。
+
 ## 执行边界
 
 调用方 Agent 负责 Deep Research 的研究执行、模型选择、Gate 调用和报告组织；脚本只执行确定性检查，`research-gate` Skill 提供独立语义审查规则。本仓库不实现第二套研究编排流程，也不提供 Flash / Normal / Power 自动路由。

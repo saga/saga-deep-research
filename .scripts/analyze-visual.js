@@ -6,7 +6,7 @@ const { spawnSync } = require('node:child_process');
 const { smartFunc } = require('./smart_func');
 
 function parseArgs(argv) {
-  const options = { files: [], prompt: null, output: null, workdir: null, fromPage: 1, toPage: null, dpi: 144 };
+  const options = { files: [], prompt: null, output: null, workdir: null, manifest: null, result: null, fromPage: 1, toPage: null, dpi: 144 };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--prompt' || arg === '-p') options.prompt = argv[++i];
@@ -16,6 +16,9 @@ function parseArgs(argv) {
     else if (arg === '--effort') options.effort = argv[++i];
     else if (arg === '--output' || arg === '-o') options.output = argv[++i];
     else if (arg === '--workdir') options.workdir = argv[++i];
+    else if (arg === '--manifest') options.manifest = argv[++i];
+    else if (arg === '--result') options.result = argv[++i];
+    else if (arg === '--prepare') options.prepare = true;
     else if (arg === '--from-page') options.fromPage = Number(argv[++i]);
     else if (arg === '--to-page') options.toPage = Number(argv[++i]);
     else if (arg === '--dpi') options.dpi = Number(argv[++i]);
@@ -23,13 +26,14 @@ function parseArgs(argv) {
     else if (arg.startsWith('-')) throw new Error('不支持的参数：' + arg);
     else options.files.push(arg);
   }
-  if (options.workdir !== null && (!String(options.workdir).trim() || options.workdir.startsWith('-'))) {
-    throw new Error('--workdir 必须提供一个目录路径。');
+  for (const [flag, value] of [['--workdir', options.workdir], ['--output', options.output], ['--manifest', options.manifest], ['--result', options.result]]) {
+    if (value !== null && (!String(value).trim() || String(value).startsWith('-'))) {
+      throw new Error(flag + ' 必须提供一个路径。');
+    }
   }
-  if (options.output !== null && (!String(options.output).trim() || options.output.startsWith('-'))) {
-    throw new Error('--output 必须提供一个文件路径。');
-  }
-  if (!options.help && (!options.files.length || !options.prompt)) {
+  if (options.prepare && options.result) throw new Error('--prepare 与 --result 不能同时使用。');
+  if (options.result && !options.manifest) throw new Error('--result 需要配合 --manifest 指定准备阶段生成的清单。');
+  if (!options.help && !options.result && (!options.files.length || !options.prompt)) {
     throw new Error('必须提供输入文件和 --prompt。');
   }
   if (!Number.isInteger(options.fromPage) || options.fromPage < 1 ||
@@ -67,25 +71,69 @@ async function renderPdf(pdfPath, outputDir, options) {
   return names.map((name) => ({ path: path.join(outputDir, name), page: Number(name.match(/-(\d+)\.png$/)?.[1]) }));
 }
 
+async function composeFromResult(options) {
+  const manifestPath = path.resolve(options.manifest);
+  const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
+  if (!manifest || typeof manifest !== 'object' || !manifest.id || !Array.isArray(manifest.images) ||
+      !Array.isArray(manifest.inputs) || !manifest.output || !manifest.taskDir) {
+    throw new Error('清单格式无效：' + manifestPath);
+  }
+  const result = JSON.parse(await fs.readFile(path.resolve(options.result), 'utf8'));
+  if (!result || typeof result !== 'object' || Array.isArray(result)) {
+    throw new Error('宿主 Agent 的分析结果必须是 JSON 对象。');
+  }
+  const outputPath = options.output ? path.resolve(options.output) : path.resolve(manifest.output);
+  const originalDir = path.resolve(__dirname, '../original');
+  if (isWithinDirectory(originalDir, outputPath) || isWithinDirectory(originalDir, manifestPath)) {
+    throw new Error('original/ 是只读目录，不能将视觉分析产物写入其中。');
+  }
+  if (manifest.inputs.some((item) => item.path === outputPath)) {
+    throw new Error('输出文件不能覆盖任何原始输入文件。');
+  }
+  const record = {
+    id: manifest.id,
+    createdAt: manifest.createdAt,
+    inputs: manifest.inputs,
+    images: manifest.images,
+    prompt: manifest.prompt,
+    result,
+  };
+  await fs.mkdir(path.dirname(outputPath), { recursive: true });
+  await fs.writeFile(outputPath, JSON.stringify(record, null, 2) + '\n', 'utf8');
+  process.stdout.write(JSON.stringify({
+    id: manifest.id, output: outputPath, workdir: manifest.taskDir,
+    imageCount: manifest.images.length, result,
+  }, null, 2) + '\n');
+}
+
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
     process.stdout.write('用法：node .scripts/analyze-visual.js <图片或PDF...> --prompt "分析要求" [--workdir topics/<topic-slug>] [--from-page 1] [--to-page 10] [--dpi 144] [--output result.json] [--provider copilot|workbuddy] [--model 模型ID]\n' +
+      '宿主 Agent 模式（不调用脚本内模型）：\n' +
+      '  node .scripts/analyze-visual.js <图片或PDF...> --prompt "分析要求" --prepare [--workdir topics/<topic-slug>] [--manifest manifest.json]\n' +
+      '  当前 Agent 按清单读取图片并输出 JSON 文件后：\n' +
+      '  node .scripts/analyze-visual.js --manifest <manifest.json> --result <agent-result.json> [--output result.json]\n' +
       '支持 PNG/JPEG/WebP/GIF 和 PDF。PDF 使用 pdftoppm 渲染页面，不执行 OCR。单次最多 20 页。\n' +
       '--workdir 将渲染页和分析 JSON 保存在指定主题目录下的 visual-analysis/<id>/；不指定时使用 .data/ 临时目录。\n' +
       '默认使用 Copilot SDK；--provider workbuddy（或 SMART_FUNC_PROVIDER=workbuddy）使用 Workbuddy SDK。\n' +
       'Workbuddy 模型：默认 fast/flash 链（hy4.1-flash → kimi-k3.2-flash → deepseek-v4.1-flash），normal 链首选 kimi-k3.2-flash，power/strong 用 minimax-m4；默认关闭思考且 --effort 为 low（可显式传 SDK 支持的思考强度）。\n');
     return;
   }
+  if (options.result) return composeFromResult(options);
 
   const id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + crypto.randomBytes(3).toString('hex');
+  const manifestPath = options.manifest ? path.resolve(options.manifest) : null;
   const taskDir = options.workdir
     ? path.join(path.resolve(options.workdir), 'visual-analysis', id)
-    : path.resolve('.data/research/visual-' + id);
+    : manifestPath
+      ? path.dirname(manifestPath)
+      : path.resolve('.data/research/visual-' + id);
   const pageDir = path.join(taskDir, 'pages');
   const outputPath = options.output ? path.resolve(options.output) : path.join(taskDir, 'analysis.json');
   const originalDir = path.resolve(__dirname, '../original');
-  if (isWithinDirectory(originalDir, taskDir) || isWithinDirectory(originalDir, outputPath)) {
+  if (isWithinDirectory(originalDir, taskDir) || isWithinDirectory(originalDir, outputPath) ||
+      (manifestPath && isWithinDirectory(originalDir, manifestPath))) {
     throw new Error('original/ 是只读目录，不能将视觉分析产物写入其中。');
   }
   await fs.mkdir(pageDir, { recursive: true });
@@ -112,12 +160,33 @@ async function main() {
     throw new Error('输出文件不能覆盖任何原始输入文件。');
   }
 
+  const analysisPrompt = [
+    options.prompt,
+    '请基于图像直接分析。输出结构化 JSON，至少包含 observedContent（直接观察）、semanticInterpretation（语义解释）、uncertainties（不确定项）和 evidence（关键视觉证据）。',
+    '如果输入来自 PDF，文件名中的页码用于标记来源页。不要虚构图像中不可见的文字、数值或关系。',
+  ].join('\n\n');
+  if (options.prepare) {
+    const manifest = {
+      id,
+      createdAt: new Date().toISOString(),
+      inputs,
+      images: imageFiles,
+      prompt: analysisPrompt,
+      taskDir,
+      output: outputPath,
+    };
+    const finalManifestPath = manifestPath || path.join(taskDir, 'manifest.json');
+    await fs.mkdir(path.dirname(finalManifestPath), { recursive: true });
+    await fs.writeFile(finalManifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+    process.stdout.write(JSON.stringify({
+      id, manifest: finalManifestPath, output: outputPath, workdir: taskDir,
+      imageCount: imageFiles.length, images: imageFiles, inputs, prompt: analysisPrompt,
+    }, null, 2) + '\n');
+    return;
+  }
+
   const result = await smartFunc({
-    prompt: [
-      options.prompt,
-      '请基于图像直接分析。输出结构化 JSON，至少包含 observedContent（直接观察）、semanticInterpretation（语义解释）、uncertainties（不确定项）和 evidence（关键视觉证据）。',
-      '如果输入来自 PDF，文件名中的页码用于标记来源页。不要虚构图像中不可见的文字、数值或关系。',
-    ].join('\n\n'),
+    prompt: analysisPrompt,
     context: { inputs, imageCount: imageFiles.length },
     files: imageFiles,
     provider: options.provider,

@@ -58,6 +58,18 @@ npm run analyze:visual -- ./截图.png --prompt "分析页面功能、信息层�
 npm run analyze:visual -- ./扫描件.pdf --from-page 1 --to-page 5 --prompt "分析页面内容和关键视觉信息" --workdir ./topics/<topic-slug>
 \`\`\`
 
+由当前 Agent 直接执行研究、不通过脚本内模型调用时，脚本提供确定性准备与结果导入入口：
+
+\`\`\`sh
+# 视觉分析：只渲染页面并输出清单；当前 Agent 看图后写出结果 JSON
+node .scripts/analyze-visual.js ./扫描件.pdf --from-page 1 --to-page 5 --prompt "分析页面内容" --prepare --workdir ./topics/<topic-slug>
+node .scripts/analyze-visual.js --manifest <manifest.json> --result <agent-result.json>
+
+# 批量预分析：导出待打标批次；当前 Agent 产出标签后导入并建立索引
+node .scripts/pre-analyze.js prepare --dir ./original
+node .scripts/pre-analyze.js index --tags-from <批次目录> --dir ./original
+\`\`\`
+
 - Office/PDF 提取使用 \`officeparser\`。
 - Smart Function 默认使用 Microsoft Copilot SDK（配置 \`COPILOT_GITHUB_TOKEN\` 或 \`GITHUB_TOKEN\`，可选 \`COPILOT_MODEL\`、\`COPILOT_HOME\`）；也可切换到 Workbuddy SDK（\`@tencent-ai/agent-sdk\`）。
 - Workbuddy SDK 配置方式：
@@ -80,7 +92,7 @@ npm run pre-analyze -- --dir ./original
 npm run pre-analyze:search -- "Snowflake micro-partition pruning"
 \`\`\`
 
-默认直接调用 OpenAI Embeddings API（\`text-embedding-3-small\`），也可配置其他兼容 API；不依赖 Ollama 或本地 Embedding 服务。标签生成复用 Smart Function 当前配置的模型（\`SMART_FUNC_PROVIDER\` 可选 \`copilot\` 或 \`workbuddy\`）。索引位于 \`.data/pre-analysis/index.sqlite\`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
+默认直接调用 OpenAI Embeddings API（\`text-embedding-3-small\`），也可配置其他兼容 API；不依赖 Ollama 或本地 Embedding 服务。标签生成复用 Smart Function 当前配置的模型（\`SMART_FUNC_PROVIDER\` 可选 \`copilot\` 或 \`workbuddy\`）；由当前 Agent 生成标签时，使用 \`prepare\` 导出批次并通过 \`index --tags-from\` 导入。索引位于 \`.data/pre-analysis/index.sqlite\`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
 
 ## 引用检查
 
