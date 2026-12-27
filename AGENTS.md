@@ -11,6 +11,7 @@
 
 ## 研究方法与技能
 
+- 证据分析阶段加载 `.skills/entity_extraction/index.md`，抽取核心实体、关系及跨来源实体消歧；实体提及和关系必须保留精确来源依据。
 - 遵循 `.skills/deep_research/index.md` 中的 Deep Research 主方法，并按需加载规划、搜索、提取、来源批判、证据分析、定量分析和综合写作等子技能。
 - Office / PDF 文件按需使用 `officeparser` 脚本和对应技能；优先复用同一解析依赖，不要为 PDF 再引入重复解析器。
 - 技能使用与模型供应商无关的 Markdown 指令，不得依赖 Copilot SDK 或任何特定 Agent 框架。
