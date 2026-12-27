@@ -7,14 +7,22 @@
 | `.skills/` | 主研究方法和按需使用的专项技能 |
 | `.scripts/` | Smart Function、Office/PDF 提取、视觉分析、批量预分析和引用结构检查脚本 |
 | `docs/` | 方法说明和 ADR |
+| `topics/<topic-slug>/` | 持久研究工作目录，保存该主题的共享上下文、证据、研究材料和交付物 |
+| `sample_topic/context.json` | 新研究主题的共享上下文模板 |
 | `original/` | 原始材料，只读 |
-| `.data/` | 本地运行产物，默认 Git 忽略 |
+| `.data/` | 缓存、索引和 SDK 运行产物，默认 Git 忽略 |
 
 ## Skill 组织
 
 主入口为 `.skills/deep-research/SKILL.md`。主 Skill 覆盖基本研究过程；专项技能只处理具有独立价值的任务。来源分类、主张映射和证据评价合并为来源与证据审查；网页搜索和网页提取合并为网页研究；Office 与 PDF 提取合并为文档提取。
 
 每个技能目录包含 `SKILL.md`，使用 YAML frontmatter 声明与目录名一致的 `name` 和简洁的 `description`。Skills 使用普通 Markdown，不绑定特定模型、SDK 或 Agent 框架。
+
+## 研究工作目录
+
+在本仓库开展的持续性研究默认使用 `topics/<topic-slug>/`。主题目录由研究主题而不是会话临时 ID 命名，方便跨会话继续研究和维护。用户明确指定其他位置时，以用户指定为准。`context.json` 放在主题目录根部；详细证据、数据、分析和报告按需组织，不强制创建固定的子目录结构。
+
+根目录 `sample_topic/context.json` 只作为新主题模板。不要将研究输出写入模板目录，也不要将当前会话 workspace 或 `.data/` 误设为唯一允许的输出位置。
 
 ## 辅助脚本
 
@@ -32,4 +40,4 @@
 
 批量预分析是独立的离线准备工具，由用户显式运行。它只生成本地材料索引，不参与 Deep Research 调度，不会在研究请求中自动运行。Embedding、标签和全文索引写入 `.data/pre-analysis/index.sqlite`。
 
-`original/` 是只读输入。所有脚本只能读取原始文件，输出必须写入独立目标或 `.data/`。
+`original/` 是只读输入。辅助脚本只读取原始文件；临时数据写入适当缓存目录，长期研究产物写入 `topics/<topic-slug>/` 或用户指定的输出位置。
