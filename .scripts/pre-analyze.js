@@ -13,7 +13,7 @@ const OFFICE_EXTENSIONS = new Set(['.docx','.pptx','.xlsx','.odt','.odp','.ods',
 const SKIP_DIRS = new Set(['.git','.data','.scripts','.skills','node_modules','coverage']);
 
 function parseArgs(argv) {
-  const options = { command:'index', dir:ROOT, db:DEFAULT_DB, force:false, tags:true, embedBatchSize:32, tagBatchSize:6 };
+  const options = { command:'index', dir:ROOT, db:DEFAULT_DB, force:false, tags:true, embedBatchSize:32, fileBatchSize:4 };
   const positional=[];
   for (let i=0;i<argv.length;i++) {
     const arg=argv[i];
@@ -23,7 +23,7 @@ function parseArgs(argv) {
     else if (arg==='--force') options.force=true;
     else if (arg==='--no-tags') options.tags=false;
     else if (arg==='--embed-batch-size') options.embedBatchSize=Number(argv[++i]);
-    else if (arg==='--tag-batch-size') options.tagBatchSize=Number(argv[++i]);
+    else if (arg==='--file-batch-size'||arg==='--tag-batch-size') options.fileBatchSize=Number(argv[++i]);
     else if (arg==='--help'||arg==='-h') options.help=true;
     else if (arg.startsWith('-')) throw new Error('不支持的参数：'+arg);
     else positional.push(arg);
@@ -31,7 +31,7 @@ function parseArgs(argv) {
   if (options.command==='search') options.query=positional.join(' ').trim();
   if (options.command==='search'&&!options.query&&!options.help) throw new Error('search 命令需要查询文本。');
   if (!Number.isInteger(options.embedBatchSize)||options.embedBatchSize<1||options.embedBatchSize>128) throw new Error('--embed-batch-size 必须是 1 到 128。');
-  if (!Number.isInteger(options.tagBatchSize)||options.tagBatchSize<1||options.tagBatchSize>20) throw new Error('--tag-batch-size 必须是 1 到 20。');
+  if (!Number.isInteger(options.fileBatchSize)||options.fileBatchSize<1||options.fileBatchSize>20) throw new Error('--file-batch-size 必须是 1 到 20。');
   return options;
 }
 
@@ -216,8 +216,8 @@ async function buildIndex(options) {
 
   try {
     // 只保留一个文件批次的正文；向量按单文件的小批次写入临时表，不在内存中累计全目录结果。
-    for (let offset=0;offset<files.length;offset+=options.tagBatchSize) {
-      const batchFiles=files.slice(offset,offset+options.tagBatchSize);
+    for (let offset=0;offset<files.length;offset+=options.fileBatchSize) {
+      const batchFiles=files.slice(offset,offset+options.fileBatchSize);
       const batch=[];
       for (const filePath of batchFiles) {
         const relativePath=path.relative(root,filePath).split(path.sep).join('/');
