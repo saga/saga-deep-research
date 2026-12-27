@@ -1,19 +1,23 @@
-# ADR-0002：在隔离且限制工具的运行时中使用 Microsoft Copilot SDK v2
+# ADR-0002：Smart Function 使用隔离且禁用工具的 Microsoft Copilot SDK v2
 
-- 状态：部分保留（仅 Smart Function 的 SDK 子进程隔离实现适用；原 Workflow 设计已废弃）
+- 状态：部分保留（仅 Smart Function 的 Copilot 子进程隔离实现适用）
 - 日期：2026-12-27
 
 ## 背景
 
-项目需要受支持的模型集成，同时确保网页搜索和来源读取由 Workflow 控制。此前 GitHub 范围的 SDK 包已由 Microsoft 的 `@microsoft/copilot-sdk` 包取代。在应用进程内运行 SDK，也会让 SDK 与 Workflow 共用故障边界。
+仓库不再实现独立的研究 Workflow Runtime。模型 SDK 只用于明确的辅助能力，其中 Smart Function 需要对文本和图像执行结构化分析。SDK 子进程不应因此获得 Shell、文件系统、浏览器或其他不必要的工具权限。
 
 ## 决策
 
-使用 `@microsoft/copilot-sdk` v2。创建会话时使用 `empty` 模式，并提供空的可用工具列表。通过 `RuntimeConnection.forSpawnedStdio()` 运行 SDK，使 SDK 运行时作为子进程运行，不与 Workflow 共用进程。模型选择和 Copilot 主目录通过环境变量配置。
+- Smart Function 的 Copilot 提供方使用 `@microsoft/copilot-sdk` v2，适配代码位于 `.scripts/providers/copilot.js`。
+- CopilotClient 使用 `mode: 'empty'`，创建会话时提供空的工具列表。
+- 使用 `RuntimeConnection.forSpawnedStdio()` 启动 SDK 子进程，避免 SDK 运行时与调用脚本共享进程故障边界。
+- 模型和 Copilot 主目录通过环境变量配置；GitHub Token 仅在调用配置中明确提供时传入。
+- 该适配器只服务于 Smart Function，不承担网页搜索、来源读取、研究任务编排或研究状态管理。Workbuddy 是 Smart Function 的另一种可选提供方。
 
 ## 影响
 
-- Agent 无法自行调用 Shell、文件系统、浏览器或其他 Copilot 工具；研究 I/O 由 Workflow Provider 负责。
-- 子进程提供进程隔离，但不能替代宿主进程中的超时、错误处理和生命周期清理。
-- SDK 升级必须检查 v2 API 和运行时行为；仅修改包名不构成有效迁移。
-- 需要受支持的 Node.js 运行时及平台对应的 SDK 运行依赖。
+- Smart Function 的模型调用不依赖 Copilot Shell、文件系统或浏览器工具。
+- 子进程隔离不等于完整安全沙箱；宿主仍须负责输入文件访问、超时、错误处理和进程生命周期。
+- SDK 升级必须检查 v2 API 和实际运行行为；仅修改依赖版本不构成有效迁移。
+- Skills 和核心研究方法不依赖 Copilot SDK；未使用 Smart Function 的研究不需要启动该 SDK。
