@@ -96,6 +96,7 @@ class ResearchEngine {
               await this.store.artifact(task, 'search', 'iteration-' + (task.iteration + 1) + '-' +
                 crypto.createHash('sha256').update(item.query).digest('hex').slice(0, 12) + '.json',
                 capture.rawBody, { query: item.query, ...capture.metadata });
+              if (!capture.ok) throw new Error('Tavily search failed: HTTP ' + capture.metadata.status);
               return { ...item, results: capture.results };
             }
             const results = await this.web.search(item.query, signal);
@@ -120,6 +121,7 @@ class ResearchEngine {
               const capture = await this.web.readDetailed(source.url, signal);
               await this.store.artifact(task, 'sources', key + '.raw.txt', capture.rawBody,
                 { sourceUrl: source.url, ...capture.metadata });
+              if (!capture.ok) throw new Error('Source extraction failed: HTTP ' + capture.metadata.status);
               await this.store.artifact(task, 'extracted', key + '.txt', capture.text,
                 { sourceUrl: source.url, derivedFrom: 'sources/' + key + '.raw.txt' });
               return { ...source, text: capture.text, rawArtifact: 'sources/' + key + '.raw.txt',

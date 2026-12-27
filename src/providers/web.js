@@ -13,10 +13,10 @@ class WebResearchProvider {
       signal,
     });
     const rawBody = await response.text();
-    if (!response.ok) throw new Error('Tavily search failed: HTTP ' + response.status);
-    const data = JSON.parse(rawBody);
+    const data = response.ok ? JSON.parse(rawBody) : { results: [] };
     return {
       rawBody,
+      ok: response.ok,
       metadata: { status: response.status, contentType: response.headers.get('content-type'), endpoint: 'https://api.tavily.com/search' },
       results: (data.results || []).map((item) => ({
         title: item.title || item.url, url: item.url, snippet: item.content || '', publishedAt: item.published_date || null,
@@ -32,9 +32,9 @@ class WebResearchProvider {
     const target = this.reader + url;
     const response = await fetch(target, { signal, headers: { accept: 'text/plain' } });
     const rawBody = await response.text();
-    if (!response.ok) throw new Error('Source extraction failed: HTTP ' + response.status);
     return {
       rawBody,
+      ok: response.ok,
       text: rawBody.slice(0, 24000),
       metadata: { status: response.status, contentType: response.headers.get('content-type'), requestedUrl: target, sourceUrl: url },
     };
