@@ -103,7 +103,7 @@ function validateEvidence(analysis, sources) {
 function validateEntityGraph(graph, sources) {
   const errors = [];
   const sourceByUrl = new Map(sources.map((source) => [source.url, source]));
-  if (graph === undefined || graph === null) return { valid: true, errors: [], entities: [], relations: [] };
+  if (graph === undefined || graph === null) return { valid: false, errors: ['entityGraph is required'], entities: [], relations: [] };
   if (!graph || typeof graph !== 'object' || Array.isArray(graph)) {
     return { valid: false, errors: ['entityGraph must be an object'], entities: [], relations: [] };
   }

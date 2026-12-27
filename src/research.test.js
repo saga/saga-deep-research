@@ -140,3 +140,10 @@ test('entity graph validation requires source-grounded mentions and relations', 
   graph.relations[0].quote = 'Acme owns Atlas.';
   assert.equal(validateEntityGraph(graph, sources).valid, false);
 });
+
+
+test('entity graph validation requires an explicit extraction result', () => {
+  const result = validateEntityGraph(undefined, []);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.includes('entityGraph is required'));
+});
