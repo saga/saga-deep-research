@@ -36,6 +36,7 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 |---|---|
 | \`deep-research\` | 端到端研究设计、资料搜集、索引、分析、报告及迭代闭环 |
 | \`web-research\` | 搜索、打开和核对网页资料 |
+| \`research-gate\` | 独立审查各阶段产物，决定放行、返工或阻塞 |
 | \`source-evidence-review\` | 判断来源适用性，核对重要结论 |
 | \`quantitative-analysis\` | 数据口径、计算和指标复核 |
 | \`synthesis\` | 形成研究结论和报告 |
