@@ -4,10 +4,11 @@ const { ResearchEngine } = require('./research');
 
 test('research workflow checkpoints evidence and produces a report', async () => {
   const saved = new Map();
+  const artifacts = [];
   const store = {
     async save(task) { saved.set(task.id, structuredClone(task)); },
     async load(id) { return structuredClone(saved.get(id)); },
-    async artifact() {},
+    async artifact(task, category, name, content) { artifacts.push({ category, name, content }); },
   };
   let plans = 0;
   const model = {
@@ -38,6 +39,9 @@ test('research workflow checkpoints evidence and produces a report', async () =>
   assert.equal(completed.findings.length, 1);
   assert.match(completed.report, /\[S1\]/);
   assert.equal(saved.get(created.id).stage, 'completed');
+  assert.ok(artifacts.some((item) => item.category === 'skills' && item.name === 'deep_research.md'));
+  assert.ok(artifacts.some((item) => item.category === 'validation' && item.name === 'evidence-1.json'));
+  assert.ok(artifacts.some((item) => item.category === 'validation' && item.name === 'report-citations.json'));
 });
 
 test('empty research question is rejected', async () => {

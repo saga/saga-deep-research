@@ -9,10 +9,10 @@ The workflow is the source of truth for task state and execution. The model is u
 | Task lifecycle, checkpointing, resume | ResearchEngine + ResearchStore |
 | Iteration/query/source/time budgets | ResearchEngine |
 | Bounded parallel search | ResearchEngine |
-| Research planning and evidence analysis | Copilot model |
+| Research planning and evidence analysis | Configured model provider, guided by skills |
 | Search and page extraction | WebResearchProvider |
 | Source/evidence provenance | Task JSON and durable artifact files |
-| Final synthesis | Copilot model |
+| Final synthesis | Configured model provider, guided by skills |
 
 ## Research method and deterministic validation
 
