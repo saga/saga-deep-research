@@ -15,7 +15,7 @@
 - 显式检索时结合向量相似度和 BM25 排名，使用 Reciprocal Rank Fusion 合并结果。
 - Embedding 直接调用远程 OpenAI-compatible Embeddings API，默认使用 OpenAI `text-embedding-3-small`；通过环境变量配置端点、模型和 API Key，不依赖 Ollama 或本地 Embedding 服务。标签生成复用现有 Smart Function 模型配置（Copilot 或 Workbuddy，由 `SMART_FUNC_PROVIDER` 决定）。
 - 预分析与 Deep Research 解耦。Deep Research 不触发索引更新，也不强制消费预分析结果。
-- 索引和所有派生产物写入 `.data/`，源文件保持只读。
+- 索引和所有派生产物写入 `.data/`，并纳入 Git 版本管理；源文件保持只读。SDK 凭据和本机登录态不写入索引或仓库。
 - 暂不引入向量数据库、后台服务、调度器或独立工作流运行时。向量检索先使用精确扫描，只有规模实测需要时再升级。
 
 ## 影响
@@ -23,3 +23,4 @@
 - 新材料通过批处理进入索引；文件内容或 Embedding 模型变化时重新处理。
 - 主题标签和摘要是便于发现材料的辅助元数据，不等于经过来源审查的事实。
 - 用户可独立执行批量建索引和混合检索；研究流程保持原样。
+- SQLite 索引随仓库版本管理，可在分支、提交和工作站之间复用及审查；更新索引时应在数据库关闭后提交完整文件。
