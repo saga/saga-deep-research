@@ -78,6 +78,8 @@ class ResearchEngine {
   }
 
   async run(task, signal) {
+    task.validation ||= [];
+    task.rejectedFindings ||= [];
     task.status = 'running';
     task.error = null;
     await this.checkpoint(task);
