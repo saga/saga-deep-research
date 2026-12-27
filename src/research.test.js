@@ -44,3 +44,28 @@ test('empty research question is rejected', async () => {
   const engine = new ResearchEngine({ store: {}, model: {}, web: {} });
   await assert.rejects(() => engine.create('  '), /required/);
 });
+
+
+const { validatePlan, validateEvidence, validateCitations } = require('./validation');
+
+test('deterministic validation rejects malformed plans and deduplicates queries', () => {
+  const result = validatePlan({ stop: false, questions: [{ question: 'Q1', queries: [' same ', 'same', 'other'] }] });
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.value.questions[0].queries, ['same', 'other']);
+  assert.equal(validatePlan({ questions: [] }).valid, false);
+});
+
+test('evidence validation requires exact source quotes and known URLs', () => {
+  const sources = [{ url: 'https://example.test/a', text: 'An exact supporting passage.' }];
+  const result = validateEvidence({ findings: [
+    { claim: 'Supported', sourceUrl: sources[0].url, quote: 'exact supporting passage', confidence: 'high' },
+    { claim: 'Unsupported', sourceUrl: sources[0].url, quote: 'not present', confidence: 'high' },
+  ], gaps: [], contradictions: [] }, sources);
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.rejected.length, 1);
+});
+
+test('citation validation detects invalid source references', () => {
+  assert.equal(validateCitations('Claim [S1].', 1).valid, true);
+  assert.deepEqual(validateCitations('Claim [S3].', 1).invalid, [3]);
+});

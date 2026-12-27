@@ -14,6 +14,12 @@ The workflow is the source of truth for task state and execution. The model is u
 | Source/evidence provenance | Task JSON and durable artifact files |
 | Final synthesis | Copilot model |
 
+## Research method and deterministic validation
+
+The parent method is `.skills/deep_research/index.md`. Focused sub-skills are loaded as role instructions at the planning, evidence-analysis and synthesis boundaries, then snapshotted into the task artifact directory. They are plain Markdown and do not require a particular agent framework. One agent session is the default; separate sub-agents are optional for independent branches or specialist review.
+
+Node.js code validates plan structure, deduplicates queries, verifies that each evidence finding points to a supplied source and that its quote is an exact substring of that source, and checks report citation IDs against the source list. Invalid findings are retained in the validation artifacts as rejected records rather than silently accepted. Arithmetic, dates, units, hashes, URL handling, budgets and workflow state should likewise be computed in code. Python is reserved for tasks where its data/scientific ecosystem materially helps.
+
 ## Research loop
 
 1. Plan a small set of research questions and search queries.
@@ -49,6 +55,7 @@ Defaults are intentionally conservative: four research iterations, twelve search
 - [ADR-0004: Keep the research loop single-agent and parallelize I/O only](adr/0004-single-agent-bounded-parallelism.md)
 - [ADR-0005: Keep original materials immutable and minimize architecture](adr/0005-immutable-original-and-minimal-design.md)
 - [ADR-0006: Preserve raw research inputs and intermediate artifacts in the repository](adr/0006-durable-raw-evidence-and-intermediates.md)
+- [ADR-0007: Provider-neutral deep research method with code-first validation](adr/0007-provider-neutral-code-first-method.md)
 
 
 ## Operational verification

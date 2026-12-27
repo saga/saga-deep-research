@@ -9,6 +9,15 @@
 - Start with one research agent. Add parallel workers only when independent research branches demonstrate a measurable benefit.
 - Prefer existing dependencies and Node.js built-ins. Avoid adding orchestration frameworks.
 
+## Research method and skills
+
+- Follow the repository's parent Deep Research method in `.skills/deep_research/index.md` and load relevant sub-skills for planning, search, extraction, source criticism, evidence analysis, quantitative analysis and synthesis.
+- Skills are provider-neutral Markdown instructions. Do not make the method or skill execution depend on Copilot SDK or any agent framework.
+- Use sub-skills as focused roles in one agent by default. A separate sub-agent is optional and justified only for independent work or a genuinely different specialist perspective.
+- Use deterministic JavaScript for work that can be precisely computed or validated: parsing, normalization, deduplication, arithmetic, date/unit conversion, quote matching, citation checks, hashes, budgets and state transitions. Use Python only when its scientific/data ecosystem materially helps and a reasonable JS implementation is not appropriate.
+- Keep deterministic validation outside the LLM. Never ask a model to calculate values that code can reliably calculate.
+- Do not add a framework, agent, package or service merely to represent a skill. Markdown instructions and small functions are preferred.
+
 ## Research quality
 
 - Keep research questions, search queries, source records, evidence, and report claims traceable.

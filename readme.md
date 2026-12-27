@@ -35,6 +35,10 @@ npm test\nnpm run verify
 
 Research records, original retrievals and intermediate artifacts are stored under the repository-local `.data/research/<research-id>/` directory by default. Each task directory contains `task.json`, a hash/size `manifest.json`, and categorized raw search/source captures, extracted text, planning/evidence model outputs and report drafts. Use `npm run verify` to run tests plus storage-integrity and no-OS-temp checks. They are retained for future re-analysis, not only held in memory or written to OS temp directories. The `original/` directory is immutable raw material.
 
+## Research method
+
+The provider-neutral parent method and focused sub-skills live in `.skills/`. The workflow loads them as role instructions and preserves the exact skill text used for each task. Deterministic validation is implemented in JavaScript; Python is used only when its data/scientific ecosystem is genuinely useful. See [the Deep Research method](.skills/deep_research/index.md).
+
 ## Architecture decisions
 
 Key decisions and their rationale are recorded in [docs/adr/](docs/adr/). The current system boundary is described in [docs/architecture.md](docs/architecture.md).
