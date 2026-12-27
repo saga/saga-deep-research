@@ -19,8 +19,8 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@github/copilot-sdk": "^1.0.34",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@microsoft/copilot-sdk": "^2.0.16"
   },
   "engines": {
     "node": ">=22.12"

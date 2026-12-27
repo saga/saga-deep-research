@@ -1,37 +1,62 @@
-const { CopilotClient } = require('@github/copilot-sdk');
+const path = require('node:path');
+const { CopilotClient, RuntimeConnection } = require('@microsoft/copilot-sdk');
 
 class CopilotProvider {
   constructor(options = {}) {
-    this.model = options.model || process.env.COPILOT_MODEL || 'gpt-5';
+    this.model = options.model || process.env.COPILOT_MODEL || 'auto';
     this.client = new CopilotClient({
-      githubToken: process.env.GITHUB_TOKEN,
-      logLevel: 'error',
+      mode: 'empty',
+      runtime: RuntimeConnection.forInProcess({
+        baseDirectory: path.resolve(process.env.COPILOT_HOME || '.data/copilot'),
+      }),
+      github: (options.githubToken || process.env.COPILOT_GITHUB_TOKEN || process.env.GITHUB_TOKEN)
+        ? { token: options.githubToken || process.env.COPILOT_GITHUB_TOKEN || process.env.GITHUB_TOKEN }
+        : undefined,
+      observability: { logLevel: 'error' },
     });
     this.session = null;
+    this.started = false;
   }
 
   async start() {
+    if (this.started) return;
     await this.client.start();
-    this.session = await this.client.createSession({
-      model: this.model,
-      streaming: false,
-      tools: [],
-    });
+    this.started = true;
+    try {
+      this.session = await this.client.createSession({
+        model: this.model,
+        tools: { availableTools: [] },
+      });
+    } catch (error) {
+      await this.close();
+      throw error;
+    }
   }
 
   async complete(prompt, options = {}) {
     if (!this.session) await this.start();
-    const result = await this.session.sendAndWait({ prompt }, options.timeoutMs || 120000);
+    const result = await this.session.sendAndWait(
+      { prompt },
+      options.timeoutMs || 120000,
+    );
     const content = result && result.data && result.data.content;
     if (typeof content !== 'string' || !content.trim()) {
-      throw new Error('Copilot returned an empty response');
+      throw new Error('Microsoft Copilot SDK returned an empty response');
     }
     return content;
   }
 
   async close() {
+    const session = this.session;
     this.session = null;
-    await this.client.stop();
+    try {
+      if (session) await session.disconnect();
+    } finally {
+      if (this.started) {
+        this.started = false;
+        await this.client.stop();
+      }
+    }
   }
 }
 

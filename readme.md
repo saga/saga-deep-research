@@ -8,8 +8,8 @@ A small, resumable deep-research workflow. The workflow owns state, budgets, che
 - Iterative plan → search/read → evidence analysis → gap check → report.
 - Persistent JSON checkpoints; interrupted runs can be resumed.
 - Source-linked evidence and report citations.
-- Tavily search + Jina Reader extraction; GitHub Copilot SDK for model calls.
-- No orchestration framework, database, worker fleet, or speculative plugin system.
+- Tavily search + Jina Reader extraction; Microsoft Copilot SDK (`@microsoft/copilot-sdk`) v2 for model calls.
+- The Copilot SDK runs in `empty` mode with no tools enabled; the research workflow owns search and source retrieval. No orchestration framework, database, worker fleet, or speculative plugin system.
 
 ## Requirements
 
@@ -22,7 +22,7 @@ npm install
 cp .env.sample .env
 ```
 
-Set `GITHUB_TOKEN`, `TAVILY_API_KEY`, and optionally `COPILOT_MODEL`. Do not commit `.env`.
+Set `COPILOT_GITHUB_TOKEN` (or `GITHUB_TOKEN`), `TAVILY_API_KEY`, and optionally `COPILOT_MODEL` / `COPILOT_HOME`. Do not commit `.env`.
 
 ## Run
 
