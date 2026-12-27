@@ -35,10 +35,10 @@ class CopilotProvider {
 
   async complete(prompt, options = {}) {
     if (!this.session) await this.start();
-    const result = await this.session.sendAndWait(
-      { prompt },
-      options.timeoutMs || 120000,
-    );
+    const result = await this.session.sendAndWait({
+      prompt,
+      ...(options.attachments?.length ? { attachments: options.attachments } : {}),
+    }, options.timeoutMs || 120000);
     const content = result && result.data && result.data.content;
     if (typeof content !== 'string' || !content.trim()) {
       throw new Error('Microsoft Copilot SDK returned an empty response');
