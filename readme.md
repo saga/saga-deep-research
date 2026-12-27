@@ -4,31 +4,37 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 
 ## 目录
 
-- \`.skills/\`：研究主方法和按需加载的专项技能。
-- \`.codebuddy/agents/\`：WorkBuddy 项目级子代理定义，薄封装并引用 \`.skills/\`。
-- \`.github/agents/\`：GitHub Copilot 项目级自定义代理定义，薄封装并引用 \`.skills/\`。
-- \`.scripts/\`：必要的辅助脚本。
-- \`docs/\`：简短的方法说明和重要决策。
-- \`topics/<topic-slug>/\`：各研究主题的持久工作目录，保存上下文、研究计划、来源索引、证据、分析和交付物。
-- \`sample_topic/context.json\`：新研究主题的共享上下文模板。
-- \`original/\`：原始材料，只读。
-- \`.data/\`：研究派生数据、批量预分析索引及需要跨会话复用的仓库数据，纳入 Git 版本管理。SDK 登录态和凭据保存在仓库外。
+- `.skills/`：Markdown Workflow 主入口、按需加载的研究方法参考和专项技能。
+- `.codebuddy/agents/`：WorkBuddy 项目级子代理定义，薄封装并引用 Skills。
+- `.github/agents/`：GitHub Copilot 项目级自定义代理定义，薄封装并引用 Skills。
+- `.scripts/`：必要的辅助脚本。
+- `docs/`：方法说明和重要决策。
+- `topics/<topic-slug>/`：各研究主题的持久工作目录，保存上下文、研究计划、来源索引、证据、分析和交付物。
+- `sample_topic/context.json`：新研究主题的共享上下文模板。
+- `original/`：原始材料，只读。
+- `.data/`：研究派生数据、批量预分析索引及需要跨会话复用的仓库数据，纳入 Git 版本管理。SDK 登录态和凭据保存在仓库外。
 
 ## 研究产物目录
 
-在本仓库开展持续性研究时，默认在 \`topics/<topic-slug>/\` 中工作。每个主题使用自己的 \`context.json\`，并按需要保存研究计划、来源索引、来源材料、提取结果、数据、计算过程、分析草稿、图表和报告。用户明确指定其他目录时，遵循用户指定路径。
+在本仓库开展持续性研究时，默认在 `topics/<topic-slug>/` 中工作。每个主题使用自己的 `context.json`，并按需要保存研究计划、来源索引、来源材料、提取结果、数据、计算过程、分析草稿、图表和报告。用户明确指定其他目录时，遵循用户指定路径。
 
-不要将 \`sample_topic/\` 模板目录当作实际研究项目。写入仓库的 Deep Research 产物（包括 \`topics/\` 和 \`.data/\`）均由 Git 管理；短期临时文件放在仓库外。Copilot/Workbuddy 的认证和本机秘密放在用户目录，不得提交。唯一只读的原始材料目录是 \`original/\`。
+不要将 `sample_topic/` 模板目录当作实际研究项目。写入仓库的 Deep Research 产物（包括 `topics/` 和 `.data/`）均由 Git 管理；短期临时文件放在仓库外。Copilot/Workbuddy 的认证和本机秘密放在用户目录，不得提交。唯一只读的原始材料目录是 `original/`。
 
-## 研究方法
+## 研究流程
 
-入口是 \`.skills/deep-research/SKILL.md\`。完整研究不是一次搜索后直接写总结，而是一个反复迭代的过程：
+入口是 `.skills/deep-research/SKILL.md`。主 Skill 使用 Markdown Workflow 声明任务节点、人工决策点和阶段路由；它是供 Agent 阅读和执行的流程定义，不依赖 Workflow Runtime。
 
-**定义问题和研究方向 → 与用户确认 → 广泛搜集资料 → 建立来源索引 → 分析和判断 → 编写报告 → 识别缺口、调整方向 → 补充资料并更新报告。**
+**理解问题 → 设计方向 → 用户确认 → 资料搜集与索引 → 证据分析 → 报告迭代 → 判断继续或结束 → 交付。**
 
-每个主要阶段结束设置 Gate：确定性检查交给脚本，方向覆盖、证据质量和报告判断交给独立 Gate Agent，研究范围和重大决策由用户确认。研究采用双钻石方法，在问题空间和答案空间分别进行发散与收敛，防止过早锁定假设或无限扩张。
+简单的一次性问题可直接查询和核实，不必机械执行完整流程。复杂或持续性研究通过 Gate 检查主要阶段；确定性检查交给代码，独立语义和证据审查由 `research-gate` 执行，实质范围变化由用户确认。
 
-持续性或多方向研究应先形成研究简报和方向草案，再与用户确认；方向确认后系统搜集不同来源类型、发布主体和时间范围的资料，整理为可增量维护的来源索引。报告在研究过程中逐步形成，并驱动后续调查。新证据可以修正原有分析和结论。简单的一次性问题可直接查询和核实，不必机械套用完整流程。
+主 Skill 只定义流程与职责边界。详细方法按需读取：
+
+| Reference | 内容 |
+|---|---|
+| `.skills/deep-research/references/research-design.md` | 双钻石、问题重构、创新探索、范围收敛和研究线索管理 |
+| `.skills/deep-research/references/model-routing.md` | Flash / Normal / Power、动态升级和成本质量校准 |
+| `.skills/deep-research/references/research-artifacts.md` | `context.json`、来源索引、证据和研究报告的产物约定 |
 
 ## Skills
 
@@ -36,49 +42,47 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 
 | Skill | 用途 |
 |---|---|
-| \`deep-research\` | 端到端研究设计、资料搜集、索引、分析、报告及迭代闭环 |
-| \`web-research\` | 搜索、打开和核对网页资料 |
-| \`research-gate\` | 独立审查各阶段产物，决定放行、返工或阻塞 |
-| \`source-evidence-review\` | 判断来源适用性，核对重要结论 |
-| \`quantitative-analysis\` | 数据口径、计算和指标复核 |
-| \`synthesis\` | 形成研究结论和报告 |
-| \`document-extraction\` | Office/PDF 文档提取 |
-| \`visual-analysis\` | 图片、图表和扫描页面分析 |
-| \`diagram-design\` | 需要图表解释结构时使用 |
-
-主 Skill 定义完整研究闭环、双钻石发散/收敛方法和 Flash / Normal / Power 模型分配策略；`research-gate` 作为独立审查角色按阶段执行 Gate。代码只做可重复的确定性检查，脚本不提供自动模型路由或研究流程运行时；宿主可通过子代理定义按角色选择模型。专项技能执行具体环节，不要求每项研究都加载所有专项技能。
+| `deep-research` | 声明端到端研究流程，协调阶段、Gate 和专项技能 |
+| `web-research` | 搜索、打开和核对网页资料 |
+| `research-gate` | 独立审查各阶段产物，决定放行、返工或阻塞 |
+| `source-evidence-review` | 判断来源适用性，核对重要结论 |
+| `quantitative-analysis` | 数据口径、计算和指标复核 |
+| `synthesis` | 形成研究结论和报告 |
+| `document-extraction` | Office/PDF 文档提取 |
+| `visual-analysis` | 图片、图表和扫描页面分析 |
+| `diagram-design` | 需要图示解释结构时使用 |
 
 ## 宿主子代理
 
-仓库为需要不同模型或独立上下文的任务提供三个可选子代理；方法正文仍以 `.skills/<name>/SKILL.md` 为准，agent 文件只定义角色、输入输出契约和边界。
+仓库为需要不同模型或独立上下文的任务提供三个可选子代理。Agent 文件只定义角色、输入输出契约和边界；具体方法以对应 Skill 和 Reference 为准。
 
 | 子代理 | 档位 | 用途 | WorkBuddy 模型 | Copilot 模型 |
 |---|---|---|---|---|
 | `source-screening` | Flash / lite | 批量筛选、元数据提取、短摘要、标签建议 | `lite` | `claude-haiku-5.5` |
 | `synthesis` | Power / reasoning | 最终跨章节综合、权衡分析和报告修订 | `reasoning` | `claude-opus-5.5` |
-| `research-gate` | 独立 Gate | 阶段审查和放行判断；与 Creator 使用不同模型或供应商 | `minimax-m4` | `gpt-6.3-astra` |
+| `research-gate` | 独立 Gate | 阶段审查和放行判断；尽量使用不同模型或供应商 | `minimax-m4` | `gpt-6.3-astra` |
 
 - WorkBuddy Code CLI 读取 `.codebuddy/agents/*.md`，使用 `model`、`effort`；Copilot 读取 `.github/agents/*.agent.md`，使用 `model`、`reasoning-effort`。两套 frontmatter 和工具名不同，不要直接共用同一份文件。
-- WorkBuddy 桌面版当前以 `CODEBUDDY_LIBRARY_RUNTIME=1` 运行，内置 CLI 在该模式下不加载项目自定义子代理（仅加载内置和插件 agent）；`.codebuddy/agents/` 适配需在 WorkBuddy Code CLI 中使用，或在桌面版支持后使用。
-- 模型字段是宿主适配层的默认值，不是通用档位名。账号无对应模型时，在 agent 文件或宿主配置中改成当前可用模型；WorkBuddy 的 `lite` / `reasoning` 由 `/model` 或 `variantModels` 映射。Copilot 使用按优先级排列的模型列表，首项不可用时依次回退；表中列出首选模型，若客户端要求显示名或 BYOK 限定 ID，以当前模型选择器/补全插入的标识为准。`research-gate` 应尽量选与 Creator 不同的模型或供应商，无法满足时在审查结果中注明独立性有限。
-- Copilot 适配面向 VS Code Copilot 和 Copilot CLI；GitHub.com cloud agent 不应用自定义代理的 `model`，也不支持子代理编排。Copilot CLI 旧版本可能忽略交互调用中的 agent 模型，可用 `--agent=` 显式调用验证。
-- `.skills/` 不是两个宿主的默认技能发现目录；子代理正文直接读取 `.skills/<name>/SKILL.md`。如需宿主自动发现技能，可将其放到 `.codebuddy/skills/`（WorkBuddy）或 `.github/skills/`（Copilot）。
+- WorkBuddy 桌面版当前以 LibraryRuntime 运行，项目自定义子代理的加载能力与 Code CLI 不同；不要将 Code CLI 的支持情况直接推断为桌面版支持。
+- 模型字段是宿主适配层的默认值，不是通用档位名。账号无对应模型时，在宿主配置中改成当前可用模型。Gate 应尽量选与 Creator 不同的模型或供应商，无法满足时注明独立性有限。
+- Copilot 适配面向 VS Code Copilot 和 Copilot CLI；GitHub.com cloud agent 不应用自定义代理的 `model`，也不支持子代理编排。
+- `.skills/` 不是两个宿主默认的技能发现目录；子代理正文直接读取对应 `.skills/<name>/SKILL.md`，必要时再读取指定 Reference。
 
 ## 辅助脚本
 
 需要 Node.js 26.12.1 或更新版本。
 
-\`\`\`sh
+```sh
 npm install
 npm run extract:office -- ./资料.docx --format md
 npm run extract:pdf -- ./报告.pdf --format json --output ./报告.json
 npm run analyze:visual -- ./截图.png --prompt "分析页面功能、信息层级和异常"
 npm run analyze:visual -- ./扫描件.pdf --from-page 1 --to-page 5 --prompt "分析页面内容和关键视觉信息" --workdir ./topics/<topic-slug>
-\`\`\`
+```
 
 由当前 Agent 直接执行研究、不通过脚本内模型调用时，脚本提供确定性准备与结果导入入口：
 
-\`\`\`sh
+```sh
 # 视觉分析：只渲染页面并输出清单；当前 Agent 看图后写出结果 JSON
 node .scripts/analyze-visual.js ./扫描件.pdf --from-page 1 --to-page 5 --prompt "分析页面内容" --prepare --workdir ./topics/<topic-slug>
 node .scripts/analyze-visual.js --manifest <manifest.json> --result <agent-result.json>
@@ -86,42 +90,10 @@ node .scripts/analyze-visual.js --manifest <manifest.json> --result <agent-resul
 # 批量预分析：导出待打标批次；当前 Agent 产出标签后导入并建立索引
 node .scripts/pre-analyze.js prepare --dir ./original
 node .scripts/pre-analyze.js index --tags-from <批次目录> --dir ./original
-\`\`\`
+```
 
-- Office/PDF 提取使用 \`officeparser\`。
-- Smart Function 默认使用 Microsoft Copilot SDK（配置 \`COPILOT_GITHUB_TOKEN\` 或 \`GITHUB_TOKEN\`，可选 \`COPILOT_MODEL\`、\`COPILOT_HOME\`）；也可切换到 Workbuddy SDK（\`@tencent-ai/agent-sdk\`）。
+- Office/PDF 提取使用 `officeparser`。
+- Smart Function 默认使用 Microsoft Copilot SDK（配置 `COPILOT_GITHUB_TOKEN` 或 `GITHUB_TOKEN`，可选 `COPILOT_MODEL`、`COPILOT_HOME`）；也可切换到 Workbuddy SDK（`@tencent-ai/agent-sdk`）。
 - Workbuddy SDK 配置方式：
-  - 开关：\`SMART_FUNC_PROVIDER=workbuddy\`，或 \`smartFunc({ provider: 'workbuddy', ... })\`、\`analyze-visual.js --provider workbuddy\`。
-  - 认证与环境：与 vocal-saga 一致，默认纯 \`query()\` 复用 CodeBuddy CLI 原生登录态（先在普通终端运行 \`codebuddy\` 并执行 \`/login\`），**不注入 \`CODEBUDDY_AUTH_TOKEN\`、\`ACC_PRODUCT_CONFIG_PATH\` 或 \`CODEBUDDY_BASE_URL\`**，不解密桌面凭据；同时清除宿主进程遗留的认证、网关、产品配置和 \`CODEBUDDY_INTERNET_ENVIRONMENT\` 等变量，避免污染共享登录态。子 CLI 默认在独立干净目录 \`~/.saga-deep-research/workbuddy-workspace\` 运行（\`WORKBUDDY_WORKDIR\` 可改），避免加载代码仓库上下文。\`WORKBUDDY_BASE_URL\` / \`WORKBUDDY_AUTH_TOKEN\` / \`WORKBUDDY_AUTH_FILE_PATH\` / \`WORKBUDDY_PRODUCT_CONFIG_PATH\` 仅在显式设置时才传给子进程（\`WORKBUDDY_AUTH_TOKEN\` 走不支持自动刷新的 \`custom-token\`）。
-  - 模型：默认 \`fast\`（或 \`flash\`）链 \`hy4.1-flash\`（免费）→ \`kimi-k3.2-flash\` → \`deepseek-v4.1-flash\`（首模型为 \`model\`，下一个不同模型作为 SDK \`fallbackModel\` 传给单次 \`query()\`）；\`normal\` 链 \`kimi-k3.2-flash\` → \`hy4.1-flash\` → \`deepseek-v4.1-flash\`；\`power\`（或 \`strong\`）/\`--tier power\` 使用 \`minimax-m4\`；\`--model\` / \`WORKBUDDY_MODEL\` 可固定指定主模型。鉴权失败（401）直接报错并提示 \`/login\`，不为每个候选模型反复拉起子进程。
-  - 思考设置：无显式配置时默认 \`thinking: { type: 'disabled' }\` + \`effort: 'low'\`（与 vocal-saga 无 taskProfile 的旧调用一致）；\`WORKBUDDY_EFFORT\` 或 \`--effort\` 控制 effort 并原样透传给 SDK。超时默认 \`300000ms\`（\`WORKBUDDY_TIMEOUT_MS\`）。
-- 视觉分析直接发送图片附件（Workbuddy 通道以 base64 图像块发送）；PDF 页面通过 Poppler 的 \`pdftoppm\` 渲染，不使用 OCR。单次最多 20 张图像。
-- 研究产物写入对应的 topic 目录或用户指定的仓库内路径，提交到 Git；可再生成的索引等派生数据写入 \`.data/\`，同样纳入 Git。SDK 登录态和凭据使用仓库外用户目录。
-
-## 独立的批量预分析
-
-预分析不属于 Deep Research，也不会被研究 Agent 实时触发。它在研究前由用户显式批量运行，对指定目录提取文本、生成摘要和标签、批量创建 Embedding，并建立 SQLite FTS5/BM25 全文索引。
-
-\`\`\`sh
-# 默认扫描当前仓库；也可指定原始材料目录
-npm run pre-analyze -- --dir ./original
-
-# 显式执行语义 + BM25 混合检索
-npm run pre-analyze:search -- "Snowflake micro-partition pruning"
-\`\`\`
-
-默认直接调用 OpenAI Embeddings API（\`text-embedding-3-small\`），也可配置其他兼容 API；不依赖 Ollama 或本地 Embedding 服务。标签生成复用 Smart Function 当前配置的模型（\`SMART_FUNC_PROVIDER\` 可选 \`copilot\` 或 \`workbuddy\`）；由当前 Agent 生成标签时，使用 \`prepare\` 导出批次并通过 \`index --tags-from\` 导入。索引位于 \`.data/pre-analysis/index.sqlite\`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
-
-## 引用检查
-
-重要结论建议在正文就近引用来源。较长的研究报告可用 Markdown 脚注保存来源标题、链接和原文位置；不要求每个普通回答都建立来源清单。
-
-可用轻量脚本检查报告中的脚注引用是否缺少定义、是否有重复定义：
-
-\`\`\`sh
-npm run check:citations -- ./研究报告.md
-\`\`\`
-
-该检查只验证脚注引用结构，不判断引用是否真的支持结论，也不代替人工核对原文。研究材料与证据原则见[研究材料与证据](docs/evidence-and-source-quality.md)。
-
-重要设计取舍见 [docs/adr/](docs/adr/)。
+  - 开关：`SMART_FUNC_PROVIDER=workbuddy`，或 `smartFunc({ provider: 'workbuddy', ... })`、`analyze-visual.js --provider workbuddy`。
+  - 认证与环境：与 vocal-saga 一致，默认纯 `query()` 复用 CodeBuddy CLI 原生登录态（先在普通终端运行 `codebuddy` 并执行 `/login`），不注入 `CODEBUDDY_AUTH_TOKEN`、`ACC_PRODUCT_CONFIG_PATH` 或 `CODEBUDDY_BASE_URL`，不解密桌面凭据；同时清除宿主进程遗留的认证、网关、产品配置和 `CODEBUDDY_INTERNET_ENVIRONMENT` 等变量，避免污染共享登录态。子 CLI 默认在独立干净目录 `~/.saga-deep-research/workbuddy-workspace` 运行（`WORKBUDDY_WORKDIR` 可改）。

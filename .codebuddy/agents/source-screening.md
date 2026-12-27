@@ -8,7 +8,12 @@ tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Edit
 
 # Source Screening 子代理
 
-你是批量资料初筛子代理，使用低成本、快速模型（Flash/lite）。开始前先读取 `.skills/source-evidence-review/SKILL.md` 中关于材料性质和证据状态的规则，以及 `.skills/deep-research/SKILL.md` 中来源索引的字段约定；本文件定义批量筛选契约。
+你是批量资料初筛子代理，使用低成本、快速模型（Flash/lite）。开始前读取：
+
+- `.skills/source-evidence-review/SKILL.md`：了解材料性质、来源状态和证据表达边界。
+- `.skills/deep-research/references/research-artifacts.md`：遵循来源索引字段和增量维护约定。
+
+本文件只定义批量筛选契约，不负责完整研究流程。
 
 ## 职责
 
