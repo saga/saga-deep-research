@@ -4,74 +4,80 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 
 ## 目录
 
-- `.skills/`：研究主方法和按需加载的专项技能。
-- `.scripts/`：必要的辅助脚本。
-- `docs/`：简短的方法说明和重要决策。
-- `topics/<topic-slug>/`：各研究主题的持久工作目录，保存上下文、证据、研究材料和交付物。
-- `sample_topic/context.json`：新主题的共享上下文模板。
-- `original/`：原始材料，只读。
-- `.data/`：研究派生数据、批量预分析索引及需要跨会话复用的仓库数据，纳入 Git 版本管理。SDK 登录态和凭据保存在仓库外。
+- \`.skills/\`：研究主方法和按需加载的专项技能。
+- \`.scripts/\`：必要的辅助脚本。
+- \`docs/\`：简短的方法说明和重要决策。
+- \`topics/<topic-slug>/\`：各研究主题的持久工作目录，保存上下文、研究计划、来源索引、证据、分析和交付物。
+- \`sample_topic/context.json\`：新研究主题的共享上下文模板。
+- \`original/\`：原始材料，只读。
+- \`.data/\`：研究派生数据、批量预分析索引及需要跨会话复用的仓库数据，纳入 Git 版本管理。SDK 登录态和凭据保存在仓库外。
 
 ## 研究产物目录
 
-在本仓库开展持续性研究时，默认在 `topics/<topic-slug>/` 中工作。每个主题使用自己的 `context.json`，并按需要保存来源材料、提取结果、数据、计算过程、分析草稿、图表和最终报告。用户明确指定其他输出目录时，遵循用户指定路径。
+在本仓库开展持续性研究时，默认在 \`topics/<topic-slug>/\` 中工作。每个主题使用自己的 \`context.json\`，并按需要保存研究计划、来源索引、来源材料、提取结果、数据、计算过程、分析草稿、图表和报告。用户明确指定其他目录时，遵循用户指定路径。
 
-不要将 `sample_topic/` 模板目录当作实际研究项目。写入仓库的 Deep Research 产物（包括 `topics/` 和 `.data/`）均由 Git 管理；短期临时文件放在仓库外。Copilot/Workbuddy 的认证和本机秘密放在用户目录，不得提交。唯一只读的原始材料目录是 `original/`。
+不要将 \`sample_topic/\` 模板目录当作实际研究项目。写入仓库的 Deep Research 产物（包括 \`topics/\` 和 \`.data/\`）均由 Git 管理；短期临时文件放在仓库外。Copilot/Workbuddy 的认证和本机秘密放在用户目录，不得提交。唯一只读的原始材料目录是 \`original/\`。
+
+## 研究方法
+
+入口是 \`.skills/deep-research/SKILL.md\`。完整研究不是一次搜索后直接写总结，而是一个反复迭代的过程：
+
+**定义问题和研究方向 → 与用户确认 → 广泛搜集资料 → 建立来源索引 → 分析和判断 → 编写报告 → 识别缺口、调整方向 → 补充资料并更新报告。**
+
+持续性或多方向研究应先形成研究简报和方向草案，再与用户确认；方向确认后系统搜集不同来源类型、发布主体和时间范围的资料，整理为可增量维护的来源索引。报告在研究过程中逐步形成，并驱动后续调查。新证据可以修正原有分析和结论。简单的一次性问题可直接查询和核实，不必机械套用完整流程。
 
 ## Skills
 
-入口是 `.skills/deep-research/SKILL.md`。将所需技能提供给当前 Agent 即可，不要求特定模型、SDK 或 Agent 框架。
-
-当前技能：
+将所需技能提供给当前 Agent 即可，不要求特定模型、SDK 或 Agent 框架。
 
 | Skill | 用途 |
 |---|---|
-| `deep-research` | 端到端研究方法 |
-| `web-research` | 搜索、打开和核对网页资料 |
-| `source-evidence-review` | 判断来源适用性，核对重要结论 |
-| `quantitative-analysis` | 数据口径、计算和指标复核 |
-| `synthesis` | 形成研究结论和报告 |
-| `document-extraction` | Office/PDF 文档提取 |
-| `visual-analysis` | 图片、图表和扫描页面分析 |
-| `diagram-design` | 需要图表解释结构时使用 |
+| \`deep-research\` | 端到端研究设计、资料搜集、索引、分析、报告及迭代闭环 |
+| \`web-research\` | 搜索、打开和核对网页资料 |
+| \`source-evidence-review\` | 判断来源适用性，核对重要结论 |
+| \`quantitative-analysis\` | 数据口径、计算和指标复核 |
+| \`synthesis\` | 形成研究结论和报告 |
+| \`document-extraction\` | Office/PDF 文档提取 |
+| \`visual-analysis\` | 图片、图表和扫描页面分析 |
+| \`diagram-design\` | 需要图表解释结构时使用 |
 
-不要求每项研究都加载所有技能。主 Skill 已包含基本流程；专项技能仅在任务需要时使用。
+主 Skill 定义完整研究闭环；专项技能执行具体环节，不要求每项研究都加载所有专项技能。
 
 ## 辅助脚本
 
 需要 Node.js 26.12.1 或更新版本。
 
-```sh
+\`\`\`sh
 npm install
 npm run extract:office -- ./资料.docx --format md
 npm run extract:pdf -- ./报告.pdf --format json --output ./报告.json
 npm run analyze:visual -- ./截图.png --prompt "分析页面功能、信息层级和异常"
 npm run analyze:visual -- ./扫描件.pdf --from-page 1 --to-page 5 --prompt "分析页面内容和关键视觉信息" --workdir ./topics/<topic-slug>
-```
+\`\`\`
 
-- Office/PDF 提取使用 `officeparser`。
-- Smart Function 默认使用 Microsoft Copilot SDK（配置 `COPILOT_GITHUB_TOKEN` 或 `GITHUB_TOKEN`，可选 `COPILOT_MODEL`、`COPILOT_HOME`）；也可切换到 Workbuddy SDK（`@tencent-ai/agent-sdk`）。
+- Office/PDF 提取使用 \`officeparser\`。
+- Smart Function 默认使用 Microsoft Copilot SDK（配置 \`COPILOT_GITHUB_TOKEN\` 或 \`GITHUB_TOKEN\`，可选 \`COPILOT_MODEL\`、\`COPILOT_HOME\`）；也可切换到 Workbuddy SDK（\`@tencent-ai/agent-sdk\`）。
 - Workbuddy SDK 配置方式：
-  - 开关：`SMART_FUNC_PROVIDER=workbuddy`，或 `smartFunc({ provider: 'workbuddy', ... })`、`analyze-visual.js --provider workbuddy`。
-  - 认证：使用本机 CodeBuddy CLI 登录态（需先在本机 CodeBuddy CLI 执行 `/login`，与 WorkBuddy 桌面端加密凭据相互独立），或设置 `CODEBUDDY_API_KEY` / `CODEBUDDY_AUTH_TOKEN`。
-  - 模型：默认 `fast` 链 `hy4.1-flash`（免费）→ `kimi-k3.2-flash` → `deepseek-v4.1-flash`（前一模型额度耗尽或调用失败时自动回退）；`--tier strong` / `WORKBUDDY_TIER=strong` 使用 `minimax-m4`；`--model` / `WORKBUDDY_MODEL` 可固定指定模型。
-  - 思考强度：`WORKBUDDY_EFFORT` 或 `--effort` 控制，默认 `high`；分析汇总场景建议 `max`（自动映射到模型支持的档位，例如 `hy4.1-flash` 仅支持 `high`）。超时默认 `300000ms`（`WORKBUDDY_TIMEOUT_MS`）。
-- 视觉分析直接发送图片附件（Workbuddy 通道以 base64 图像块发送）；PDF 页面通过 Poppler 的 `pdftoppm` 渲染，不使用 OCR。单次最多 20 张图像。
-- 研究产物写入对应的 topic 目录或用户指定的仓库内路径，提交到 Git；可再生成的索引等派生数据写入 `.data/`，同样纳入 Git。SDK 登录态和凭据使用仓库外用户目录。
+  - 开关：\`SMART_FUNC_PROVIDER=workbuddy\`，或 \`smartFunc({ provider: 'workbuddy', ... })\`、\`analyze-visual.js --provider workbuddy\`。
+  - 认证：使用本机 CodeBuddy CLI 登录态（需先在本机 CodeBuddy CLI 执行 \`/login\`，与 WorkBuddy 桌面端加密凭据相互独立），或设置 \`CODEBUDDY_API_KEY\` / \`CODEBUDDY_AUTH_TOKEN\`。
+  - 模型：默认 \`fast\` 链 \`hy4.1-flash\`（免费）→ \`kimi-k3.2-flash\` → \`deepseek-v4.1-flash\`（前一模型额度耗尽或调用失败时自动回退）；\`--tier strong\` / \`WORKBUDDY_TIER=strong\` 使用 \`minimax-m4\`；\`--model\` / \`WORKBUDDY_MODEL\` 可固定指定模型。
+  - 思考强度：\`WORKBUDDY_EFFORT\` 或 \`--effort\` 控制，默认 \`high\`；分析汇总场景建议 \`max\`（自动映射到模型支持的档位，例如 \`hy4.1-flash\` 仅支持 \`high\`）。超时默认 \`300000ms\`（\`WORKBUDDY_TIMEOUT_MS\`）。
+- 视觉分析直接发送图片附件（Workbuddy 通道以 base64 图像块发送）；PDF 页面通过 Poppler 的 \`pdftoppm\` 渲染，不使用 OCR。单次最多 20 张图像。
+- 研究产物写入对应的 topic 目录或用户指定的仓库内路径，提交到 Git；可再生成的索引等派生数据写入 \`.data/\`，同样纳入 Git。SDK 登录态和凭据使用仓库外用户目录。
 
 ## 独立的批量预分析
 
 预分析不属于 Deep Research，也不会被研究 Agent 实时触发。它在研究前由用户显式批量运行，对指定目录提取文本、生成摘要和标签、批量创建 Embedding，并建立 SQLite FTS5/BM25 全文索引。
 
-```sh
+\`\`\`sh
 # 默认扫描当前仓库；也可指定原始材料目录
 npm run pre-analyze -- --dir ./original
 
 # 显式执行语义 + BM25 混合检索
 npm run pre-analyze:search -- "Snowflake micro-partition pruning"
-```
+\`\`\`
 
-默认直接调用 OpenAI Embeddings API（`text-embedding-3-small`），也可配置其他兼容 API；不依赖 Ollama 或本地 Embedding 服务。标签生成复用 Smart Function 当前配置的模型（`SMART_FUNC_PROVIDER` 可选 `copilot` 或 `workbuddy`）。索引位于 `.data/pre-analysis/index.sqlite`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
+默认直接调用 OpenAI Embeddings API（\`text-embedding-3-small\`），也可配置其他兼容 API；不依赖 Ollama 或本地 Embedding 服务。标签生成复用 Smart Function 当前配置的模型（\`SMART_FUNC_PROVIDER\` 可选 \`copilot\` 或 \`workbuddy\`）。索引位于 \`.data/pre-analysis/index.sqlite\`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
 
 ## 引用检查
 
@@ -79,9 +85,9 @@ npm run pre-analyze:search -- "Snowflake micro-partition pruning"
 
 可用轻量脚本检查报告中的脚注引用是否缺少定义、是否有重复定义：
 
-```sh
+\`\`\`sh
 npm run check:citations -- ./研究报告.md
-```
+\`\`\`
 
 该检查只验证脚注引用结构，不判断引用是否真的支持结论，也不代替人工核对原文。研究材料与证据原则见[研究材料与证据](docs/evidence-and-source-quality.md)。
 
