@@ -11,6 +11,7 @@ Workflow 是任务状态和执行过程的唯一事实来源。模型只负责�
 | 受限并行搜索 | ResearchEngine |
 | 研究规划和证据分析 | 按技能指令工作的模型供应商 |
 | 搜索和网页提取 | WebResearchProvider |
+| Office / PDF 文件提取 | `officeparser` + `scripts/extract-*.js` |
 | 来源/证据溯源 | Task JSON 和持久化产物 |
 | 最终综合写作 | 按技能指令工作的模型供应商 |
 
@@ -19,6 +20,16 @@ Workflow 是任务状态和执行过程的唯一事实来源。模型只负责�
 主方法位于 `.skills/deep_research/index.md`。规划、证据分析和综合写作阶段会加载相应子技能，并将实际使用的技能文本保存到任务产物目录。技能是普通 Markdown，不依赖特定 Agent 框架。默认使用单个 Agent 会话；独立研究分支或专业复核时才考虑单独启动子 Agent。
 
 Node.js 代码负责校验计划结构、去重查询、验证每条证据是否指向已提供的来源、验证引文是否为来源文本的精确子串，以及检查报告引用编号是否超出来源列表。无效发现会作为拒绝记录保存在校验产物中，不会被静默接受。算术、日期、单位、哈希、URL 处理、预算和工作流状态也应由代码计算。只有科学计算或数据处理生态能带来实质收益时才使用 Python。
+
+## 文档解析
+
+使用单一依赖 `officeparser` 解析 Office / OpenDocument 和 PDF，避免重复引入 PDF 解析引擎：
+
+- `scripts/extract-office.js`：DOCX、PPTX、XLSX、ODT、ODP、ODS、ODG、RTF。
+- `scripts/extract-pdf.js`：PDF 文本和结构提取，可显式启用 OCR。
+- `scripts/lib/document-extraction.js`：共享参数处理、解析、格式转换和输出逻辑。
+
+脚本支持 Markdown、纯文本和 JSON AST。PDF 的 JSON AST 用于保留页面节点/几何信息；纯文本或 Markdown 不保证保留原始分页布局。扫描件可尝试 OCR，但 OCR 结果必须人工对照页面核验。脚本只读取原始输入，输出文件不得覆盖输入文件。研究流程应先持久化原始文件，再把提取结果写入任务目录。
 
 ## 研究循环
 
@@ -57,6 +68,7 @@ Node.js 代码负责校验计划结构、去重查询、验证每条证据是否
 - [ADR-0006：在仓库内保留原始研究输入和中间产物](adr/0006-durable-raw-evidence-and-intermediates.md)
 - [ADR-0007：与模型供应商无关的深度研究方法及代码优先校验](adr/0007-provider-neutral-code-first-method.md)
 - [ADR-0008：分离来源材料、主张和证据评价](adr/0008-source-claim-evidence-separation.md)
+- [ADR-0009：使用 officeparser 统一提取 Office 文档和 PDF](adr/0009-office-and-pdf-document-extraction.md)
 
 ## 运维校验
 

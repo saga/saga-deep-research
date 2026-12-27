@@ -42,7 +42,7 @@ class ResearchEngine {
     this.limits = {
       maxIterations: limits.maxIterations || 4,
       maxQueries: limits.maxQueries || 12,
-      max来源材料：limits.maxSources || 20,
+      maxSources: limits.maxSources || 20,
       maxParallel: limits.maxParallel || 3,
     };
   }
@@ -133,7 +133,7 @@ class ResearchEngine {
         task.queries.push(...batch.map((item) => item.query));
         const known = new Set(task.sources.map((source) => source.url));
         const newSources = results.flatMap((item) => item.results.map((source) => ({
-          ...source, research研究问题：item.question,
+          ...source, researchQuestion: item.question,
         }))).filter((source) => source.url && !known.has(source.url)).slice(0, this.limits.maxSources - task.sources.length);
 
         task.stage = 'reading';
@@ -164,7 +164,7 @@ class ResearchEngine {
         const usable = readSources.filter((source) => source.text);
         task.stage = 'analyzing';
         if (usable.length) {
-          const evidenceSkills = await this.skillInstructions(task, ['deep_research', 'web_extract', 'source_classification', 'claim_evidence_mapping', 'evidence_assessment', 'evidence_analysis', 'source_criticism', 'quantitative_analysis']);
+          const evidenceSkills = await this.skillInstructions(task, ['deep_research', 'web_extract', 'office_document_extraction', 'pdf_extraction', 'source_classification', 'claim_evidence_mapping', 'evidence_assessment', 'evidence_analysis', 'source_criticism', 'quantitative_analysis']);
           const evidencePrompt = promptForEvidence(task.question, usable.map((s) => ({
             title: s.title, url: s.url, text: s.text,
           })), evidenceSkills);
