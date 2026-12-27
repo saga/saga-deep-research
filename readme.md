@@ -7,7 +7,7 @@ A small, resumable deep-research workflow. The workflow owns state, budgets, che
 - One agent by default; bounded parallel search for independent queries.
 - Iterative plan → search/read → evidence analysis → gap check → report.
 - Persistent JSON checkpoints; interrupted runs can be resumed.
-- Source-linked evidence and report citations.
+- Durable raw source captures, extracted content, intermediate analyses and source-linked evidence for later re-analysis.
 - Tavily search + Jina Reader extraction; Microsoft Copilot SDK (`@microsoft/copilot-sdk`) v2 for model calls.
 - The Copilot SDK runs in `empty` mode with no tools enabled; the research workflow owns search and source retrieval.
 - No orchestration framework, database, worker fleet, or speculative plugin system.
@@ -33,7 +33,7 @@ npm start -- resume <research-id>
 npm test
 ```
 
-Research state and outputs are written under `.data/research/`. The `original/` directory is immutable raw material.
+Research records, original retrievals and intermediate artifacts are stored under the repository-local `.data/research/<research-id>/` directory by default. They are retained for future re-analysis, not only held in memory or written to OS temp directories. The `original/` directory is immutable raw material.
 
 ## Architecture decisions
 

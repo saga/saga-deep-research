@@ -11,28 +11,31 @@ The workflow is the source of truth for task state and execution. The model is u
 | Bounded parallel search | ResearchEngine |
 | Research planning and evidence analysis | Copilot model |
 | Search and page extraction | WebResearchProvider |
-| Source/evidence provenance | Task JSON |
+| Source/evidence provenance | Task JSON and durable artifact files |
 | Final synthesis | Copilot model |
 
 ## Research loop
 
 1. Plan a small set of research questions and search queries.
 2. Search in bounded parallel groups.
-3. Read newly discovered sources.
-4. Extract claims with exact supporting passages, source URLs and confidence.
-5. Re-plan from unresolved gaps and contradictions.
-6. Stop when coverage is adequate or a hard budget is reached.
-7. Synthesize a report with source references.
+3. Persist the raw search response and source metadata.
+4. Download/read sources and persist the original response before extraction or transformation.
+5. Persist extracted text, plans, evidence analyses, gaps and report drafts as the workflow advances.
+6. Re-plan from unresolved gaps and contradictions.
+7. Stop when coverage is adequate or a hard budget is reached.
+8. Synthesize a report with source references.
 
 The loop is deliberately single-agent. Parallelism is limited to independent search/read operations. Worker agents are not introduced until real workloads demonstrate that the added coordination improves coverage or latency.
 
 ## Persistence and recovery
 
-A task is stored as one JSON document. The engine checkpoints after each iteration and at state transitions. A failed or cancelled task retains its collected sources and evidence; resume continues from the saved task. Credentials and SDK session objects are never stored.
+Each research task has a repository-local artifact directory, by default `.data/research/<research-id>/`. Its task record and durable files retain the raw retrieved material, metadata, extracted text, intermediate analysis, evidence and report versions. Persist the raw response before parsing or transforming it; a final report is not a substitute for its source evidence. Artifacts must remain available for later re-analysis and must not be stored only in memory or in an operating-system temporary directory.
+
+A task is checkpointed after each iteration and at state transitions. A failed or cancelled task retains collected sources and evidence; resume continues from saved task data. If atomic replacement requires staging, stage within the same task directory. Credentials and SDK session objects are never stored. Raw captures must exclude or redact credentials, cookies, authorization headers and other secrets.
 
 ## Evidence and citation rule
 
-Each extracted finding contains a claim, source URL, exact short quote and confidence. The report cites the ordered source list as [S1], [S2], etc. A citation is useful only when the referenced source actually supports the associated claim. Gaps and contradictions remain visible in the task record.
+Each extracted finding contains a claim, source URL, exact supporting excerpt and confidence, linked to a preserved raw source and extracted representation. The report cites the ordered source list as [S1], [S2], etc. A citation is useful only when the referenced source actually supports the associated claim. Gaps and contradictions remain visible in the task record.
 
 ## Limits
 
@@ -45,3 +48,4 @@ Defaults are intentionally conservative: four research iterations, twelve search
 - [ADR-0003: Persist resumable tasks and evidence provenance as JSON](adr/0003-task-checkpoint-and-evidence-records.md)
 - [ADR-0004: Keep the research loop single-agent and parallelize I/O only](adr/0004-single-agent-bounded-parallelism.md)
 - [ADR-0005: Keep original materials immutable and minimize architecture](adr/0005-immutable-original-and-minimal-design.md)
+- [ADR-0006: Preserve raw research inputs and intermediate artifacts in the repository](adr/0006-durable-raw-evidence-and-intermediates.md)
