@@ -94,6 +94,14 @@ async function main() {
 
   const record = { id, createdAt: new Date().toISOString(), inputs, images: imageFiles, prompt: options.prompt, result };
   const outputPath = options.output ? path.resolve(options.output) : path.join(taskDir, 'analysis.json');
+  if (inputs.some((item) => item.path === outputPath)) {
+    throw new Error('输出文件不能覆盖任何原始输入文件。');
+  }
+  const originalDir = path.resolve(__dirname, '../original');
+  const relativeToOriginal = path.relative(originalDir, outputPath);
+  if (relativeToOriginal === '' || (!relativeToOriginal.startsWith('..' + path.sep) && relativeToOriginal !== '..' && !path.isAbsolute(relativeToOriginal))) {
+    throw new Error('original/ 是只读目录，不能将分析结果写入其中。');
+  }
   await fs.mkdir(path.dirname(outputPath), { recursive: true });
   await fs.writeFile(outputPath, JSON.stringify(record, null, 2) + '\n', 'utf8');
   process.stdout.write(JSON.stringify({ id, output: outputPath, imageCount: imageFiles.length, result }, null, 2) + '\n');

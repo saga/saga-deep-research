@@ -35,7 +35,7 @@ npm run pre-analyze -- --dir ./original --no-tags
 npm run pre-analyze:search -- "Snowflake micro-partition pruning"
 ```
 
-索引默认写入 `.data/pre-analysis/index.sqlite`，不会修改源文件。相同文件内容且 Embedding 模型未变化时会跳过；文件内容变化或模型变化时重新处理。
+索引默认写入 `.data/pre-analysis/index.sqlite`，不会修改源文件。相同文件内容且 Embedding 服务端点/模型配置未变化时会跳过；文件内容、服务端点或模型变化时重新生成向量。端点配置只以哈希形式保存，不会把 URL 查询参数写入索引。使用 `--no-tags` 时跳过标签模型调用，并保留已有标签；新文件使用空标签。
 
 ## 模型配置
 

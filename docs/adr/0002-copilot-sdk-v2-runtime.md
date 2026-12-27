@@ -1,6 +1,6 @@
 # ADR-0002：在隔离且限制工具的运行时中使用 Microsoft Copilot SDK v2
 
-- 状态：已接受
+- 状态：部分保留（仅 Smart Function 的 SDK 子进程隔离实现适用；原 Workflow 设计已废弃）
 - 日期：2026-12-27
 
 ## 背景

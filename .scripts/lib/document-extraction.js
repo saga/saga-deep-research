@@ -94,6 +94,11 @@ async function extractDocument({ argv, expectedExtensions, label }) {
 
     if (options.output) {
       const outputPath = path.resolve(options.output);
+      const originalDir = path.resolve(__dirname, '../../original');
+      const relativeToOriginal = path.relative(originalDir, outputPath);
+      if (relativeToOriginal === '' || (!relativeToOriginal.startsWith('..' + path.sep) && relativeToOriginal !== '..' && !path.isAbsolute(relativeToOriginal))) {
+        throw new Error('original/ 是只读目录，不能将提取结果写入其中。');
+      }
       await fs.mkdir(path.dirname(outputPath), { recursive: true });
       await fs.writeFile(outputPath, output, 'utf8');
       process.stdout.write(`已写入：${outputPath}\n`);
