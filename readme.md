@@ -1,21 +1,33 @@
 # saga-deep-research
 
-Deep Research 方法论、可复用 Agent Skills 和少量辅助脚本。**本仓库不是独立应用，也不提供研究工作流运行时。**
+Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库不是独立应用，也不提供研究工作流运行时。
 
-## 内容
+## 目录
 
-- `.skills/`：符合 Agent Skills 规范的 Deep Research 主方法及子技能。
-- `.scripts/`：供 Agent 或使用者按需调用的辅助代码，例如 Smart Function、Office/PDF 文档提取和视觉分析。
-- `docs/`：方法说明、来源与证据质量规范，以及架构决策记录。
-- `original/`：原始材料，只读，不得修改、移动或删除。
+- `.skills/`：研究主方法和按需加载的专项技能。
+- `.scripts/`：必要的辅助脚本。
+- `docs/`：简短的方法说明和重要决策。
+- `original/`：原始材料，只读。
+- `.data/`：本地运行产物，默认不纳入 Git。
 
-## 使用方式
+## Skills
 
-将所需的技能目录提供给当前 Agent，入口文件为 `SKILL.md`。主方法见 [Deep Research](.skills/deep-research/SKILL.md)，再按任务加载相关子技能。
+入口是 `.skills/deep-research/SKILL.md`。将所需技能提供给当前 Agent 即可，不要求特定模型、SDK 或 Agent 框架。
 
-技能目录遵循 Agent Skills 标准：每个技能目录包含 `SKILL.md`，文件开头使用 YAML frontmatter 声明 `name` 和 `description`；技能名称与目录名一致，采用小写 kebab-case。技能正文使用普通 Markdown，不绑定 Copilot、Claude 或其他 Agent 框架。
+当前技能：
 
-研究规划、搜索、证据分析和报告综合由调用方当前的 Agent 完成；本仓库不负责创建任务、调度 Agent、管理 Provider、检查点或恢复执行。
+| Skill | 用途 |
+|---|---|
+| `deep-research` | 端到端研究方法 |
+| `web-research` | 搜索、打开和核对网页资料 |
+| `source-evidence-review` | 判断来源适用性，核对重要结论 |
+| `quantitative-analysis` | 数据口径、计算和指标复核 |
+| `synthesis` | 形成研究结论和报告 |
+| `document-extraction` | Office/PDF 文档提取 |
+| `visual-analysis` | 图片、图表和扫描页面分析 |
+| `diagram-design` | 需要图表解释结构时使用 |
+
+不要求每项研究都加载所有技能。主 Skill 已包含基本流程；专项技能仅在任务需要时使用。
 
 ## 辅助脚本
 
@@ -24,20 +36,18 @@ Deep Research 方法论、可复用 Agent Skills 和少量辅助脚本。**本�
 ```sh
 npm install
 npm run extract:office -- ./资料.docx --format md
-npm run extract:pdf -- ./报告.pdf --format json --output ./报告.ast.json
+npm run extract:pdf -- ./报告.pdf --format json --output ./报告.json
 npm run analyze:visual -- ./截图.png --prompt "分析页面功能、信息层级和异常"
-npm run analyze:visual -- ./扫描件.pdf --from-page 1 --to-page 5 --prompt "分析文档内容和关键视觉证据"
+npm run analyze:visual -- ./扫描件.pdf --from-page 1 --to-page 5 --prompt "分析页面内容和关键视觉信息"
 ```
 
 - Office/PDF 提取使用 `officeparser`。
-- Smart Function 使用 Microsoft Copilot SDK；配置 `COPILOT_GITHUB_TOKEN`（或 `GITHUB_TOKEN`），可选配置 `COPILOT_MODEL` 和 `COPILOT_HOME`。
-- 视觉分析直接发送图片附件；PDF 页面通过 Poppler 的 `pdftoppm` 渲染，不执行 OCR。单次最多 20 张图像。
-- `.data/` 用于保存脚本产生的本地材料，默认不纳入 Git。
+- Smart Function 使用 Microsoft Copilot SDK；配置 `COPILOT_GITHUB_TOKEN` 或 `GITHUB_TOKEN`，可选配置 `COPILOT_MODEL` 和 `COPILOT_HOME`。
+- 视觉分析直接发送图片附件；PDF 页面通过 Poppler 的 `pdftoppm` 渲染，不使用 OCR。单次最多 20 张图像。
+- 脚本产生的本地材料写入独立目录或 `.data/`，不要修改 `original/`。
 
-## 研究质量
+## 基本研究要求
 
-研究报告应区分原始数据/记录、标准规范、官方技术文档、厂商陈述、独立研究、作者观点，以及事实、归因陈述、计算结果、推断、假设和人工决策。来源类型不能代替主张核验，也不应压缩成一个通用可信度分数。详见[研究材料与证据质量](docs/evidence-and-source-quality.md)。
+优先阅读原始材料和一手来源。区分材料本身是什么、发布者说了什么，以及研究者据此得出的结论。重要或有争议的结论要核对原文和反面证据；普通信息不需要建立复杂证据模型。详见[研究材料与证据](docs/evidence-and-source-quality.md)。
 
-## 决策记录
-
-重要设计取舍见 [docs/adr/](docs/adr/)。早期 ADR 中关于 Research Workflow、任务存储和 Provider 的决定属于已撤销的应用实现方案，不再代表当前仓库结构；当前定位见 ADR-0012。
+重要设计取舍见 [docs/adr/](docs/adr/)。
