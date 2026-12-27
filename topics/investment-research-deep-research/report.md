@@ -1,0 +1,204 @@
+# 金融服务投资研究场景下的 Deep Research 系统设计（以 AlphaSense 为参照）
+
+> 研究基准日：2026-12-27｜核心问题：面向买方/卖方投资研究，如何设计一套可落地的 Deep Research 系统；AlphaSense 提供了哪些可借鉴设计，哪些不能照搬。
+> 证据约定：区分「已核实」「来源陈述」「计算结果」「推断」「争议/未知」；厂商自述不作独立验证。脚注 ID 与 `source-index.md` 一致，仅用于追溯，不代表可信度等级。
+> 执行限制：按用户指定的模型档位分工组织研究（Flash `hy4.1-flash`、Normal `kimi-k3.2-flash`、Power `minimax-m4`），记录于 `context.json`；当前会话独立 Workbuddy SDK 的 CodeBuddy CLI 登录态返回 401，无法在脚本中实际调用这三个模型，故研究由当前会话 Agent 执行，Gate 采用独立 Agent 上下文但底层模型相同，独立性有限。
+
+## 核心结论
+
+1. **投研 Deep Research 的差异化不在「会搜会写」，而在「授权内容 + 句级可追溯证据 + 时点正确性 + 人工签核」。** AlphaSense 的 Deep Research 以 500M+ 授权文档而非开放网页为语料，输出行内引文可点击回原文[^S07][^S01]；官方把流程拆为 Planning → Searching & Iterating → Reasoning → Reporting → Reviewing/Auditing[^S07]。
+2. **证据层必须独立成层，而不是包装成 LLM 多轮循环。** 生成时必须条件于已检索证据并逐句锚定引文：在 ALCE 的 ASQA 实验中，闭卷生成后事后补引的引文召回仅 26.7%，条件于检索段落生成为 73.6%[^S36]；医学域临床式评估称 50–90% 的回答未被引文完全支持、约 30% 单句无支持（来源声称，本次 Gate 未能打开 PMC 全文复核，仅作评估方法参照）[^S40]。CEO 关于「单步 95% 准确率，10 步约抛硬币」的表述也解释了严格溯源动机（厂商陈述）[^S11]。
+3. **授权过滤必须先于检索。** 在受控语料实验（247 块、232 文档、12 角色）中，先检索后过滤有 86.1% 的基础查询把未授权内容送入上下文，Gemini 2.0 Flash / GPT-4o-mini 分别泄露 41.3% / 29.5% 的答案[^S30]。投研客户隔离与卖方内容许可决定这是架构硬约束，不是性能选项（推断）。
+4. **内容授权是决定性变量，AlphaSense 的内容库不能简单复制。** 其 500M+ 文档、300,000+ 专家访谈、1,500+ broker 来源与 27,000+ 公司基本面均为厂商陈述[^S01]；Forrester Wave Q3 2026 称其最大差异点是自有内容组合（经厂商转载，报告全文未公开）[^S15]。第三方合同汇总显示年费中位数约 $18,375、企业均值约 $125,124（未核验合同原件）[^S16]。
+5. **监管把「可重放审计」和「人工责任」写进系统边界。** FINRA 24-09 明确规则技术中立、第三方嵌入工具同样适用，Rule 3110 监督制度须覆盖技术治理、模型风险、数据隐私与完整性、可靠性与准确性[^S22]；SEC 2024-36 以 Advisers Act §206(2)/(4)、Rule 206(4)-1/206(4)-7 处罚「AI washing」[^S21]。美联储等三机构 SR 26-2（2026-04-17）已取代 SR 11-7[^S23]。
+6. **验收指标不能用「报告读起来像分析师」。** 需同时测答案正确性、证据召回、引文召回/精确率、时点合规、ACL 违规率（目标 0）与每次正确回答成本；DeepResearch Bench 的 RACE 框架与人工一致性 PAR 为 71.33（专家互一致 68.44），说明自动评估可用但非充分[^S39]。
+
+## 一、参照拆解：AlphaSense 实际提供了什么
+
+以下除标注「独立」外，均为厂商公开陈述或一手帮助文档。
+
+| 维度 | 公开事实 | 性质与来源 |
+|---|---|---|
+| 内容规模 | 500M+ 文档；90,000+ 新闻源；1,500+ broker 来源（Wall Street Insights）；300,000+ Tegus 专家访谈；美欧专利 20+ 年；27,000+ 公司基本面、4,200+ Canalyst 模型、约 100 万笔 M&A、260 万私营公司员工数据；28 个内部内容连接器 | 厂商陈述[^S01] |
+| 授权与计量 | WSI 来自第三方供应商或直接合作；AMR 内容比 Real-Time 延迟「typically 0-7 days」；按阅读页数扣额度，24 小时重复访问不重复扣费；broker 研报按账户 entitlement 开通，下载不支持 API | 厂商帮助文档[^S02][^S03] |
+| 权限与摘要分离 | Smart Summaries 每类内容取 top 100 文档生成摘要并深链原文片段；摘要全员可见，查看原文片段需另购 Expert Insights 权限 | 厂商帮助文档[^S05] |
+| 检索与分析 | Smart Synonyms™（业务意图/同义词扩展）、Generative Grid（多文档表格式抽取）、Sentiment、Dashboards/Alerts、Company Profiles（财务/文档/专家关系与约访）、Excel/PPT 插件、Notebook/Workspaces | 厂商陈述[^S04][^S01][^S06] |
+| Deep Research 机制 | Generative Search 的模式；10–30 分钟；五步流程；行内细粒度引文可点击回原文；Enterprise Intelligence 客户可纳入内部库 | 厂商陈述，2025-06-13[^S07] |
+| 运行规模与透明度 | 帮助文档称单次「may run 50, or even 100 different searches」「regularly will cite 100+ sources」，耗时 5–30 分钟、并发最多 3 份；可查看研究计划与推理日志；可选 Web Search 由 Exa.ai 与 Parallel.ai 承担；产品页称「every AI-generated insight links to the exact sentence in its source document」 | 厂商帮助文档/产品页[^S08][^S09] |
+| Agentic 延伸 | Scheduled Agents（2026-02 上线）；SuperAnalyst（2026-06-03 发布，常驻 agent 以原生用户身份调用搜索、财务模型、专家约访，24/7 监控并触发工作流，早期开放）；Due Diligence Workspace 与 SS&C Intralinks 集成、7 子 agent；厂商称 2026-09 agentic-action 占 19% | 厂商陈述[^S10][^S11] |
+| 安全与合规声明 | 客户上传数据不用于模型训练、zero data retention、经 Bedrock private link 调用、不向公共端点发客户数据；输出遵循 entitlements/权限镜像；SOC 2 Type II、ISO/IEC 27001、GDPR、AES-256/TLS、每客户独立 S3 bucket、逻辑隔离、审计日志；自报「98% citation accuracy rate」 | 厂商陈述[^S12][^S13] |
+| 规模与外部评价 | 2026-12-03 新闻稿称 $700M+ ARR、>40% YoY、NRR >125%、8,000 企业客户、77% S&P 500、90% 最大投行、年化 token 94 万亿、agent 查询量超人类 100:1；Forrester Wave Q3 2026 唯一 Leader（报告全文未公开）；独立汇总称 G2 4.6/5（398 条）、五位数年费、性价比 2/5，用户评论指出结构化财务模型与数据集偏弱、高级内容需额外付费 | 厂商陈述[^S14][^S15]；独立汇总/用户评论[^S16] |
+| 相邻方案结构差异 | BloombergGPT 定位金融 NLP 任务而非 Deep Research Agent；Kensho 偏专有数据访问层与时间冻结评估；Hebbia 偏客户上传与连接器上的多智能体编排；Perplexity Finance 偏授权金融数据+实时行情+网页检索。AlphaSense 差异在自有授权内容库与句级引文 | 已核实[^S41][^S37]；厂商陈述[^S43][^S44] |
+
+**来源冲突与未知（影响验收口径）**：broker 来源数在 S01（1,500+）与 S09（1,000+）之间不一致，说明官方页面更新不同步，以带日期稿件为准。以下为**未知**：文档级去重算法、98% 引文准确率的独立复测、面向 FINRA/SEC/MiFID II 的逐条合规映射、审计日志留存期限、公开价目与 AI 点数计费细则[^S12][^S13]。Rogo 等未取得可复查一手页面的竞品，本报告不作结构性判断。
+
+## 二、投研工作流与硬约束：为什么通用 Deep Research 不够
+
+CFA Institute 2024 工作流调查显示 GenAI 日用 49%、周用 42%，主要场景为数据分析/可视化/建模/风控，治理关注数据隐私（含用专有信息训练 LLM）、幻觉与「garbage in, garbage out」[^S18]。机构公开实践强调窄化策展数据与人工判断：BlackRock 称证券分析 LLM 基于 40 万+电话会、17,000+公司的策展数据集，在 2024Q1 500 场电话会样本上通用 GPT 新版本预测准确率反而下降，并强调「human experts will remain crucial」[^S19]；Morgan Stanley AskResearchGPT 覆盖每年 7 万+自有研报，结果附原文引文超链接，一键导入邮件草稿供人工修改后发客户[^S20]。以上均为**厂商自述**，无独立验证。
+
+| 工作流环节 | 信息需求 | Deep Research 的失败代价 | 架构含义（推断） |
+|---|---|---|---|
+| 信息发现与告警 | 新增 filings、电话会、研报、专家观点、新闻 | 漏掉关键披露或来源权限越界 | 增量索引 + 授权前置过滤 + 可订阅监控 |
+| 阅读与事实核对 | 段落/表格/脚注级精确数字与口径 | 虚构引文、跨财年串行、混淆事实与观点 | 结构感知解析 + 句级引文锚定 + 事实/观点分离 |
+| 交叉验证与假设检验 | 多来源冲突、正反证据并列 | 只挑支持性证据、择一覆盖矛盾 | 冲突保留与并列呈现 + 确定性拒答 |
+| 建模与观点形成 | 可追溯输入、时点一致的财务数据 | 前视偏差（用未来披露佐证历史判断） | 文档发布/可得时间过滤 + 版本哈希 |
+| 投委会/对外发布 | 可重放证据链、人工签核、合规留痕 | AI washing、监督缺位、不当研究归类 | 不可篡改审计轨迹 + 人工签核 + 合规标注 |
+
+**监管硬约束（已核实，含条款定位）**：
+
+- **美国 · 反 AI washing 与投资建议责任**：SEC 新闻稿 2024-36 及命令 IA-6573/IA-6574（2024-03-18），对 Delphia 与 Global Predictions 分别罚 $225k/$175k，涉及 Advisers Act §206(2)、§206(4)、Rule 206(4)-1（Marketing Rule）、Rule 206(4)-7（合规政策程序），并涉及业绩无法举证与假设业绩披露问题[^S21]。
+- **美国 · 监督与对外沟通**：FINRA Regulatory Notice 24-09（2024-06-27）明确技术中立、不新增规则，Rule 3110 监督制度须含技术治理、模型风险管理、数据隐私与完整性、可靠性与准确性；第三方或嵌入工具同样适用；部署前须评估能否持续合规；Rule 2210 内容标准适用于 AI 生成 communications[^S22]。
+- **美国 · 模型风险**：SR 26-2（2026-04-17，联同 OCC、FDIC）**取代 SR 11-7 与 SR 21-8**，强调风险为本、按银行规模与复杂度裁适，主要适用总资产 >$300 亿的受美联储监管银行组织；具体适用性依机构类型而定[^S23]。
+- **欧盟 · 研究定义与利益冲突**：Commission Delegated Regulation (EU) 2017/565 Art 36(1) 定义「投资研究」为推荐/建议投资策略（含对现时或未来价值/价格的意见）、标注客观独立且不构成个人投资建议的信息；Art 36(2) 规定不满足者须明确标为营销传播并声明未按独立性要求编制[^S24]。Art 37(1)–(2)(a)–(f) 要求冲突措施、物理隔离或信息屏障、禁止未经合规批准的反向交易、含建议或目标价的研究草案发布前不得由发行人核事实[^S25]。
+- **欧盟 · AI Act**：Regulation (EU) 2024/1689 分阶段适用——禁止条款与 AI 素养 2025-02-02、GPAI 与治理 2025-08-05、Art 50 透明度与执法 2026-08-02、Annex III 高风险义务 2027-12-02、Annex I 嵌入式高风险 2028-08-02；Annex III 5(b)/(c) 覆盖自然人的信用评估与人身/健康保险定价，**公司/股票投资研究本身未列入 Annex III 高风险清单**[^S26]。
+- **中国对比注记**：《生成式人工智能服务管理暂行办法》第 2 条限于向境内公众提供服务，机构内部未向公众提供不适用；第 4、7、11、19 条涉及知识产权/商业秘密、透明准确、训练数据合法来源、输入信息保护与监督检查说明义务[^S27]。
+
+由上述约束推导的**设计约束（推断）**：①内容按许可证与 entitlement 分层，禁止跨租户训练；②引文锚定到不可变原文片段 + 页码/时间点；③事实、模型推算、分析师观点三栏分离；④按「研究时点」过滤，禁止前视偏差；⑤无证据片段不得生成结论，输出「未知」；⑥输入/输出/人工修改全链路不可篡改留痕；⑦对外材料标注实际 AI 使用范围与人工复核责任。
+
+## 三、系统架构设计
+
+下图给出投研 Deep Research 的系统边界与数据流；实线为请求/证据流，虚线为治理与评估回路。图中「策略」为基于上节证据的设计推断，非某产品既定实现。
+
+```mermaid
+flowchart LR
+  subgraph SRC["内容与权利层"]
+    A1["授权内容库<br/>filings/电话会/研报/专家访谈"]
+    A2["客户内部库<br/>研报/模型/纪要"]
+    A3["受控网页<br/>仅作补充证据"]
+    A4["权利元数据<br/>license/entitlement/ACL/成本档"]
+  end
+  subgraph IDX["解析与索引层"]
+    B1["版面与表格结构还原<br/>表头/单位/财年/脚注绑定"]
+    B2["版本与时效<br/>doc hash/发布与可得时间/失效期"]
+    B3["多表示索引<br/>BM25+稠密+结构"]
+  end
+  subgraph RET["检索与安全层"]
+    C1["授权前置过滤 AFR"]
+    C2["元数据硬过滤<br/>实体/财年/时点/类型"]
+    C3["召回与重排<br/>查询前实体概念扩展"]
+    C4["证据块缓存<br/>版本哈希+ACL硬校验"]
+  end
+  subgraph EVI["证据与推理层"]
+    D1["Planner<br/>计划与子查询分解"]
+    D2["Coordinator<br/>路由/聚合/预算"]
+    D3["Executor<br/>检索/代码/逐块条件化过滤"]
+    D4["证据账本<br/>句级锚定+冲突保留+拒答"]
+  end
+  subgraph OUT["输出与治理层"]
+    E1["结构化输出<br/>事实/计算/观点三栏"]
+    E2["人工检查点<br/>计划确认/冲突裁决/发布签核"]
+    E3["审计轨迹<br/>可重放+合规标注"]
+  end
+  subgraph GOV["评估与监控（旁路）"]
+    F1["时间冻结评测集"]
+    F2["正确性/引文/时点/ACL/成本指标"]
+  end
+
+  A1 & A2 & A3 --> B1 --> B2 --> B3
+  A4 -.-> C1
+  B3 --> C1 --> C2 --> C3 --> C4 --> D1
+  D1 --> D2 --> D3 --> D4 --> E1 --> E2 --> E3
+  D3 -.-> C3
+  E3 -.-> F1 -.-> F2 -.-> D2
+```
+
+**分层设计要点与依据**：
+
+| 层 | 关键组件 | 设计约束 | 依据 |
+|---|---|---|---|
+| 内容与权利 | 内容清单、许可证/entitlement/ACL、访问成本分层、租户独立加密存储 | 授权信息随内容进入全链路；客户数据不用于跨租户训练；按成本档位控制付费来源访问 | 厂商合规声明[^S12][^S13]；付费证据选择[^S33] |
+| 解析与索引 | PDF/HTML→保留表格的 Markdown、元素级切分（表格整块、脚注绑定表头/单位/财年）、版本哈希、发布/可得时间、增量索引 | 禁止固定 token 硬切表格；每块绑定可回溯原文位置与有效期 | DocFinQA 平均 123,453 词，论文自述约为 FinQA（687 词）的 175 倍，长文检索退化[^S28]；Yepes 元素级切分页面准确率 84.40 vs 83.69、人工问答 53.19 vs 48.23、块数减半[^S29] |
+| 检索与安全 | 授权前置 AFR → 元数据硬过滤 → BM25/稠密/结构多表示召回与重排 → 证据块缓存 | 先授权后学习组件；缓存复用前硬校验授权与新鲜度 | AFR 泄露实验[^S30]；SSC 延迟 -22%、成本 -34%、零违规[^S31]；查询前实体/概念丰富层为厂商技术描述[^S17] |
+| 证据与推理 | Planner–Coordinator–Executor 循环；子查询路由；逐块查询条件化过滤；证据账本 | 生成条件于证据，禁止事后补引；逐句 NLI/事实校验；未消解冲突并列呈现；无证据确定性拒答；按研究时点过滤 | 综述架构[^S34][^S35]；ALCE[^S36]；TrustRAG[^S32]；时间冻结评估[^S37] |
+| 输出与治理 | 事实/计算/观点三栏、句级引文+页码/bbox/时间点、可重放轨迹、三处 HITL 检查点、合规标注 | 计划确认、冲突裁决、对外发布须人工签核；不可信网页只作数据、防间接提示注入 | MiFID II Art 36–37[^S24][^S25]；FINRA 24-09[^S22]；间接提示注入[^S42]；Morgan Stanley 实践[^S20] |
+
+**关键边界说明**：①授权前置发生在任何学习/排序组件之前，不能靠最终答案过滤器兜底[^S30]；②缓存只缓存证据块及其元数据，不缓存已生成答案[^S31]；③研究计划与推理日志可展示，但推理日志不等于证据链，只有可机读回溯到不可变原文片段的引用才算证据[^S07][^S36]；④不可信网页内容只能作为数据，工具调用与高风险动作前须校验并引入 HITL[^S42]。
+
+## 四、评估与验收
+
+| 基准 / 方法 | 已核实规模与出处 | 可借鉴指标或发现 | 局限 |
+|---|---|---|---|
+| DeepResearch Bench | 100 个博士级任务/22 领域，中英各 50；RACE（完备性/深度/指令遵循/可读性）+ FACT（引用准确率/有效引文）[^S39] | Gemini-2.5-Pro DR RACE 48.88、OpenAI DR 46.98、Perplexity DR 42.25；Perplexity 引文准确率 90.24、Gemini 有效引文 111.21；RACE PAR 71.33 vs 专家互一致 68.44[^S39] | 仅 100 题、绑定参考报告版本；自动评估非充分 |
+| FinanceBench | 10,231 题（含答案+证据串），公开 150 例；16 配置、人工复核 2,400 份[^S38] | GPT-4-Turbo+检索 81% 答错或拒答；人工正确性判定[^S38] | 静态金标在滚动财报语料上失效 |
+| DocFinQA | Kensho，v3 7,437 题/801 SEC 文件，平均 123,453 词（论文自述为 FinQA 687 词的 175 倍）[^S28] | 检索准确率、可执行 Python 程序答案准确率；长文检索与问答显著退化[^S28] | v1 为 7,621 题/1,236 文档，引用须注明版本 |
+| ALCE | EMNLP 2023，引文召回/精确率以 NLI 判定，与人工判断相关（召回 κ=0.698、精确率 κ=0.525）[^S36] | 闭卷生成+事后补引 26.7% vs 条件于检索段落生成 73.6%[^S36] | 通用问答域，非投研专属 |
+| SourceCheckup | 医学域 800 题/58,000 语句-来源对；100 题专家判定[^S40] | 来源声称 50–90% 回答未被引文完全支持；100 题中仅 40.4% 完全支持[^S40] | 域外参照；本次 Gate 未能打开 PMC 全文复核，仅作「临床式」忠实度评估方法参照 |
+
+**自建投研评估集（推断）**：每题冻结标注日，检索与评估共享时间参照[^S37]；任务分层为单文档事实抽取、跨文档数字口径对比、假设检验（先证成后证伪）、事件影响与尽调问答；每项记录输入、证据账本、输出、人工修改与签核。
+
+**验收指标清单**：答案正确性（程序执行/人工）｜证据召回（Page Accuracy、Recall@k）｜引文召回与精确率（NLI）｜有效引文数与引用准确率｜忠实度与冲突保留率｜时点合规（时点漂移/过时率）｜ACL 违规率（目标 0）｜重复运行稳定性｜延迟与每次正确回答成本｜评估器与人工一致性（PAR/κ）。
+
+**评估固有局限**：LLM 裁判受冗长度与顺序影响；时间冻结无法消除模型参数内的事后知识；滚动财报语料使金标快速失效[^S37][^S39]。
+
+## 五、与 AlphaSense 的取舍及落地建议
+
+| 维度 | AlphaSense 路径 | 自建/组合路径 | 何时选择 |
+|---|---|---|---|
+| 内容底座 | 自有授权内容库 + 内部连接器（500M+ 文档，厂商陈述）[^S01] | 客户自带授权连接器 + 公开监管文件 + 内部库 | 需要卖方研报/专家访谈/全球 filings 时采购内容；以内部研报与公开文件为主时自建 |
+| 差异化投入 | 内容许可、句级引文、权限镜像、Agentic 工作流[^S07][^S12] | 证据层、授权前置检索、时点过滤、审计与人工签核 | 通用模型能力差异小于数据与证据工程差异时优先投后者 |
+| 引文准确率 | 自报 98%，无独立复测[^S12] | 以逐句 NLI 校验 + 人工抽检建立自身基线 | 不把厂商自报值当作行业验收门槛 |
+| 成本结构 | 五位数年费、企业合同均值约 $125,124（第三方汇总，未核验）[^S16] | 自建工程与模型调用成本 + 内容采购成本 | 按「每个通过 Gate 的有效研究产物成本」比较，而非单次调用价格 |
+
+条件式落地建议（不预设实施次序）：
+
+- **以内部研报与公开文件为主、预算有限**：自建证据层 + 权限感知检索 + 人工签核，优先保证「不编造、可回溯」，而不是盲目扩大覆盖面。
+- **需要卖方研报、专家访谈或全球 filings**：采购授权内容作证据底座，在其上做行内引文、权限镜像与工作流集成；避免重复自建内容库，并对供应商的引文准确率做独立抽检。
+- **输出进入估值、信号或排序**：按 SR 26-2 的风险为本思路建立模型清单、时点数据与前视偏差检验、持续监控[^S23]；仅做文本摘要而不产出定量估计时，可不负该指引下的全套模型验证，但仍受 FINRA/SEC 监督约束[^S22][^S21]。
+- **面向零售或对外发布**：执行 MiFID II Art 36–37 的研究/营销传播分类、独立性标注与信息屏障[^S24][^S25]，以及 FINRA Rule 2210 与 SEC 反 AI washing 要求[^S22][^S21]；AI 生成内容不得绕过人工签核。
+- **引入开放网页或第三方 Agent 输出**：网页与不可信内容只作补充证据，须经授权前置、域名白名单与间接提示注入防护[^S42]。
+
+## 六、尚未解决与证据缺口
+
+- AlphaSense 98% 引文准确率无独立复测；文档级去重算法、FINRA/SEC/MiFID II 逐条映射与审计日志留存期未知[^S12][^S13]。
+- SR 26-2 对投顾/券商（非银行）的直接适用性未知；MiFID II 留痕期限与 EU AI Act Art 50 具体条文未逐条核对。
+- 金融投研专属 HITL 实证、延迟与成本的一手基准数字、中文投研语料（公告/研报/电话会纪要）的公开基准与专门监管要求未核实；中国仅作对比注记[^S27]。
+- 本报告不含具体证券投资建议；所有监管映射为技术设计推断，正式合规判断需法务/合规部门确认。
+
+## 参考来源
+
+脚注定义见下方，对应 `source-index.md` 中的稳定来源 ID。
+
+[^S01]: AlphaSense, "What is AlphaSense?"，https://www.alpha-sense.com/resources/product-articles/what-is-alphasense/ （在网，无发布日；厂商陈述）。访问日期：2026-12-27。
+[^S02]: AlphaSense Help, "AMR Consumption"，https://help.alpha-sense.com/en/articles/8510222-amr-consumption （约 2025）。访问日期：2026-12-27。
+[^S03]: AlphaSense Help, "Broker Research in AlphaSense"，https://help.alpha-sense.com/hc/en-us/articles/41944201012115-Broker-Research-in-AlphaSense 。访问日期：2026-12-27。
+[^S04]: AlphaSense, "Market Intelligence Platform"，https://www.alpha-sense.com/solutions/market-intelligence-platform/ 。访问日期：2026-12-27。
+[^S05]: AlphaSense Help, "Get Instant Insights and Save Time with Smart Summaries"，https://help.alpha-sense.com/hc/en-us/articles/41669307479443-Get-Instant-Insights-and-Save-Time-with-Smart-Summaries 。访问日期：2026-12-27。
+[^S06]: AlphaSense Help, "Company Profiles"，https://help.alpha-sense.com/hc/en-us/articles/42623871994131 。访问日期：2026-12-27。
+[^S07]: Chris Ackerson (AlphaSense), "Introducing Deep Research in AlphaSense"，2025-06-13，https://www.alpha-sense.com/resources/product-articles/introducing-deep-research-in-alphasense 。访问日期：2026-12-27。
+[^S08]: AlphaSense Help, "Deep Research: Conduct In-Depth Multi-Step Research Autonomously"，约 2026-11，https://help.alpha-sense.com/hc/en-us/articles/42391092171795-Deep-Research-Conduct-In-Depth-Multi-Step-Research-Autonomously 。访问日期：2026-12-27。
+[^S09]: AlphaSense, "Deep Research for Users"，https://www.alpha-sense.com/deep-research-for-users 。访问日期：2026-12-27。
+[^S10]: AlphaSense, "AlphaSense Introduces SuperAnalyst"，2026-06-03，https://www.alpha-sense.com/press/alphasense-introduces-superanalyst-the-always-on-ai-execution-layer-for-decision-grade-intelligence 。访问日期：2026-12-27。
+[^S11]: Daniel Campos (AlphaSense), "The Month Our Users Stopped Searching"，2026-09-30，https://www.alpha-sense.com/resources/technical-articles/month-our-users-stopped-searching/ 。访问日期：2026-12-27。
+[^S12]: AlphaSense, "Generative AI Security"，https://www.alpha-sense.com/security/generative-ai-security/ 。访问日期：2026-12-27。
+[^S13]: AlphaSense, "Security"，https://www.alpha-sense.com/security/ 。访问日期：2026-12-27。
+[^S14]: AlphaSense, "AlphaSense Announces $700M Revolving Credit Facility…"，2026-12-03，https://www.alpha-sense.com/press/alphasense-announces-usd700m-revolving-credit-facility-from-leading-global-investment-banks 。访问日期：2026-12-27。
+[^S15]: AlphaSense 转载 Forrester Wave: Market And Competitive Intelligence Platforms, Q3 2026，2026-08-27，https://www.alpha-sense.com/press/alphasense-named-the-only-leader-in-market-and-competitive-intelligence-platforms/ 。访问日期：2026-12-27。
+[^S16]: shouldiuse.io, "Should I Use It: AlphaSense"，2026-10-02，https://shouldiuse.io/r/alphasense 。访问日期：2026-12-27。
+[^S17]: Chris Ackerson (AlphaSense), "Beyond RAG: How Dynamic Context Management…"，2026-07-07，https://www.alpha-sense.com/resources/product-articles/dynamic-context-management 。访问日期：2026-12-27。
+[^S18]: CFA Institute, "Creating Value from Big Data in the Investment Management Process: A Workflow Analysis"，2024，https://rpc.cfainstitute.org/sites/default/files/docs/research-reports/creating-value-from-big-data_online.pdf 。访问日期：2026-12-27。
+[^S19]: BlackRock, "How AI is transforming investing"，https://www.blackrock.com/institutions/en-apac/insights/thought-leadership/ai-investing 。访问日期：2026-12-27。
+[^S20]: Morgan Stanley, "Morgan Stanley Research Announces AskResearchGPT"，2024-10-23，https://www.morganstanley.com/press-releases/morgan-stanley-research-announces-askresearchgpt 。访问日期：2026-12-27。
+[^S21]: SEC, "SEC Charges Two Investment Advisers for 'AI Washing'"，Press Release 2024-36，2024-03-18，https://www.sec.gov/newsroom/press-releases/2024-36 ；命令 IA-6573、IA-6574。访问日期：2026-12-27。
+[^S22]: FINRA, Regulatory Notice 24-09, "FINRA Reminds Members of Regulatory Obligations When Using Generative Artificial Intelligence and Large Language Models"，2024-06-27，https://www.finra.org/rules-guidance/notices/24-09 。访问日期：2026-12-27。
+[^S23]: Federal Reserve, "SR 26-2: Revised Guidance on Model Risk Management"，2026-04-17，https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm 。访问日期：2026-12-27。
+[^S24]: Commission Delegated Regulation (EU) 2017/565, Article 36，https://www.legislation.gov.uk/eur/2017/565/article/36/adopted?view=plain 。访问日期：2026-12-27。
+[^S25]: Commission Delegated Regulation (EU) 2017/565, Article 37，https://www.legislation.gov.uk/eur/2017/565/article/37/adopted?view=plain 。访问日期：2026-12-27。
+[^S26]: European Commission AI Act Service Desk, "When does the AI Act go into effect? What is its timeline for implementation?"，https://ai-act-service-desk.ec.europa.eu/en/ai-act/faq/when-does-ai-act-go-effect-what-its-timeline-implementation 。访问日期：2026-12-27。
+[^S27]: 国家网信办等七部门，《生成式人工智能服务管理暂行办法》（第 15 号令），2023-07-13 公布、2023-08-15 施行，https://www.cac.gov.cn/2023-07/13/c_1690898327029107.htm 。访问日期：2026-12-27。
+[^S28]: Reddy 等 (Kensho), "DocFinQA: A Long-Context Financial Reasoning Dataset"，arXiv:2401.06915v3，2024-01，https://arxiv.org/html/2401.06915v3 。访问日期：2026-12-27。
+[^S29]: Yepes 等, "Financial Report Chunking for Effective RAG"，arXiv:2402.05131v3，2024-03-16，https://arxiv.org/html/2402.05131v3 。访问日期：2026-12-27。
+[^S30]: Namboothiri, "Authorization-First Retrieval"，TrustNLP 2026，https://aclanthology.org/2026.trustnlp-main.15.pdf 。访问日期：2026-12-27。
+[^S31]: Amazon, "Safe and Sufficient Caching (SSC)"，EMNLP 2026 Industry，https://aclanthology.org/2026.emnlp-industry.75.pdf 。访问日期：2026-12-27。
+[^S32]: "TrustRAG"，EMNLP 2026，https://aclanthology.org/2026.emnlp-main.1533/ 。访问日期：2026-12-27。
+[^S33]: "When Knowledge Is Not Free: Cost-Aware Evidence Selection in RAG"，Findings EMNLP 2026，https://aclanthology.org/2026.findings-emnlp.413/ 。访问日期：2026-12-27。
+[^S34]: Zhang 等, "Deep Research: A Survey of Autonomous Research Agents"，arXiv:2508.12752，2025-08-18，https://arxiv.org/pdf/2508.12752 。访问日期：2026-12-27。
+[^S35]: Li 等, "Reinforcement Learning Foundations for Deep Research Systems: A Survey"，arXiv:2509.06733v2，2025-09，https://arxiv.org/pdf/2509.06733v2.pdf 。访问日期：2026-12-27。
+[^S36]: Gao 等, "Enabling LLMs to Generate Text with Citations (ALCE)"，EMNLP 2023，https://aclanthology.org/anthology-files/anthology-files/pdf/emnlp/2023.emnlp-main.398.pdf 。访问日期：2026-12-27。
+[^S37]: Kensho, "Beyond Static Benchmarks: How Kensho Evaluates AI Retrieval for Financial Data"，2026-10-06，https://kensho.com/news/beyond-static-benchmarks-kensho-evaluates-ai-retrieval-financial-data 。访问日期：2026-12-27。
+[^S38]: Islam 等, "FinanceBench"，arXiv:2311.11944，2023-11-20，https://arxiv.org/abs/2311.11944 。访问日期：2026-12-27。
+[^S39]: Du 等, "DeepResearch Bench: A Comprehensive Benchmark for Deep Research Agents"，arXiv:2506.11763，2025-06-13，https://deepresearch-bench.github.io 。访问日期：2026-12-27。
+[^S40]: "SourceCheckup"，PMC12003634，2025，https://pmc.ncbi.nlm.nih.gov/articles/PMC12003634/ 。访问日期：2026-12-27。
+[^S41]: Wu 等 (Bloomberg), "BloombergGPT: A Large Language Model for Finance"，arXiv:2303.17564，2023-03-30，https://arxiv.org/abs/2303.17564 。访问日期：2026-12-27。
+[^S42]: Greshake 等, "Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection"，arXiv:2302.12173，2023-02-23（v2 2023-05-05），https://arxiv.org/abs/2302.12173 。访问日期：2026-12-27。
+[^S43]: OpenAI, "Hebbia customer story"，2026，https://openai.com/zh-Hans-CN/business/customer-stories/hebbia 。访问日期：2026-12-27。
+[^S44]: Perplexity, "Introducing finance search in the Agent API"，https://www.perplexity.ai/hub/blog/introducing-finance-search-in-the-agent-api 。访问日期：2026-12-27。
