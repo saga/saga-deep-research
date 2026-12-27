@@ -2,11 +2,16 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { z } = require('zod');
 const { CopilotProvider } = require('./providers/copilot');
-const { WorkbuddyProvider } = require('./providers/workbuddy');
+const { WorkbuddyProvider, parseJsonValue } = require('./providers/workbuddy');
 const IMAGE_TYPES = new Map([['.png','image/png'],['.jpg','image/jpeg'],['.jpeg','image/jpeg'],['.webp','image/webp'],['.gif','image/gif']]);
 function parseStructuredOutput(text) {
-  const cleaned=text.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,'');
-  return JSON.parse(cleaned);
+  const raw=String(text??'').trim();
+  if(!raw) throw new SyntaxError('Smart Function 返回为空');
+  try { return JSON.parse(raw); } catch (error) {
+    const parsed=parseJsonValue(raw);
+    if(parsed!==null) return parsed;
+    throw error;
+  }
 }
 function createProvider(name, model, extra = {}) {
   if (name === 'copilot') return new CopilotProvider({ model });

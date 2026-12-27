@@ -30,7 +30,7 @@
 
 - \`.scripts/smart_func.js\`：Prompt + 文本/图像上下文的结构化模型调用。
 - \`.scripts/providers/copilot.js\`：Smart Function 使用的 Copilot SDK 适配代码。
-- \`.scripts/providers/workbuddy.js\`：Smart Function 使用的 Workbuddy（\`@tencent-ai/agent-sdk\`）适配代码，含模型回退链、思考强度映射与结构化输出处理。
+- \`.scripts/providers/workbuddy.js\`：Smart Function 使用的 Workbuddy（\`@tencent-ai/agent-sdk\`）适配代码，含模型回退链、思考设置与结构化输出处理。
 - \`.scripts/extract-office.js\`、\`.scripts/extract-pdf.js\`：文档提取入口，共用文档处理代码。
 - \`.scripts/analyze-visual.js\`：图片或 PDF 页面视觉分析；PDF 页面由 Poppler 渲染，不执行 OCR。
 - \`.scripts/pre-analyze.js\`：独立的批量材料预分析、标签生成、Embedding、FTS5/BM25 和混合检索。

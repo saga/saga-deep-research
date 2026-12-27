@@ -3,6 +3,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const { query } = require('@tencent-ai/agent-sdk');
+const { jsonrepair } = require('jsonrepair');
 
 const STRUCTURED_OUTPUT_TOOL = 'StructuredOutput';
 const STRUCTURED_DATA_KEY = 'data';
@@ -26,36 +27,45 @@ const MODEL_TIERS = Object.freeze({
   strong: ['minimax-m4'],
 });
 
-// 产品配置中各模型支持的 reasoning effort；hy4.1-flash 仅支持 high，deepseek-v4.1-flash 不支持 medium/xhigh。
-const MODEL_SUPPORTED_EFFORTS = Object.freeze({
-  'hy4.1-flash': ['high'],
-  'kimi-k3.2-flash': ['low', 'medium', 'high', 'xhigh', 'max'],
-  'deepseek-v4.1-flash': ['low', 'high', 'max'],
-  'minimax-m4': ['low', 'medium', 'high', 'xhigh', 'max'],
-});
-
+// effort 与 vocal-saga / common-agent-lib 一致直接透传给 SDK；这里只校验 SDK 支持的枚举值，
+// 不按模型猜测或改写档位。thinking 关闭时 SDK 本身不会向 CLI 发送 --effort。
 const EFFORT_ORDER = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
-// 从 WorkBuddy 桌面宿主内运行脚本时，避免把宿主会话代理/工具钩子变量传给独立子 CLI。
+// 与 vocal-saga / common-agent-lib 一致：默认只传 SDK 需要的 prompt cache 开关，
+// 并清除宿主进程可能遗留的认证、网关、产品配置与环境路由变量，避免污染子 CLI 的共享登录态。
 const HOST_ENV_KEYS_TO_CLEAR = [
+  'ACC_PRODUCT_CONFIG',
+  'ACC_PRODUCT_CONFIG_V2',
+  'ACC_PRODUCT_CONFIG_V3',
+  'ACC_PRODUCT_CONFIG_PATH',
   'CODEBUDDY_SERVICE_PROXY_URL',
   'CODEBUDDY_HOST',
   'CODEBUDDY_FORCE_HEADLESS_BUNDLE',
   'CODEBUDDY_FORCE_LITE_WB_BUNDLE',
+  'CODEBUDDY_API_KEY',
+  'CODEBUDDY_API_KEY_DISABLED',
   'CODEBUDDY_API_KEY_HELPER_DISABLED',
+  'CODEBUDDY_AUTH_FILE_PATH',
+  'CODEBUDDY_AUTH_TOKEN',
+  'CODEBUDDY_BASE_URL',
+  'CODEBUDDY_CREDENTIALS_IN_MEMORY',
+  'CODEBUDDY_CUSTOM_HEADERS',
   'CODEBUDDY_DISABLE_PRODUCT_CACHE',
   'CODEBUDDY_DOCUMENT_IPC_ADDRESS',
   'CODEBUDDY_DOCUMENT_TOKEN',
+  'CODEBUDDY_INTERNET_ENVIRONMENT',
+  'CODEBUDDY_INTERNET_ENVIROMENT',
+  'CODEBUDDY_COPILOT_INTERNET_ENVIRONMENT',
   'CODEBUDDY_MCP_CONFIG',
+  'CODEBUDDY_PROJECT_CONFIG_DIR',
   'WORKBUDDY_CONFIG_DIR',
   'CODEBUDDY_CONFIG_DIR',
-  'ACC_PRODUCT_CONFIG',
-  'ACC_PRODUCT_CONFIG_V2',
-  'ACC_PRODUCT_CONFIG_V3',
+  'WORKBUDDY_DEV_ENDPOINT_OVERRIDE',
 ];
 
 // 部分模型在鉴权失败、额度耗尽或限流时会先吐出错误文本而非结构化错误，需立即中断并尝试链上下一个模型。
-const FATAL_STREAM_TEXT_RE = /(401\s+Unauthorized|403\s+Forbidden|Authentication required|Please use \/login|insufficient\s+(?:credits|quota|balance)|quota\s+(?:exceeded|exhausted)|rate\s*limit|额度不足|配额已用完|余额不足)/i;
+const FATAL_STREAM_TEXT_RE = /(401\s+Unauthorized|Authentication failed|Session has been revoked|403\s+Forbidden|Authentication required|Unauthorized|Please use \/login|insufficient\s+(?:credits|quota|balance)|quota\s+(?:exceeded|exhausted)|rate\s*limit|额度不足|配额已用完|余额不足)/i;
+const AUTH_ERROR_RE = /401|403|Authentication|login|Unauthorized|revoked/i;
 
 class WorkbuddyModelError extends Error {
   constructor(message, { retryable = true, auth = false } = {}) {
@@ -101,30 +111,28 @@ function resolveModelChain(options = {}) {
   return [...new Set([...MODEL_TIERS[tierName], ...extra])];
 }
 
-/** 选择不超过请求档位的最高受支持 effort；没有符合条件的档位时明确报错，不擅自提高强度。 */
-function resolveEffortForModel(model, requested) {
-  const effort = String(requested || process.env.WORKBUDDY_EFFORT || 'high').trim().toLowerCase();
+/** 与 vocal-saga / common-agent-lib 一致：透传请求的 effort，默认 low（不思考时的初译/辅助默认档位）。 */
+function resolveEffortForModel(_model, requested) {
+  const effort = String(requested || process.env.WORKBUDDY_EFFORT || 'low').trim().toLowerCase();
   if (!EFFORT_ORDER.includes(effort)) {
     throw new Error('不支持的 Workbuddy 思考强度：' + effort + '（可选 ' + EFFORT_ORDER.join(', ') + '）');
   }
-  const supported = MODEL_SUPPORTED_EFFORTS[model];
-  if (!supported || !supported.length || supported.includes(effort)) return effort;
-  const targetRank = EFFORT_ORDER.indexOf(effort);
-  const below = supported
-    .filter((e) => EFFORT_ORDER.includes(e) && EFFORT_ORDER.indexOf(e) <= targetRank)
-    .sort((a, b) => EFFORT_ORDER.indexOf(b) - EFFORT_ORDER.indexOf(a));
-  if (below.length) return below[0];
-  const minimumSupported = supported
-    .filter((e) => EFFORT_ORDER.includes(e))
-    .sort((a, b) => EFFORT_ORDER.indexOf(a) - EFFORT_ORDER.indexOf(b))[0];
-  throw new Error(
-    '模型 ' + model + ' 不支持请求的 ' + effort +
-    ' 思考强度，且没有不高于该档位的可用选项（最低支持：' + (minimumSupported || '未知') +
-    '）。请明确提高 effort 或选择支持该档位的模型。',
-  );
+  return effort;
 }
 
-/** 从文本中提取第一个完整 JSON 对象/数组（支持代码围栏、前后解释文字、字符串多余尾括号）。 */
+/** 与 vocal-saga 的 parseJsonValue 一致：比较两种方式捡回的对象条目数，避免修复结果虚增。 */
+function containerItemCount(value) {
+  if (value === null || typeof value !== 'object') return 0;
+  const countObjects = (items) => items.filter((item) => !!item && typeof item === 'object' && !Array.isArray(item)).length;
+  if (Array.isArray(value)) return countObjects(value);
+  for (const key of ['translations', 'findings', 'results', 'characters', 'entities', 'relationships', 'chapterSummaries']) {
+    const list = value[key];
+    if (Array.isArray(list)) return countObjects(list);
+  }
+  return 1;
+}
+
+/** 从文本中提取第一个完整 JSON 对象/数组（支持代码围栏、前后解释文字、字符串多余尾括号），必要时用 jsonrepair 兜底。 */
 function parseJsonValue(text) {
   const original = String(text ?? '').trim();
   if (!original) return null;
@@ -143,7 +151,8 @@ function parseJsonValue(text) {
   };
   const direct = tryParse(value);
   if (direct !== null) return direct;
-  for (let start = 0; start < value.length; start += 1) {
+  let scanned = null;
+  for (let start = 0; start < value.length && scanned === null; start += 1) {
     const opening = value[start];
     if (opening !== '{' && opening !== '[') continue;
     const stack = [opening === '{' ? '}' : ']'];
@@ -160,16 +169,22 @@ function parseJsonValue(text) {
       if (ch === '{') stack.push('}');
       else if (ch === '[') stack.push(']');
       else if (ch === '}' || ch === ']') {
-        if (stack.pop() !== ch) break;
-        if (!stack.length) {
-          const parsed = tryParse(value.slice(start, i + 1));
-          if (parsed !== null) return parsed;
+        if (stack[stack.length - 1] !== ch) break;
+        stack.pop();
+        if (stack.length === 0) {
+          scanned = tryParse(value.slice(start, i + 1));
           break;
         }
       }
     }
   }
-  return null;
+  // 模型常在译文里用 ASCII 双引号写中文对话引语或输出被截断；
+  // 与 vocal-saga 一致，jsonrepair 做最后兜底，只有捡回更多对象条目时才采用修复结果。
+  try {
+    const repaired = tryParse(jsonrepair(value));
+    if (repaired !== null && containerItemCount(repaired) > containerItemCount(scanned)) return repaired;
+  } catch { /* 修不好就维持扫描结果 */ }
+  return scanned;
 }
 
 /** SDK 0.3.310+ 注册层强制 data 包裹、执行层按原 schema 校验，嵌进 data 的 anyOf 同时满足两层。 */
@@ -221,6 +236,7 @@ class WorkbuddyProvider {
     this.active = new Set();
   }
 
+  /** 默认不注入认证或产品配置：只有显式配置的覆盖项才下发给子 CLI。 */
   resolveAuthEnv(options) {
     const env = {};
     const productConfigPath = options.productConfigPath || this.productConfigPath;
@@ -248,7 +264,8 @@ class WorkbuddyProvider {
 
   buildOptions(model, schema, options, authEnv = {}) {
     const effort = resolveEffortForModel(model, options.effort || this.effort);
-    const thinking = options.thinking || this.thinking;
+    // 与 vocal-saga 无 taskProfile 的旧调用一致：默认显式关闭思考，effort 仍为 low。
+    const thinking = options.thinking ?? this.thinking ?? { type: 'disabled' };
     const pathToCodebuddyCode = options.pathToCodebuddyCode || this.pathToCodebuddyCode;
     const retention = (options.promptCacheRetention || this.promptCacheRetention) === 'short' ? '1' : '0';
     const env = {
@@ -270,8 +287,8 @@ class WorkbuddyProvider {
       permissionMode: 'default',
       settingSources: [],
       persistSession: false,
+      thinking,
       effort,
-      ...(thinking ? { thinking } : {}),
       env,
       ...(pathToCodebuddyCode ? { pathToCodebuddyCode } : {}),
       ...(options.systemPrompt ? { systemPrompt: { append: options.systemPrompt } } : {}),
@@ -311,88 +328,141 @@ class WorkbuddyProvider {
 
   async runOnce(prompt, model, options) {
     const schema = options.schema;
-    const timeoutMs = options.timeoutMs || this.timeoutMs || Number(process.env.WORKBUDDY_TIMEOUT_MS) || DEFAULT_TIMEOUT_MS;
+    const rawTimeout = options.timeoutMs ?? this.timeoutMs ?? process.env.WORKBUDDY_TIMEOUT_MS;
+    let timeoutMs = DEFAULT_TIMEOUT_MS;
+    if (rawTimeout !== undefined && rawTimeout !== null && rawTimeout !== '') {
+      timeoutMs = typeof rawTimeout === 'number' ? rawTimeout : Number(rawTimeout);
+      if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+        throw new TypeError('timeoutMs must be a positive finite number');
+      }
+    }
+    if (options.signal?.aborted) throw new WorkbuddyModelError('模型调用已取消', { retryable: false });
     const sdkPrompt = await this.buildPrompt(prompt, options.attachments);
-    const authEnv = await this.resolveAuthEnv(options);
+    if (options.signal?.aborted) throw new WorkbuddyModelError('模型调用已取消', { retryable: false });
+    const authEnv = this.resolveAuthEnv(options);
     const sdkOptions = this.buildOptions(model, schema, options, authEnv);
 
     let queryHandle;
     let iterator;
     let timer;
-    let interrupted = false;
+    let interruptionKind;
+    let interruptSent = false;
     let rejectExternal;
     const interruptionPromise = new Promise((_, reject) => { rejectExternal = reject; });
     // 与 vocal-saga / common-agent-lib 一致：只通过 SDK 的 interrupt() 与 iterator.return() 停止消费，
-    // 不直接调用底层 transport.close() 强杀子进程。
-    const requestInterrupt = () => {
-      if (interrupted) return;
-      interrupted = true;
-      try { Promise.resolve(queryHandle?.interrupt?.()).catch(() => {}); } catch { /* 忽略 */ }
+    // 不直接调用底层 transport.close() 强杀子进程；query 尚未创建时也要记住中断请求，创建后立即补发。
+    const requestInterrupt = (target = queryHandle) => {
+      if (!target || interruptSent) return;
+      interruptSent = true;
+      try { Promise.resolve(target.interrupt?.()).catch(() => {}); } catch { /* 忽略 */ }
+    };
+    const closeIterator = (target = iterator) => {
+      if (!target) return;
+      try { Promise.resolve(target.return?.()).catch(() => {}); } catch { /* 忽略 */ }
+    };
+    const triggerInterruption = (kind, error) => {
+      if (interruptionKind) return;
+      interruptionKind = kind;
+      requestInterrupt();
+      rejectExternal(error);
     };
     const onAbort = () => {
-      requestInterrupt();
-      rejectExternal(new WorkbuddyModelError('模型调用已取消', { retryable: false }));
+      triggerInterruption('aborted', new WorkbuddyModelError('模型调用已取消', { retryable: false }));
     };
-    if (options.signal?.aborted) throw new WorkbuddyModelError('模型调用已取消', { retryable: false });
     options.signal?.addEventListener('abort', onAbort, { once: true });
     timer = setTimeout(() => {
-      requestInterrupt();
-      rejectExternal(new WorkbuddyModelError('模型 ' + model + ' 调用超时（' + (timeoutMs / 1000).toFixed(0) + 's）'));
+      triggerInterruption('timeout', new WorkbuddyModelError(
+        '模型 ' + model + ' 调用超时（' + (timeoutMs / 1000).toFixed(0) + 's）',
+      ));
     }, timeoutMs);
+    interruptionPromise.catch(() => {});
 
     let text = '';
     let structuredOutput;
     try {
-      if (interrupted) throw new WorkbuddyModelError('模型调用已取消', { retryable: false });
-      queryHandle = this.queryFn({ prompt: sdkPrompt, options: sdkOptions });
-      if (interrupted) requestInterrupt();
-      this.active.add(queryHandle);
-      iterator = queryHandle[Symbol.asyncIterator]();
+      // 与 common-agent-lib 一致：兼容同步与异步 query factory，并把超时/取消竞速到 query 创建阶段。
+      const queryPromise = Promise.resolve()
+        .then(() => {
+          if (interruptionKind) {
+            throw new WorkbuddyModelError('模型调用已取消', { retryable: false });
+          }
+          return this.queryFn({ prompt: sdkPrompt, options: sdkOptions });
+        })
+        .then((created) => {
+          queryHandle = created;
+          this.active.add(created);
+          if (interruptionKind) {
+            requestInterrupt(created);
+            try { closeIterator(created[Symbol.asyncIterator]?.()); } catch { /* 忽略 */ }
+            this.active.delete(created);
+          }
+          return created;
+        });
+      queryPromise.catch(() => {});
+      const created = await Promise.race([queryPromise, interruptionPromise]);
+      if (interruptionKind) {
+        throw new WorkbuddyModelError(
+          interruptionKind === 'timeout'
+            ? '模型 ' + model + ' 调用超时（' + (timeoutMs / 1000).toFixed(0) + 's）'
+            : '模型调用已取消',
+          { retryable: interruptionKind === 'timeout' },
+        );
+      }
+      iterator = created[Symbol.asyncIterator]();
       const consume = (async () => {
-        for (;;) {
-          const next = await Promise.race([iterator.next(), interruptionPromise]);
-          if (next.done) break;
-          const raw = next.value && typeof next.value === 'object' ? next.value : {};
-          if (raw.type === 'assistant' && Array.isArray(raw.message?.content)) {
-            for (const part of raw.message.content) {
-              if (part?.type === 'text' && typeof part.text === 'string' && part.text.trim()) {
-                const piece = part.text.trim();
-                if (FATAL_STREAM_TEXT_RE.test(piece)) {
-                  throw new WorkbuddyModelError('模型 ' + model + ' 返回错误：' + piece.slice(0, 200), {
-                    auth: /401|403|Authentication|login/i.test(piece),
-                  });
+        try {
+          for (;;) {
+            const next = await Promise.race([iterator.next(), interruptionPromise]);
+            if (next.done) break;
+            const raw = next.value && typeof next.value === 'object' ? next.value : {};
+            if (raw.type === 'assistant' && Array.isArray(raw.message?.content)) {
+              for (const part of raw.message.content) {
+                if (part?.type === 'text' && typeof part.text === 'string' && part.text.trim()) {
+                  const piece = part.text.trim();
+                  if (FATAL_STREAM_TEXT_RE.test(piece)) {
+                    throw new WorkbuddyModelError('模型 ' + model + ' 返回错误：' + piece.slice(0, 200), {
+                      auth: AUTH_ERROR_RE.test(piece),
+                    });
+                  }
+                  text += (text ? '\n' : '') + piece;
                 }
-                text += (text ? '\n' : '') + piece;
               }
             }
-          }
-          if (raw.type === 'result') {
-            if ((raw.subtype && raw.subtype !== 'success') || raw.is_error) {
-              const detail = raw.error?.message || raw.error || (Array.isArray(raw.errors) ? raw.errors.join('; ') : '') || raw.subtype || 'is_error';
-              const msg = String(detail);
-              throw new WorkbuddyModelError('模型 ' + model + ' 执行失败：' + msg.slice(0, 300), {
-                auth: /401|403|Authentication|login|Unauthorized/i.test(msg),
-              });
+            if (raw.type === 'result') {
+              if ((raw.subtype && raw.subtype !== 'success') || raw.is_error
+                || (Array.isArray(raw.errors) && raw.errors.length > 0)) {
+                const detail = raw.error?.message || raw.error || (Array.isArray(raw.errors) ? raw.errors.join('; ') : '') || raw.subtype || 'is_error';
+                const msg = String(detail);
+                throw new WorkbuddyModelError('模型 ' + model + ' 执行失败：' + msg.slice(0, 300), {
+                  auth: AUTH_ERROR_RE.test(msg),
+                });
+              }
+              if ('structured_output' in raw) structuredOutput = raw.structured_output;
+              if (!text.trim() && typeof raw.result === 'string') text = raw.result;
             }
-            if (raw.structured_output !== undefined) structuredOutput = raw.structured_output;
-            if (!text.trim() && typeof raw.result === 'string') text = raw.result;
           }
+        } finally {
+          if (interruptionKind) closeIterator();
         }
       })();
       consume.catch(() => {});
       await Promise.race([consume, interruptionPromise]);
     } catch (error) {
-      requestInterrupt();
+      if (!interruptionKind) {
+        requestInterrupt();
+        closeIterator();
+      }
       if (error instanceof WorkbuddyModelError) throw error;
       const msg = error?.message || String(error);
       throw new WorkbuddyModelError('Workbuddy Agent SDK 调用失败（模型 ' + model + '）：' + msg, {
-        auth: /401|403|Authentication|login|Unauthorized/i.test(msg),
+        auth: AUTH_ERROR_RE.test(msg),
       });
     } finally {
       clearTimeout(timer);
       options.signal?.removeEventListener('abort', onAbort);
-      if (interrupted && iterator) {
-        try { void Promise.resolve(iterator.return?.()).catch(() => {}); } catch { /* 忽略 */ }
+      if (interruptionKind) {
+        requestInterrupt();
+        closeIterator();
       }
       if (queryHandle) this.active.delete(queryHandle);
     }
@@ -403,17 +473,26 @@ class WorkbuddyProvider {
       return content;
     }
 
-    const fromTool = structuredOutput !== undefined
-      ? unwrapStructuredOutput(structuredOutput, schema)
-      : undefined;
-    const fromText = fromTool !== undefined
-      ? undefined
-      : unwrapStructuredOutput(parseJsonValue(text), schema);
-    const value = fromTool !== undefined ? fromTool : fromText;
-    if (value === undefined || value === null) {
+    // 与 vocal-saga / common-agent-lib 一致：structured_output 为 null/undefined 时回退到文本解析；
+    // StructuredOutput.data 为 JSON 字符串时先解析再解包，无法解析时仍以文本中的 JSON 兜底。
+    let candidate;
+    if (structuredOutput !== undefined && structuredOutput !== null) {
+      const unwrapped = unwrapStructuredOutput(structuredOutput, schema);
+      if (unwrapped !== undefined && unwrapped !== null && typeof unwrapped === 'object') {
+        candidate = unwrapped;
+      } else if (typeof unwrapped === 'string') {
+        const parsed = parseJsonValue(unwrapped);
+        if (parsed !== null) candidate = unwrapStructuredOutput(parsed, schema);
+      }
+    }
+    if (candidate === undefined) {
+      const parsed = unwrapStructuredOutput(parseJsonValue(text), schema);
+      if (parsed !== undefined && parsed !== null && typeof parsed === 'object') candidate = parsed;
+    }
+    if (candidate === undefined || candidate === null || typeof candidate !== 'object') {
       throw new WorkbuddyModelError('模型 ' + model + ' 返回内容不是有效 JSON：' + text.trim().slice(0, 300));
     }
-    return JSON.stringify(value);
+    return JSON.stringify(candidate);
   }
 
   async complete(prompt, options = {}) {

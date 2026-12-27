@@ -59,7 +59,7 @@ EMBEDDING_API_KEY="your-api-key"
 
 Embedding 请求使用标准的 `{ model, input, encoding_format: "float" }` 格式，响应按 `data[].index` 排序后读取向量。更换模型或服务端点会触发重新生成向量；索引和查询必须使用相同的模型与端点。标签生成仍复用现有 Smart Function 配置（`SMART_FUNC_PROVIDER` 及对应的 `COPILOT_*` 或 `WORKBUDDY_*` 环境变量），与 Embedding API 相互独立。
 
-选择 Workbuddy 时标签生成默认使用 `fast` 链（`hy4.1-flash` → `kimi-k3.2-flash` → `deepseek-v4.1-flash`）和 `high` 思考强度，可用 `WORKBUDDY_TIER=strong` 切到 `minimax-m4`，或 `WORKBUDDY_MODEL` 固定模型。批量标签打标无需 `max` 思考强度。
+选择 Workbuddy 时标签生成默认使用 `fast` 链（`hy4.1-flash` → `kimi-k3.2-flash` → `deepseek-v4.1-flash`），默认关闭思考且 `effort=low`（与 vocal-saga 无 taskProfile 的默认一致），可用 `WORKBUDDY_TIER=strong` 切到 `minimax-m4`，或 `WORKBUDDY_MODEL` 固定模型。批量标签打标无需更高思考强度。
 
 默认每批处理 4 个文件，每次 Embedding 请求最多发送 32 个文本块；可分别通过 `--file-batch-size` 和 `--embed-batch-size` 调整。索引按有限文件批次处理，不会把整个目录的正文、文本块和向量一次性载入内存。每个文件的向量按小批次请求，先写入 SQLite 临时表；该文件的全部向量成功后，再在一个事务中替换正式索引。单个文件处理失败时保留该文件的旧索引，并继续处理后续文件。标签是模型辅助生成的索引元数据，不是经过独立核验的研究结论。
 

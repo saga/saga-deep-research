@@ -50,7 +50,7 @@ function printHelp() {
     '  SMART_FUNC_PROVIDER：标签模型提供方（copilot 默认，或 workbuddy）',
     '  COPILOT_GITHUB_TOKEN / GITHUB_TOKEN：Copilot 标签模型凭据',
     '  WORKBUDDY_MODEL / WORKBUDDY_TIER：Workbuddy 指定模型，或档位 flash/fast（默认链）/ normal / power/strong（minimax-m4）',
-    '  WORKBUDDY_EFFORT：Workbuddy 思考强度（默认 high，分析汇总可用 max）','',
+    '  WORKBUDDY_EFFORT：Workbuddy 思考强度（默认 low，与 vocal-saga 默认一致）','',
     '索引默认保存在 .data/pre-analysis/index.sqlite。',
     '支持文本/代码文件、Office 文档和 PDF；不执行 OCR。'
   ].join('\n')+'\n');
