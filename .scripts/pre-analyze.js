@@ -152,7 +152,7 @@ async function tagBatch(documents) {
 async function embedBatch(texts) {
   const baseUrl=process.env.EMBEDDING_BASE_URL||'http://localhost:11434/api/embed';
   const model=process.env.EMBEDDING_MODEL||'embeddinggemma';
-  const isOllama=/\/api\/embed(?:\?|$)/.test(baseUrl)||/localhost:11434/.test(baseUrl);
+  const isOllama=/\/api\/embed(?:\?|$)/.test(baseUrl);
   const response=await fetch(baseUrl,{
     method:'POST',
     headers:{'content-type':'application/json',...(process.env.EMBEDDING_API_KEY?{authorization:'Bearer '+process.env.EMBEDDING_API_KEY}:{})},
