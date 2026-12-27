@@ -56,8 +56,16 @@ Defaults are intentionally conservative: four research iterations, twelve search
 - [ADR-0005: Keep original materials immutable and minimize architecture](adr/0005-immutable-original-and-minimal-design.md)
 - [ADR-0006: Preserve raw research inputs and intermediate artifacts in the repository](adr/0006-durable-raw-evidence-and-intermediates.md)
 - [ADR-0007: Provider-neutral deep research method with code-first validation](adr/0007-provider-neutral-code-first-method.md)
+- [ADR-0008: Separate source material, claims and evidence assessment](adr/0008-source-claim-evidence-separation.md)
 
 
 ## Operational verification
 
 Run `npm run verify` before merging changes. It runs the unit tests, rejects OS temporary-directory usage in runtime/scripts, and verifies every saved task manifest and artifact SHA-256/byte count. Run `npm run verify:artifacts` after research runs to audit the on-disk artifact store independently.
+
+
+## Source, claim and evidence distinctions
+
+Research materials are not assigned one universal trust score. Source records material type and publisher/provenance; Claim records epistemic status; Evidence links an exact source passage to a claim with a support/contradiction/qualification/context relation; assessment records claim-specific limitations. The workflow classifies sources during evidence analysis and persists the assessment on task sources. Missing classifications remain `unknown`. See [Evidence and source quality](evidence-and-source-quality.md) and [ADR-0008](adr/0008-source-claim-evidence-separation.md).
+
+JavaScript validates classification/status/relation enums, source URL linkage and exact quotes. These checks establish structural traceability, not semantic entailment. Important or contested claims still need independent corroboration or human review.

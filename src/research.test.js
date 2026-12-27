@@ -21,7 +21,8 @@ test('research workflow checkpoints evidence and produces a report', async () =>
       }
       if (prompt.includes('Analyze these retrieved sources')) {
         return JSON.stringify({
-          findings: [{ claim: 'A supported fact', sourceUrl: 'https://example.test/a', quote: 'Exact quote', confidence: 'high' }],
+          sourceAssessments: [{ sourceUrl: 'https://example.test/a', materialType: 'vendor_statement', publisher: 'Example Vendor', independence: 'interested_party', publicationStatus: 'final', limitations: ['Vendor-produced material'] }],
+          findings: [{ claim: 'The vendor states a supported fact', sourceUrl: 'https://example.test/a', quote: 'Exact quote', confidence: 'high', epistemicStatus: 'attributed_claim', relation: 'supports' }],
           gaps: [], contradictions: [],
         });
       }
@@ -37,11 +38,14 @@ test('research workflow checkpoints evidence and produces a report', async () =>
   const completed = await engine.run(created);
   assert.equal(completed.status, 'completed');
   assert.equal(completed.findings.length, 1);
+  assert.equal(completed.sources[0].materialType, 'vendor_statement');
+  assert.equal(completed.findings[0].epistemicStatus, 'attributed_claim');
   assert.match(completed.report, /\[S1\]/);
   assert.equal(saved.get(created.id).stage, 'completed');
   assert.ok(artifacts.some((item) => item.category === 'skills' && item.name === 'deep_research.md'));
   assert.ok(artifacts.some((item) => item.category === 'validation' && item.name === 'evidence-1.json'));
   assert.ok(artifacts.some((item) => item.category === 'validation' && item.name === 'report-citations.json'));
+  assert.ok(artifacts.some((item) => item.category === 'skills' && item.name === 'source_classification.md'));
 });
 
 test('empty research question is rejected', async () => {
@@ -72,4 +76,49 @@ test('evidence validation requires exact source quotes and known URLs', () => {
 test('citation validation detects invalid source references', () => {
   assert.equal(validateCitations('Claim [S1].', 1).valid, true);
   assert.deepEqual(validateCitations('Claim [S3].', 1).invalid, [3]);
+});
+
+
+test('evidence validation distinguishes source type, claim status and evidence relation', () => {
+  const sources = [{ url: 'https://example.test/vendor', text: 'We claim 50 percent faster.' }];
+  const result = validateEvidence({
+    sourceAssessments: [{
+      sourceUrl: sources[0].url, materialType: 'vendor_statement',
+      publisher: 'Vendor', independence: 'interested_party',
+      publicationStatus: 'final', limitations: ['No independent benchmark'],
+    }],
+    findings: [{
+      claim: 'The vendor claims 50 percent faster performance',
+      sourceUrl: sources[0].url, quote: 'We claim 50 percent faster.',
+      confidence: 'high', epistemicStatus: 'attributed_claim', relation: 'supports',
+    }],
+    gaps: [], contradictions: [],
+  }, sources);
+  assert.equal(result.valid, true);
+  assert.equal(result.sourceAssessments[0].materialType, 'vendor_statement');
+  assert.equal(result.findings[0].epistemicStatus, 'attributed_claim');
+  assert.equal(result.findings[0].relation, 'supports');
+});
+
+test('evidence validation rejects unknown classification and relation enums', () => {
+  const sources = [{ url: 'https://example.test/a', text: 'Quote.' }];
+  const result = validateEvidence({
+    sourceAssessments: [{ sourceUrl: sources[0].url, materialType: 'trustworthy' }],
+    findings: [{
+      claim: 'Claim', sourceUrl: sources[0].url, quote: 'Quote.',
+      confidence: 'high', epistemicStatus: 'fact', relation: 'proves',
+    }],
+    gaps: [], contradictions: [],
+  }, sources);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((error) => error.includes('materialType is invalid')));
+  assert.ok(result.rejected[0].reasons.some((reason) => reason.includes('epistemicStatus')));
+});
+
+test('missing source classifications remain explicitly unknown', () => {
+  const result = validateEvidence({ findings: [], gaps: [], contradictions: [] }, [
+    { url: 'https://example.test/a', text: 'text' },
+  ]);
+  assert.equal(result.sourceAssessments[0].materialType, 'unknown');
+  assert.equal(result.sourceAssessments[0].independence, 'unknown');
 });

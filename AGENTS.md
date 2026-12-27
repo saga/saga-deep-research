@@ -51,3 +51,13 @@
 - `original/` contains raw source material. It is read-only: never modify, move, rename, or delete anything under it.
 - Put generated research artifacts under the configured repository-local data/output directory, not under `original/`.
 - Keep changes focused; update documentation and tests when behavior changes.
+
+
+## Source and evidence classification
+
+- Keep material type, publisher authority/independence, claim epistemic status and evidence-to-claim relation as separate concepts.
+- Never collapse source types into one credibility score. Classify in the context of the research question; use `unknown` when metadata is unavailable.
+- Distinguish raw data, primary records, normative documents, research publications, official technical documents, vendor statements, independent analysis, author opinion, agent inference and human decisions.
+- A vendor statement is an attributed claim unless independently verified. A standard is authoritative about its normative text, not proof of implementation or compliance.
+- Preserve exact source passages and record whether evidence supports, contradicts, qualifies or only contextualizes a claim.
+- Keep human judgment/decisions distinct from research facts and model inference. Do not invent missing source metadata.

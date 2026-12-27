@@ -43,3 +43,8 @@ The provider-neutral parent method and focused sub-skills live in `.skills/`. Th
 ## Architecture decisions
 
 Key decisions and their rationale are recorded in [docs/adr/](docs/adr/). The current system boundary is described in [docs/architecture.md](docs/architecture.md).
+
+
+## Evidence quality and provenance
+
+Sources are classified by material type and publisher context; claims are separately labeled as verified facts, attributed statements, calculations, inferences, contested claims or decisions. Evidence links exact source passages to claims and records whether it supports, contradicts or qualifies them. No universal source trust score is used. See [the evidence and source quality method](docs/evidence-and-source-quality.md).
