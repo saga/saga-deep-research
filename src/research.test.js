@@ -1,0 +1,45 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { ResearchEngine } = require('./research');
+
+test('research workflow checkpoints evidence and produces a report', async () => {
+  const saved = new Map();
+  const store = {
+    async save(task) { saved.set(task.id, structuredClone(task)); },
+    async load(id) { return structuredClone(saved.get(id)); },
+  };
+  let plans = 0;
+  const model = {
+    async complete(prompt) {
+      if (prompt.includes('planning a source-grounded')) {
+        plans += 1;
+        return JSON.stringify(plans === 1
+          ? { questions: [{ question: 'What is the answer?', queries: ['primary source'] }], stop: false }
+          : { questions: [], stop: true });
+      }
+      if (prompt.includes('Analyze these retrieved sources')) {
+        return JSON.stringify({
+          findings: [{ claim: 'A supported fact', sourceUrl: 'https://example.test/a', quote: 'Exact quote', confidence: 'high' }],
+          gaps: [], contradictions: [],
+        });
+      }
+      return 'Report with [S1].';
+    },
+  };
+  const web = {
+    async search() { return [{ title: 'Example', url: 'https://example.test/a', snippet: 'snippet' }]; },
+    async read() { return 'Exact quote supports a supported fact.'; },
+  };
+  const engine = new ResearchEngine({ store, model, web });
+  const created = await engine.create('Answer this research question');
+  const completed = await engine.run(created);
+  assert.equal(completed.status, 'completed');
+  assert.equal(completed.findings.length, 1);
+  assert.match(completed.report, /\[S1\]/);
+  assert.equal(saved.get(created.id).stage, 'completed');
+});
+
+test('empty research question is rejected', async () => {
+  const engine = new ResearchEngine({ store: {}, model: {}, web: {} });
+  await assert.rejects(() => engine.create('  '), /required/);
+});
