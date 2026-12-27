@@ -60,8 +60,10 @@ function cleanHostEnvOverrides() {
   return Object.fromEntries(HOST_ENV_KEYS_TO_CLEAR.map((key) => [key, undefined]));
 }
 
-// Workbuddy 的本机认证和产品配置保存在仓库外，避免把登录态提交到 Git。
+// Workbuddy 的本机认证和产品配置默认保存在仓库外，避免把登录态提交到 Git。
 const STANDALONE_DIR = path.join(os.homedir(), '.saga-deep-research', 'workbuddy');
+// 仅为兼容旧版本机安装，回退读取历史位置；对应凭据文件仍由 .gitignore 精确排除。
+const LEGACY_STANDALONE_DIR = path.resolve(__dirname, '..', '..', '.data', 'workbuddy');
 const WB_APP_CLI_BUNDLE = '/Applications/WorkBuddy AI.app/Contents/Resources/app.asar.unpacked/cli/dist/codebuddy-lite-wb.mjs';
 
 function resolveModelChain(options = {}) {
@@ -192,12 +194,16 @@ class WorkbuddyProvider {
     this.timeoutMs = options.timeoutMs;
     const defaultAuthFile = path.join(STANDALONE_DIR, 'auth.info');
     const defaultProductConfig = path.join(STANDALONE_DIR, 'product-config.json');
+    const legacyAuthFile = path.join(LEGACY_STANDALONE_DIR, 'auth.info');
+    const legacyProductConfig = path.join(LEGACY_STANDALONE_DIR, 'product-config.json');
     this.authFilePath = options.authFilePath
       || process.env.WORKBUDDY_AUTH_FILE_PATH
-      || (fs.existsSync(defaultAuthFile) ? defaultAuthFile : '');
+      || (fs.existsSync(defaultAuthFile) ? defaultAuthFile : fs.existsSync(legacyAuthFile) ? legacyAuthFile : '');
     this.productConfigPath = options.productConfigPath
       || process.env.WORKBUDDY_PRODUCT_CONFIG_PATH
-      || (this.authFilePath && fs.existsSync(defaultProductConfig) ? defaultProductConfig : '');
+      || (this.authFilePath && fs.existsSync(defaultProductConfig)
+        ? defaultProductConfig
+        : this.authFilePath && fs.existsSync(legacyProductConfig) ? legacyProductConfig : '');
     const preferWbBundle = this.authFilePath && fs.existsSync(WB_APP_CLI_BUNDLE);
     this.pathToCodebuddyCode = options.pathToCodebuddyCode
       || process.env.WORKBUDDY_PATH_TO_CODEBUDDY_CODE
