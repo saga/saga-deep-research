@@ -46,7 +46,7 @@ npm install
 npm run extract:office -- ./资料.docx --format md
 npm run extract:pdf -- ./报告.pdf --format json --output ./报告.json
 npm run analyze:visual -- ./截图.png --prompt "分析页面功能、信息层级和异常"
-npm run analyze:visual -- ./扫描件.pdf --from-page 1 --to-page 5 --prompt "分析页面内容和关键视觉信息"
+npm run analyze:visual -- ./扫描件.pdf --from-page 1 --to-page 5 --prompt "分析页面内容和关键视觉信息" --workdir ./topics/<topic-slug>
 ```
 
 - Office/PDF 提取使用 `officeparser`。
