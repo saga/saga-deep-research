@@ -19,7 +19,10 @@ This is the parent research method. Apply the relevant sub-skills as focused rol
 - Research Planning: question decomposition, evidence plan and gap-driven iteration.
 - Search Web: query formulation and discovery, not final evidence validation.
 - Web Extract: source capture and relevant passage extraction.
-- Source Criticism: authority, methodology, recency, bias and limitations.
+- Source Classification: material type, publisher, publication status, independence and known limitations.
+- Source Criticism: authority, methodology, recency, bias and limitations in the context of a particular claim.
+- Claim-Evidence Mapping: atomic claims, epistemic status, exact quotations, and support/contradiction/qualification relationships.
+- Evidence Assessment: claim-specific evidence directness, method quality, independence, recency and limitations.
 - Evidence Analysis: claim extraction, exact quotations, confidence, contradictions and gaps.
 - Quantitative Analysis: definitions, calculations, units, denominators, time periods and reproducibility.
 - Synthesis: evidence-led narrative, citations, caveats and unanswered questions.
