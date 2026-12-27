@@ -30,3 +30,7 @@ description: 为架构、系统交互和研究发现设计准确、可读、可�
 ## 输出
 
 使用标准 Mermaid fenced code block，确保语法可渲染。图前用一两句话说明范围，图后仅解释关键边界和不直观的关系。不要重复逐个描述图中所有节点。
+
+## 共享上下文
+
+设计图表前读取工作目录的 `context.json`，确认研究目标、读者、系统边界、已确认事实和未确认关系。图表只表达上下文有依据支持的关系；推断或待确认关系必须明确标注。图表文件写入研究产物目录，并在 `artifacts.working_files` 登记路径及用途。若图表揭示了需要确认的关键假设，增量更新 `project_context.assumptions` 或 `handoff.open_questions`，不要覆盖其他字段。
