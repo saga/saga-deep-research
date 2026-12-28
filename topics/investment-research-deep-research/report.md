@@ -1,6 +1,6 @@
 # 金融服务投资研究场景下的 Deep Research 系统设计（以 AlphaSense 为参照）
 
-> 注：本文件为上一轮（2026-12-27）报告，保留为基线。2026-12-28 完整重跑版本见 `runs/2026-12-28/report.md`；重跑已修正部分引用不支持、来源错配与口径问题，执行问题见根目录 `investment-research-deep-research-rerun-analysis.md`。
+> **历史基线，已被取代。** 本文件保留 2026-12-27 原稿，不得作为当前报告引用或据此作决策。该版本含已确认的问题：S16 合同金额/产品能力误引、SourceCheckup 未复核数字、CFA GenAI 使用场景误读、S10 与 S45/S46 来源错配及其他口径问题。当前有效报告为 `runs/2026-12-28/report.md`；完整问题与修复记录见根目录 `investment-research-deep-research-rerun-analysis.md`。
 
 > 研究基准日：2026-12-27｜核心问题：面向买方/卖方投资研究，如何设计一套可落地的 Deep Research 系统；AlphaSense 提供了哪些可借鉴设计，哪些不能照搬。
 > 证据约定：区分「已核实」「来源陈述」「计算结果」「推断」「争议/未知」；厂商自述不作独立验证。脚注 ID 与 `source-index.md` 一致，仅用于追溯，不代表可信度等级。

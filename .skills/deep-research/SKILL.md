@@ -34,7 +34,7 @@ description: 以声明式研究工作流组织复杂研究，协调研究设计�
 - 节点的 `title` 和 `objective` 是简短元数据，正文描述任务要求。
 - 每个任务完成时，根据实际结果选择对应 outcome。不得为了推进流程而虚报完成。
 - Gate 的 `PASS` / `PASS_WITH_ACTIONS` 进入该节点的成功路由；`REVISE` 进入返工路由；`BLOCKED` 进入阻塞路由。各任务的成功路由名称可能不同，以节点定义为准。
-- 用户已明确授权自主开展时，可跳过范围确认节点；若研究中发生实质范围变化，则重新征求确认。
+- 用户已明确给出完整范围、明确授权自主开展，或明确要求沿用现有已确认范围时，可跳过范围确认节点。单独一句“继续/重跑/更新”且已有已确认上下文时，默认沿用现有范围作为执行假设，并在运行记录中标注 `reuse_existing`，不得写成用户重新确认。新发现导致核心问题、时间/地域边界或交付目标实质变化时，重新征求确认。
 
 ## @flow deep-research
 
@@ -47,7 +47,7 @@ objective: 理解用户请求和已有上下文，判断采用轻量查询还是
 
 ### 执行要求
 
-读取研究工作目录根目录已有的 `context.json`（如有），明确用户真正要解决的问题、使用场景和约束。不要为了填模板而追问；只有缺失信息会实质改变研究方向或结论时才询问。
+读取研究工作目录根目录已有的 `context.json`（如有），明确用户真正要解决的问题、使用场景和约束。若研究状态为 `completed` 且用户要求重跑，创建新的 `run_id` 与 `runs/<run-id>/`，保留旧运行，不覆盖原始捕获和旧交付。不要为了填模板而追问；只有缺失信息会实质改变研究方向或结论时才询问。
 
 - 适合一次性查询、范围清楚且无需持续交付的任务，进入轻量研究。
 - 需要多方向调查、系统证据、持续报告或重要决策支持的任务，进入完整研究设计。
@@ -81,7 +81,7 @@ objective: 将宽泛主题转化为可调查的问题、边界、互补方向和
 
 形成简明研究简报，至少明确核心问题、研究用途、研究范围、时间/地域边界、关键定义、用户约束和预期交付物。围绕问题探索不同参与者、系统层次、时间、利益关系、替代方案、失败案例和反面视角，再收敛为核心问题、支持问题和暂存线索。
 
-按需读取 `references/research-design.md`。将研究简报和方向写入研究计划及 `context.json`。对复杂研究执行 Gate 0/1；具体审核标准只读取 `research-gate` Skill。
+按需读取 `references/research-design.md`。将研究简报和方向写入研究计划及 `context.json`。对复杂研究执行 Gate 0 与 Gate 1。两者可以在同一次审查中完成，但必须分别作出决策并在 `gate-reviews.md` 和 `context.json.execution.gate_reviews` 独立记录；具体审核标准只读取 `research-gate` Skill。
 
 - ready -> scope_confirmation
 - revise -> research_design
@@ -113,7 +113,7 @@ objective: 按确认的方向扩展检索、阅读原始资料、整理来源索
 
 持续性或资料较多的研究维护稳定的来源 ID 和可增量更新的来源索引。按需加载 `web-research`、`source-evidence-review`、`document-extraction`、`visual-analysis`、`quantitative-analysis` 等专项 Skill；批量初筛可委派 `source-screening`，但 Flash 摘要不能替代关键一手资料阅读。
 
-阶段结束前执行 Gate 2/3。来源覆盖不足时继续本阶段；新发现实质改变问题定义时返回研究设计。
+阶段结束前分别执行 Gate 2 与 Gate 3。两者可以一次调用完成，但必须分别记录决策：Gate 2 审查资料搜集覆盖/访问限制，Gate 3 审查索引完整性/状态/溯源。来源覆盖不足时继续本阶段；新发现实质改变问题定义时返回研究设计。
 
 - analysis_ready -> research_analysis
 - continue -> research_discovery
@@ -129,7 +129,7 @@ objective: 综合原始资料和数据，形成可检验、可追溯并包含反
 
 围绕研究问题比较资料、核对定义和统计口径、分析时间线/机制/系统关系/案例，并审查重要数字和关键主张。记录支持证据、反面证据、来源局限、假设、置信边界及未解决问题。
 
-明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。阶段结束前执行 Gate 4；证据不足时返回搜集阶段，不要用流畅的推理补齐缺失事实。
+明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。阶段结束前执行 Gate 4；证据不足时返回搜集阶段，不要用流畅的推理补齐缺失事实。报告前运行 `npm run check:topic -- <研究工作目录> --run <run-id>`，检查跨文件引用、来源索引、上下文产物路径和运行登记。
 
 - synthesis_ready -> research_synthesis
 - evidence_gap -> research_discovery

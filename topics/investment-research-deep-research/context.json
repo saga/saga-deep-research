@@ -153,12 +153,12 @@
       {
         "type": "source-index",
         "path": "source-index.md",
-        "status": "completed"
+        "status": "superseded"
       },
       {
         "type": "report",
         "path": "report.md",
-        "status": "completed"
+        "status": "superseded"
       },
       {
         "type": "gate-reviews",
@@ -193,6 +193,11 @@
       {
         "type": "execution-issue-analysis",
         "path": "../../investment-research-deep-research-rerun-analysis.md",
+        "status": "completed"
+      },
+      {
+        "type": "run-manifest",
+        "path": "runs/2026-12-28/run.json",
         "status": "completed"
       }
     ]
@@ -422,23 +427,37 @@
         "type": "execution-issue-analysis",
         "path": "../../investment-research-deep-research-rerun-analysis.md",
         "purpose": "根目录执行问题分析文件"
+      },
+      {
+        "type": "run-manifest",
+        "path": "runs/2026-12-28/run.json",
+        "purpose": "本轮重跑状态、范围继承、前序基线、模型路由与交付路径"
       }
     ],
     "final_outputs": [
       {
         "type": "report",
-        "path": "report.md",
-        "status": "completed",
-        "note": "上一轮报告"
-      },
-      {
-        "type": "rerun-report",
         "path": "runs/2026-12-28/report.md",
         "status": "completed",
-        "note": "本轮重跑报告（2026-12-28）"
+        "note": "当前有效报告"
       },
       {
-        "type": "execution-issue-analysis",
+        "type": "source-index",
+        "path": "runs/2026-12-28/source-index.md",
+        "status": "completed"
+      },
+      {
+        "type": "analysis",
+        "path": "runs/2026-12-28/analysis.md",
+        "status": "completed"
+      },
+      {
+        "type": "gate-reviews",
+        "path": "runs/2026-12-28/gate-reviews.md",
+        "status": "completed"
+      },
+      {
+        "type": "execution-review",
         "path": "../../investment-research-deep-research-rerun-analysis.md",
         "status": "completed"
       }
@@ -487,15 +506,34 @@
       {
         "round": 3,
         "run_id": "2026-12-28",
-        "gate": "Gate 0/1",
+        "gate": "Gate 0",
         "decision": "PASS_WITH_ACTIONS",
+        "independence": "same-model-independent-context",
         "path": "runs/2026-12-28/gate-reviews.md"
       },
       {
         "round": 3,
         "run_id": "2026-12-28",
-        "gate": "Gate 2/3",
+        "gate": "Gate 1",
         "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "path": "runs/2026-12-28/gate-reviews.md"
+      },
+      {
+        "round": 3,
+        "run_id": "2026-12-28",
+        "gate": "Gate 2",
+        "decision": "PASS_WITH_ACTIONS",
+        "independence": "same-model-independent-context",
+        "path": "runs/2026-12-28/gate-reviews.md"
+      },
+      {
+        "round": 3,
+        "run_id": "2026-12-28",
+        "gate": "Gate 3",
+        "decision": "PASS_WITH_ACTIONS",
+        "independence": "same-model-independent-context",
         "path": "runs/2026-12-28/gate-reviews.md"
       },
       {
@@ -503,6 +541,8 @@
         "run_id": "2026-12-28",
         "gate": "Gate 4",
         "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
         "path": "runs/2026-12-28/gate-reviews.md"
       },
       {
@@ -510,6 +550,7 @@
         "run_id": "2026-12-28",
         "gate": "Gate 5",
         "decision": "PASS_WITH_ACTIONS",
+        "independence": "same-model-independent-context",
         "path": "runs/2026-12-28/gate-reviews.md"
       },
       {
@@ -517,18 +558,12 @@
         "run_id": "2026-12-28",
         "gate": "Gate 6",
         "decision": "PASS_WITH_ACTIONS",
-        "conclusion": "complete",
-        "path": "runs/2026-12-28/gate-reviews.md"
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "path": "runs/2026-12-28/gate-reviews.md",
+        "conclusion": "complete"
       }
     ],
-    "rerun": {
-      "run_id": "2026-12-28",
-      "path": "runs/2026-12-28/",
-      "previous_gate_rounds": 2,
-      "status": "completed",
-      "note": "完整重跑；保留上一轮根目录产物，本轮产物在 runs/2026-12-28/；执行问题见根目录 investment-research-deep-research-rerun-analysis.md",
-      "model_routing_note": "按 Flash/Normal/Power 档位组织任务，但宿主只能单模型执行；Gate 使用内置 general-purpose 独立上下文、同底层模型；未实际调用固定模型名"
-    },
     "model_routing": {
       "policy_reference": ".skills/deep-research/references/model-routing.md",
       "planned_host_mapping": {
@@ -567,6 +602,63 @@
         "topics/investment-research-deep-research/runs/2026-12-28/source-index.md"
       ],
       "finding": "本次检查的仓库树中未找到上述来源索引对应的完整搜索响应和来源原始内容文件；现有索引记录了 URL、元数据和定位，但这些信息不等同于原始内容。历史工具响应无法从当前仓库恢复，不能伪造或以当前重新访问结果冒充历史快照。后续重新获取时应作为新的捕获记录，保存完整响应、获取时间、实际表示、哈希和完整性状态。"
+    },
+    "active_run_id": "2026-12-28",
+    "runs": [
+      {
+        "run_id": "2026-12-28",
+        "path": "runs/2026-12-28/",
+        "manifest": "runs/2026-12-28/run.json",
+        "kind": "rerun",
+        "status": "completed",
+        "started_at": "2026-12-28",
+        "completed_at": "2026-12-28",
+        "previous_run": {
+          "path": ".",
+          "gate_rounds": 2,
+          "preserved_as": "历史基线；旧报告和索引已标记为 superseded"
+        },
+        "scope": {
+          "mode": "reuse_existing",
+          "confirmed_by_user": false,
+          "note": "根据完整重跑要求沿用既有已确认范围的执行假设；不是本轮重新确认。如需变更实质范围，须重新走 scope_confirmation。"
+        },
+        "raw_archive_status": "missing_legacy",
+        "outputs": [
+          {
+            "type": "research-plan",
+            "path": "runs/2026-12-28/research-plan.md"
+          },
+          {
+            "type": "source-index",
+            "path": "runs/2026-12-28/source-index.md"
+          },
+          {
+            "type": "analysis",
+            "path": "runs/2026-12-28/analysis.md"
+          },
+          {
+            "type": "report",
+            "path": "runs/2026-12-28/report.md"
+          },
+          {
+            "type": "gate-reviews",
+            "path": "runs/2026-12-28/gate-reviews.md"
+          },
+          {
+            "type": "execution-log",
+            "path": "runs/2026-12-28/execution-log.md"
+          }
+        ],
+        "note": "完整重跑并保留旧基线；旧版根目录报告存在已登记的引用/口径错误，不再作为当前交付。"
+      }
+    ],
+    "remediation": {
+      "audited_at": "2026-12-28",
+      "status": "completed_with_legacy_archive_gap",
+      "consistency_checker": ".scripts/check-topic-consistency.js",
+      "tests": ".scripts/test-topic-consistency.js",
+      "note": "新增跨文件确定性检查；历史原始来源仍为 missing_legacy，不能视为归档完成。"
     }
   },
   "handoff": {

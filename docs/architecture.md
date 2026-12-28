@@ -7,10 +7,11 @@
 | `.skills/` | Markdown Workflow 主入口、按需加载的研究方法参考和专项技能 |
 | `.codebuddy/agents/` | WorkBuddy 项目级子代理定义，薄封装并引用 Skills/References |
 | `.github/agents/` | GitHub Copilot 项目级自定义代理定义，薄封装并引用 Skills/References |
-| `.scripts/` | Smart Function、Office/PDF 提取、视觉分析、批量预分析和引用结构检查脚本 |
+| `.scripts/` | Smart Function、Office/PDF 提取、视觉分析、批量预分析、引用结构与研究产物一致性检查脚本 |
 | `docs/` | 方法说明和 ADR |
 | `topics/<topic-slug>/` | 持续性研究的默认研究工作目录；`context.json` 位于其根目录 |
 | `sample_topic/context.json` | 唯一的新研究工作目录共享上下文模板 |
+| `topics/<topic-slug>/runs/<run-id>/` | 每轮研究的独立快照、运行 manifest、报告和 Gate/执行记录 |
 | `original/` | 原始材料，只读 |
 | `.data/` | 研究派生数据、批量预分析索引和需要跨会话复用的仓库数据，纳入 Git 管理 |
 
@@ -44,7 +45,7 @@ JSON/YAML/XML 包装只帮助表示边界，不会自行防止 Prompt Injection�
 
 Workflow 采用 `common-agent-lib/packages/markdown-workflow` 的轻量 Markdown 表达约定：`@flow`、`@task`、`@review`、`@end` 和 `outcome -> target`。本仓库借鉴的是声明方式，不依赖 `@saga/markdown-workflow`，不引入 Parser、Runtime、Workflow CLI 或状态数据库。
 
-宿主 Agent 负责实际执行节点、工具调用、Skill 加载、Gate 委派、状态持久化和路由选择。Markdown Workflow 是 Agent 可读的流程定义，不是可执行的程序，也不保证由通用 Markdown 渲染器自动执行。
+宿主 Agent 负责实际执行节点、工具调用、Skill 加载、Gate 委派、状态持久化和路由选择。若宿主不自动发现 `.skills/`，直接按仓库路径读取 Skill 文件。持续性研究重跑创建独立 `runs/<run-id>/`，不得覆盖旧运行；状态与运行历史见 `research-artifacts.md`。Gate 0–6 必须分别记录决策。Markdown Workflow 是 Agent 可读的流程定义，不是可执行的程序，也不保证由通用 Markdown 渲染器自动执行。
 
 ## 宿主 Agent 适配
 
@@ -57,6 +58,8 @@ Workflow 采用 `common-agent-lib/packages/markdown-workflow` 的轻量 Markdown
 - 子代理只写主 Agent 指定的输出路径，不并发覆盖 `context.json`、来源索引或报告；共享上下文由主 Agent 合并。
 
 ## 研究工作目录
+
+每轮完整研究在 `runs/<run-id>/` 建立运行快照并包含 `run.json`；最新结果由根目录 `context.json.execution.active_run_id` 指向。重跑默认复用既有已确认范围作为执行假设，不代表重新获得用户确认；实质范围变化必须重新确认。
 
 统一使用“研究工作目录”指本次研究资料、原始捕获、分析和交付物的根目录。在本仓库开展持续性研究时，默认使用 `topics/<topic-slug>/`；该目录根目录中的唯一共享上下文文件为 `context.json`，默认完整路径是 `topics/<topic-slug>/context.json`。不再区分“主题目录的 context.json”和“工作目录的 context.json”。用户明确指定其他位置时，以用户指定为准，`context.json` 仍位于指定研究工作目录根目录。
 
@@ -71,6 +74,7 @@ Workflow 采用 `common-agent-lib/packages/markdown-workflow` 的轻量 Markdown
 - `.scripts/analyze-visual.js`：图片或 PDF 页面视觉分析；PDF 页面由 Poppler 渲染，不执行 OCR。
 - `.scripts/pre-analyze.js`：独立的批量材料预分析、标签生成、Embedding、FTS5/BM25 和混合检索。
 - `.scripts/check-citations.js`：检查 Markdown 脚注引用是否缺少定义、是否重复或未被引用；不判断引用的语义正确性。
+- `.scripts/check-topic-consistency.js`：检查报告脚注与来源索引、来源 ID/状态、context 重要来源、Gate 决策、运行 manifest 和产物路径的一致性；不判断语义证据质量。
 
 调用方 Agent 直接承担语义分析时，`analyze-visual.js --prepare / --result` 与 `pre-analyze.js prepare / index --tags-from` 把视觉分析与打标拆成「脚本准备输入、Agent 产出结果、脚本校验落盘」；脚本内的 Smart Function 适配器继续保留，用于不带这些参数的直接调用。
 

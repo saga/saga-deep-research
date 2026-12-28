@@ -3,6 +3,21 @@
 > 独立 Gate Agent 在独立 Agent 上下文中审查；当前宿主无项目子代理，使用内置 general-purpose，底层模型与 Creator 相同，独立性有限。
 > 轮次说明：上一轮已有 round 1（REVISE）、round 2（PASS_WITH_ACTIONS）；本轮从 round 3 续接。
 
+
+## 各 Gate 最终决策汇总
+
+| Gate | 检查点 | 初审 | 最终决策 | 独立性 |
+|---|---|---|---|---|
+| Gate 0 | 研究简报 | — | PASS_WITH_ACTIONS | 独立上下文、同底层模型；独立性有限 |
+| Gate 1 | 研究方向与范围 | REVISE | PASS_WITH_ACTIONS | 独立上下文、同底层模型；独立性有限 |
+| Gate 2 | 资料搜集 | — | PASS_WITH_ACTIONS | 独立上下文、同底层模型；独立性有限 |
+| Gate 3 | 来源索引 | — | PASS_WITH_ACTIONS | 独立上下文、同底层模型；独立性有限 |
+| Gate 4 | 证据与分析 | REVISE | PASS_WITH_ACTIONS | 独立上下文、同底层模型；独立性有限 |
+| Gate 5 | 报告 | — | PASS_WITH_ACTIONS | 独立上下文、同底层模型；独立性有限 |
+| Gate 6 | 收敛与结束 | REVISE | PASS_WITH_ACTIONS | 独立上下文、同底层模型；独立性有限 |
+
+Gate 0/1 和 Gate 2/3 分别给出决定；“同一审查调用”不表示合并 Gate。这里的“独立”仅指独立 Agent 上下文，不代表底层模型独立。
+
 ## Round 3 · Gate 0/1（研究计划）
 
 - **Gate 0 决策**：`PASS_WITH_ACTIONS`（研究简报完整；Minor：继承约束需注明来源）

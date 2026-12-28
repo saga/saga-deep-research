@@ -14,7 +14,7 @@
 | 句级引文/权限镜像 | every AI-generated insight links to exact sentence；permission mirroring；推理透明 | 厂商陈述 | S09 | 经文本代理复核 |
 | 安全与合规 | 不训练客户数据；zero data retention；Bedrock private link；每客户独立 S3 bucket；SOC 2 Type II、ISO/IEC 27001；AES-256/TLS；审计日志；98% citation accuracy | 厂商陈述 | S12/S13 | 已复核；98% 无独立复测 |
 | 商业规模 | $700M+ ARR、>40% YoY、NRR >125%、8,000 客户、77% S&P 500、90% 最大投行、年化 token 94 万亿、agent 查询超人类 100:1 | 厂商陈述 | S14 | 已复核（2026-12-03） |
-| 竞品/第三方评价 | Forrester Wave Q3 2026 唯一 Leader，29 项中 14 项最高分；最大差异为 vendor-owned content portfolio | 厂商转载（原报告未获取，未独立复核） | S15 | 已复核转载页；不能作为独立验证 |
+| 竞品/第三方评价 | Forrester Wave Q3 2026 唯一 Leader，29 项中 14 项最高分；最大差异为 vendor-owned content portfolio | 厂商转载（厂商提供受控免费副本，需向厂商索取；本轮未直接获取，未独立复核） | S15 | 已复核转载页；不能作为独立验证 |
 | 第三方汇总 | G2 4.6/5（398 条）；五位数年费；性价比 2/5；6,500+ 客户、$600M+ ARR（滞后） | 独立汇总 | S16 | 已复核；**无 $18,375/$125,124** |
 | 定价结构 | Market Intelligence vs Enterprise Suite；seat-based vs usage-based；无公开单价 | 厂商陈述 | S47 | 已复核 |
 | 监管：SEC | Delphia/Global Predictions AI washing；$225k/$175k；Marketing Rule | 监管原文（新闻稿） | S21 | 已复核；命令 PDF 细节未核 |
@@ -41,7 +41,7 @@
 | 指标 | 数值 | 复算/解释 | 来源 |
 |---|---|---|---|
 | ALCE 引文召回差距 | 73.6 − 26.7 = 46.9 个百分点 | 检索条件化生成 vs 闭卷+事后补引；相对提升约 176%（73.6/26.7 ≈ 2.76 倍） | S36 |
-| AFR 未授权上下文暴露 | 86.1% 查询 | 摘要称 431 基础查询 + 探针共 584 条，86.1% of queries；是否仅基础查询摘要未明示，按总查询口径记录（推断） | S30 |
+| AFR 未授权上下文暴露 | 86.1% 查询 | 摘要同时报告 431 条基础查询与 584 条含探针查询，但未明确 86.1% 的分母对应哪一集合；只保留论文摘要的 86.1% of queries 原始表述，不推定分母 | S30 |
 | AFR 答案泄露 | Gemini 2.0 Flash 41.3%；GPT-4o-mini 29.5% | retrieve-then-filter；模型相关 | S30 |
 | SSC 效率 | 延迟 -22%；检索成本 -34%；零无效复用 | 专有 InternalQA 工作负载；非通用基准 | S31 |
 | DocFinQA 长度倍数 | 123,453 / 687 ≈ 179.7 | 论文自述“175 倍”（按四舍五入/口径差异）；引用论文口径 | S28 |

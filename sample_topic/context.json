@@ -78,7 +78,9 @@
     "pending_steps": [],
     "blocked_items": [],
     "gate_reviews": [],
-    "model_routing": null
+    "model_routing": null,
+    "active_run_id": null,
+    "runs": []
   },
   "handoff": {
     "current_summary": null,

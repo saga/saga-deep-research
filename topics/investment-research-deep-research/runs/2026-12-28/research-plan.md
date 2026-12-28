@@ -90,7 +90,7 @@
 
 ## 5. 执行与路由记录
 
-- `scope_confirmation`：跳过。依据：用户明确要求“完整再跑一遍”该主题，范围沿用既有 `context.json`，无实质范围变化。此为执行假设：若用户意图是重新确认范围而非沿用，需在交付时说明并可回退到 scope_confirmation。
-- 既有产物处理：不覆盖 `topics/investment-research-deep-research/` 根下的上一轮报告/索引；本轮写入 `runs/2026-12-28/`，并更新 `context.json` 指向最新运行。理由：保留上一轮基线，便于对比与审计；工作流未规定重跑覆盖策略（见根目录分析文件）。
+- `scope_confirmation`：按既有范围执行默认沿用规则，不将其记作用户重新确认。执行记录 `scope_mode: reuse_existing`；理由是用户要求对已完成主题完整重跑，且本轮未改变核心问题、时间/地域范围、纳入排除条件或交付目标。若任何一项需要改变，必须先重新确认。
+- 既有产物处理：不覆盖 `topics/investment-research-deep-research/` 根下的上一轮报告/索引；本轮写入 `runs/2026-12-28/`，并更新 `context.json` 指向最新运行。理由：保留上一轮基线，便于对比与审计；本轮重跑建立独立运行目录并由 context.json.execution.active_run_id 指向；后续遵循 ADR-0022。
 - 模型档位：按 `references/model-routing.md` 以任务复杂度分配 Flash/Normal/Power；当前宿主无法实际调用不同模型，所有任务由当前会话模型执行，Gate 使用独立 Agent 上下文但底层模型相同，独立性有限。
-- Gate 计划：Gate 0/1（计划）→ Gate 2/3（搜集与索引）→ Gate 4（证据分析）→ Gate 5（报告）→ Gate 6（收敛/结束）。
+- Gate 计划：Gate 0（研究简报）与 Gate 1（研究方向/范围）可以同次调用，但分别决策；Gate 2（资料搜集）与 Gate 3（来源索引）可以同次调用，但分别决策；之后依次执行 Gate 4、Gate 5、Gate 6。所有决策分别写入 context.json.execution.gate_reviews。

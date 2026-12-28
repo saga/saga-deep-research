@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "2026-12-28",
+  "kind": "rerun",
+  "status": "completed",
+  "started_at": "2026-12-28",
+  "completed_at": "2026-12-28",
+  "previous_run": {
+    "path": ".",
+    "gate_rounds": 2,
+    "preserved_as": "历史基线；不覆盖旧报告、来源索引和 Gate 记录"
+  },
+  "scope": {
+    "mode": "reuse_existing",
+    "confirmed_by_user": false,
+    "rationale": "用户要求对既有主题完整重跑；本轮沿用既有已确认问题与范围。此为执行假设，不是重新确认。实质范围变化必须重新确认。"
+  },
+  "execution": {
+    "model_tiers": {
+      "flash": "规划档位",
+      "normal": "规划档位",
+      "power": "规划档位"
+    },
+    "planned_host_mapping": {
+      "flash": "hy4.1-flash",
+      "normal": "kimi-k3.2-flash",
+      "power": "minimax-m4"
+    },
+    "actual_execution": "single-model",
+    "gate_independence": "same-model-independent-context",
+    "limits": [
+      "宿主未提供项目子代理",
+      "不同模型无法在本轮实际调用",
+      "原始来源响应未归档；已标记 missing_legacy"
+    ]
+  },
+  "outputs": [
+    {
+      "type": "research-plan",
+      "path": "runs/2026-12-28/research-plan.md"
+    },
+    {
+      "type": "source-index",
+      "path": "runs/2026-12-28/source-index.md"
+    },
+    {
+      "type": "analysis",
+      "path": "runs/2026-12-28/analysis.md"
+    },
+    {
+      "type": "report",
+      "path": "runs/2026-12-28/report.md"
+    },
+    {
+      "type": "gate-reviews",
+      "path": "runs/2026-12-28/gate-reviews.md"
+    },
+    {
+      "type": "execution-log",
+      "path": "runs/2026-12-28/execution-log.md"
+    }
+  ],
+  "archive_audit": {
+    "status": "missing_legacy",
+    "note": "本轮没有保存历史捕获的完整搜索响应/原始来源正文；不得将 URL 或摘要视为已归档原件。"
+  }
+}

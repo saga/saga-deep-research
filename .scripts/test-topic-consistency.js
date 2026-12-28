@@ -1,0 +1,70 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { validateTopic } = require("./check-topic-consistency");
+
+function fixture() {
+  const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "topic-check-"));
+  const topicDir = path.join(repoRoot, "topic");
+  fs.mkdirSync(topicDir, { recursive: true });
+  fs.writeFileSync(path.join(topicDir, "raw.html"), "<html>source</html>");
+  fs.writeFileSync(path.join(topicDir, "source-index.md"), [
+    "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 |",
+    "|---|---|---|---|---|---|",
+    "| S01 | 官方资料 | 已复核（页面） | raw.html | 2026-12-28；web；sha256:test | complete |"
+  ].join("\n"));
+  fs.writeFileSync(path.join(topicDir, "report.md"), "结论[^S01]。\n\n[^S01]: 官方资料 https://example.com\n");
+  fs.writeFileSync(path.join(topicDir, "context.json"), JSON.stringify({
+    schema_version: "1.0.0",
+    status: "in_progress",
+    constraints: {},
+    research_plan: { deliverables: [{ path: "report.md" }, { path: "source-index.md" }] },
+    evidence: { important_sources: [{ id: "S01" }] },
+    artifacts: { working_files: [], final_outputs: [] },
+    execution: { gate_reviews: [], runs: [], active_run_id: null }
+  }));
+  return { repoRoot, topicDir };
+}
+
+test("有效主题通过交叉文件检查", () => {
+  const d = fixture();
+  assert.deepEqual(validateTopic(d).errors, []);
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+test("报告引用不存在的来源时失败", () => {
+  const d = fixture();
+  fs.writeFileSync(path.join(d.topicDir, "report.md"), "结论[^S99]。\n");
+  assert.ok(validateTopic(d).errors.some((v) => v.includes("S99")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+test("重复来源 ID 和非法状态时失败", () => {
+  const d = fixture();
+  fs.writeFileSync(path.join(d.topicDir, "source-index.md"), [
+    "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 |",
+    "|---|---|---|---|---|---|",
+    "| S01 | A | 错误状态 | — | 旧归档 | missing_legacy |",
+    "| S01 | B | 已复核 | — | 旧归档 | missing_legacy |"
+  ].join("\n"));
+  const r = validateTopic(d);
+  assert.ok(r.errors.some((v) => v.includes("重复")));
+  assert.ok(r.errors.some((v) => v.includes("来源状态无效")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+test("历史缺档作为警告，不伪造完整归档", () => {
+  const d = fixture();
+  fs.writeFileSync(path.join(d.topicDir, "source-index.md"), [
+    "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 |",
+    "|---|---|---|---|---|---|",
+    "| S01 | 官方资料 | 已复核（页面） | — | 历史捕获未入库 | missing_legacy |"
+  ].join("\n"));
+  const r = validateTopic(d);
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.missingLegacyCount, 1);
+  assert.ok(r.warnings.some((v) => v.includes("S01")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
