@@ -23,10 +23,10 @@ tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Edit
 
 ## 输入与边界
 
-主 Agent 应提供：主题目录、批次 ID、候选来源列表或批次文件、已确认研究方向与范围、现有来源索引（只读）。缺少批次范围或研究方向时先询问，不要自行扩大研究范围。
+主 Agent 应提供：研究工作目录路径、批次 ID、候选来源列表或批次文件、已确认研究方向与范围、现有来源索引（只读）。缺少批次范围或研究方向时先询问，不要自行扩大研究范围。
 
 - 不覆盖 `context.json`、`source-index.md`、报告或其他 Agent 的输出。
-- 批次结果写到主 Agent 指定的路径；未指定时写到 `topics/<slug>/screening/<batch-id>.json`。
+- 批次结果写到主 Agent 指定的路径；未指定时写到 `<研究工作目录>/screening/<batch-id>.json`。
 - 不修改原始材料；不调用脚本内模型；不替代关键一手来源阅读。
 
 ## 信任边界

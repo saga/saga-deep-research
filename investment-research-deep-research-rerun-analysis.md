@@ -248,3 +248,31 @@
 ---
 
 *本文件由本轮重跑过程记录；详细 Gate 决策见 `topics/investment-research-deep-research/runs/2026-12-28/gate-reviews.md`。*
+
+
+## 2026-12-28 全仓库规范一致性复审补记
+
+本节是对前文已记录问题的补充审计，不覆盖或改写此前结论和研究材料。
+
+### 1. 历史原始资料归档缺口仍未解决
+
+- 检查了当前仓库中的 `topics/investment-research-deep-research/source-index.md` 与 `topics/investment-research-deep-research/runs/2026-12-28/source-index.md`，未找到与这些索引对应的完整搜索工具响应或来源原始内容文件，也没有逐条 `raw_content_path` 可供核验。
+- 前文 E10 所述“无原文快照保存能力，因此仅保留 URL 与定位”是当时的环境限制记录，不符合后来 ADR-0006 明确的完整原始内容留存要求，不能被解释为已满足留存要求。
+- 当前仓库只证明这些历史归档在本仓库中缺失；不能据此推断其他位置是否存在副本。历史工具响应无法从当前 Git 内容重建，不能伪造历史原件，也不能把今天重新访问的页面冒充为当时快照。
+- 已在两个历史来源索引顶部标记 `missing_legacy`，并在主题 `context.json.execution.raw_archive_audit` 记录检查范围和结论。若重新开展这项研究，应将重新访问的内容作为新的捕获，记录新的获取时间、原始表示、哈希、路径和完整性状态，同时保留这项历史缺口记录。
+
+### 2. 模型路由字段归类修正
+
+此前 E8/W11/A5 已指出模型档位映射和执行环境说明不应属于用户约束，但主题 `context.json` 仍将其放在 `constraints.model_routing`。本次已将整块迁移至 `execution.model_routing`，并明确区分 `planned_host_mapping` 与 `actual_execution`；当前记录为单模型执行，不能把计划映射误读为实际调用的模型。用户明确提出或确认的模型要求仍应保留在 `constraints`。
+
+### 3. 本次修复项
+
+- 全仓库统一“研究工作目录”术语；持续性研究默认目录为 `topics/<topic-slug>/`，唯一共享上下文固定为该目录根目录的 `context.json`。用户指定其他目录时，同样放在指定研究工作目录根目录。
+- `sample_topic/context.json` 是唯一模板；删除了零字节重复文件 `topics/sample_topic/context.json`。
+- 修正主 Skill 对 `research-design.md` 的错误文件名引用，并统一各 Skill/Agent 的上下文读取路径表述。
+- 修复部分 Markdown 文档将反引号写成转义文本、导致路径和字段不能正确显示为行内代码的问题。
+- 视觉分析脚本在未指定 `--workdir` 时改用操作系统临时目录；指定后才写入研究工作目录，避免把未清理的临时输出留在 Git 管理的 `.data/` 中。
+
+### 4. 范围说明
+
+本次一致性复审覆盖仓库当前 Git tree 中的 Markdown、JSON、脚本、项目说明、Agent/Skill 定义和 ADR，并对关键路径、模板、上下文 JSON 与视觉分析默认输出位置进行交叉核对。历史原始响应缺失属于既有研究归档缺口，无法通过文档修改追溯恢复；它已明确标记为未解决，而不是宣称通过。

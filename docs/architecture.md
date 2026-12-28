@@ -9,8 +9,8 @@
 | `.github/agents/` | GitHub Copilot 项目级自定义代理定义，薄封装并引用 Skills/References |
 | `.scripts/` | Smart Function、Office/PDF 提取、视觉分析、批量预分析和引用结构检查脚本 |
 | `docs/` | 方法说明和 ADR |
-| `topics/<topic-slug>/` | 持久研究工作目录，保存该主题的共享上下文、研究计划、来源索引、证据、研究材料和交付物 |
-| `sample_topic/context.json` | 新研究主题的共享上下文模板 |
+| `topics/<topic-slug>/` | 持续性研究的默认研究工作目录；`context.json` 位于其根目录 |
+| `sample_topic/context.json` | 唯一的新研究工作目录共享上下文模板 |
 | `original/` | 原始材料，只读 |
 | `.data/` | 研究派生数据、批量预分析索引和需要跨会话复用的仓库数据，纳入 Git 管理 |
 
@@ -58,9 +58,9 @@ Workflow 采用 `common-agent-lib/packages/markdown-workflow` 的轻量 Markdown
 
 ## 研究工作目录
 
-在本仓库开展的持续性研究默认使用 `topics/<topic-slug>/`。主题目录由研究主题而不是会话临时 ID 命名，方便跨会话继续研究和维护。用户明确指定其他位置时，以用户指定为准。持续性或资料较多的研究应保存研究计划、来源索引和报告；详细证据、数据和分析按需组织，不强制创建固定的子目录结构。
+统一使用“研究工作目录”指本次研究资料、原始捕获、分析和交付物的根目录。在本仓库开展持续性研究时，默认使用 `topics/<topic-slug>/`；该目录根目录中的唯一共享上下文文件为 `context.json`，默认完整路径是 `topics/<topic-slug>/context.json`。不再区分“主题目录的 context.json”和“工作目录的 context.json”。用户明确指定其他位置时，以用户指定为准，`context.json` 仍位于指定研究工作目录根目录。
 
-根目录 `sample_topic/context.json` 只作为新主题模板。不要将研究输出写入模板目录。研究产物写入仓库后由 Git 管理；`.data/` 不是忽略目录，短期临时文件和 SDK 私密运行状态放在仓库外。
+根目录 `sample_topic/context.json` 是唯一模板。创建研究工作目录时复制到该目录根目录；不得在 `topics/sample_topic/` 维护第二份模板，也不要将研究输出写入模板目录。研究产物写入仓库后由 Git 管理；`.data/` 不是忽略目录，短期临时文件和 SDK 私密运行状态放在仓库外。
 
 ## 辅助脚本
 

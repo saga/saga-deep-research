@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const os = require('node:os');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { smartFunc } = require('./smart_func');
@@ -115,7 +116,7 @@ async function main() {
       '  当前 Agent 按清单读取图片并输出 JSON 文件后：\n' +
       '  node .scripts/analyze-visual.js --manifest <manifest.json> --result <agent-result.json> [--output result.json]\n' +
       '支持 PNG/JPEG/WebP/GIF 和 PDF。PDF 使用 pdftoppm 渲染页面，不执行 OCR。单次最多 20 页。\n' +
-      '--workdir 将渲染页和分析 JSON 保存在指定主题目录下的 visual-analysis/<id>/；不指定时使用 .data/ 临时目录。\n' +
+      '--workdir 将渲染页和分析 JSON 保存在指定研究工作目录下的 visual-analysis/<id>/；不指定时使用系统临时目录。\n' +
       '默认使用 Copilot SDK；--provider workbuddy（或 SMART_FUNC_PROVIDER=workbuddy）使用 Workbuddy SDK。\n' +
       'Workbuddy 模型：默认 fast/flash 链（hy4.1-flash → kimi-k3.2-flash → deepseek-v4.1-flash），normal 链首选 kimi-k3.2-flash，power/strong 用 minimax-m4；默认关闭思考且 --effort 为 low（可显式传 SDK 支持的思考强度）。\n');
     return;
@@ -128,7 +129,7 @@ async function main() {
     ? path.join(path.resolve(options.workdir), 'visual-analysis', id)
     : manifestPath
       ? path.dirname(manifestPath)
-      : path.resolve('.data/research/visual-' + id);
+      : path.join(os.tmpdir(), 'saga-deep-research', 'visual-' + id);
   const pageDir = path.join(taskDir, 'pages');
   const outputPath = options.output ? path.resolve(options.output) : path.join(taskDir, 'analysis.json');
   const originalDir = path.resolve(__dirname, '../original');

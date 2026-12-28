@@ -4,21 +4,23 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 
 ## 目录
 
-- \`.skills/\`：研究主方法和按需加载的专项技能。
-- \`.codebuddy/agents/\`：WorkBuddy 项目级子代理定义，薄封装并引用 \`.skills/\`。
-- \`.github/agents/\`：GitHub Copilot 项目级自定义代理定义，薄封装并引用 \`.skills/\`。
-- \`.scripts/\`：必要的辅助脚本。
-- \`docs/\`：简短的方法说明和重要决策。
-- \`topics/<topic-slug>/\`：各研究主题的持久工作目录，保存上下文、研究计划、来源索引、证据、分析和交付物。
-- \`sample_topic/context.json\`：新研究主题的共享上下文模板。
-- \`original/\`：原始材料，只读。
-- \`.data/\`：研究派生数据、批量预分析索引及需要跨会话复用的仓库数据，纳入 Git 版本管理。SDK 登录态和凭据保存在仓库外。
+- `.skills/`：研究主方法和按需加载的专项技能。
+- `.codebuddy/agents/`：WorkBuddy 项目级子代理定义，薄封装并引用 `.skills/`。
+- `.github/agents/`：GitHub Copilot 项目级自定义代理定义，薄封装并引用 `.skills/`。
+- `.scripts/`：必要的辅助脚本。
+- `docs/`：简短的方法说明和重要决策。
+- `topics/<topic-slug>/`：持续性研究的默认研究工作目录，保存共享上下文、研究计划、来源索引、原始材料、证据、分析和交付物。
+- `sample_topic/context.json`：唯一的新研究工作目录共享上下文模板。
+- `original/`：原始材料，只读。
+- `.data/`：研究派生数据、批量预分析索引及需要跨会话复用的仓库数据，纳入 Git 版本管理。SDK 登录态和凭据保存在仓库外。
 
 ## 研究产物目录
 
-在本仓库开展持续性研究时，默认在 \`topics/<topic-slug>/\` 中工作。每个主题使用自己的 \`context.json\`，并按需要保存研究计划、来源索引、来源材料、提取结果、数据、计算过程、分析草稿、图表和报告。用户明确指定其他目录时，遵循用户指定路径。
+“研究工作目录”是本次研究资料与产物的统一根目录。持续性研究在本仓库中的默认位置为 `topics/<topic-slug>/`；共享上下文只有一个，固定放在该目录根目录的 `context.json`（即 `topics/<topic-slug>/context.json`）。所有 Skills 和 Agent 均指向这一文件，不再区分“主题目录的 context.json”和“工作目录的 context.json”。用户明确指定其他研究工作目录时，以指定位置为准，`context.json` 仍放在该工作目录根目录。
 
-不要将 \`sample_topic/\` 模板目录当作实际研究项目。写入仓库的 Deep Research 产物（包括 \`topics/\` 和 \`.data/\`）均由 Git 管理；短期临时文件放在仓库外。Copilot/Workbuddy 的认证和本机秘密放在用户目录，不得提交。唯一只读的原始材料目录是 \`original/\`。
+根目录 `sample_topic/context.json` 是唯一模板；创建研究工作目录时复制到其根目录。不要将 `sample_topic/` 当作实际研究项目，也不要在 `topics/sample_topic/` 维护第二份模板。写入仓库的 Deep Research 产物（包括 `topics/` 和 `.data/`）均由 Git 管理；短期临时文件放在仓库外。Copilot/Workbuddy 的认证和本机秘密放在用户目录，不得提交。唯一只读的原始材料目录是 `original/`。
+
+一次性查询不必创建 `topics/<topic-slug>/` 主题档案，也不必创建 `context.json`；但凡实际取得搜索响应或来源内容，仍须完整保存到本次任务选定的研究工作目录。简单查询不建档案，不等于可以丢弃原始材料。
 
 ## 研究流程
 
@@ -78,17 +80,17 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 
 需要 Node.js 26.12.1 或更新版本。
 
-\`\`\`sh
+```sh
 npm install
 npm run extract:office -- ./资料.docx --format md
 npm run extract:pdf -- ./报告.pdf --format json --output ./报告.json
 npm run analyze:visual -- ./截图.png --prompt "分析页面功能、信息层级和异常"
 npm run analyze:visual -- ./扫描件.pdf --from-page 1 --to-page 5 --prompt "分析页面内容和关键视觉信息" --workdir ./topics/<topic-slug>
-\`\`\`
+```
 
 由当前 Agent 直接执行研究、不通过脚本内模型调用时，脚本提供确定性准备与结果导入入口：
 
-\`\`\`sh
+```sh
 # 视觉分析：只渲染页面并输出清单；当前 Agent 看图后写出结果 JSON
 node .scripts/analyze-visual.js ./扫描件.pdf --from-page 1 --to-page 5 --prompt "分析页面内容" --prepare --workdir ./topics/<topic-slug>
 node .scripts/analyze-visual.js --manifest <manifest.json> --result <agent-result.json>
@@ -96,31 +98,31 @@ node .scripts/analyze-visual.js --manifest <manifest.json> --result <agent-resul
 # 批量预分析：导出待打标批次；当前 Agent 产出标签后导入并建立索引
 node .scripts/pre-analyze.js prepare --dir ./original
 node .scripts/pre-analyze.js index --tags-from <批次目录> --dir ./original
-\`\`\`
+```
 
-- Office/PDF 提取使用 \`officeparser\`。
-- Smart Function 默认使用 Microsoft Copilot SDK（配置 \`COPILOT_GITHUB_TOKEN\` 或 \`GITHUB_TOKEN\`，可选 \`COPILOT_MODEL\`、\`COPILOT_HOME\`）；也可切换到 Workbuddy SDK（\`@tencent-ai/agent-sdk\`）。
+- Office/PDF 提取使用 `officeparser`。
+- Smart Function 默认使用 Microsoft Copilot SDK（配置 `COPILOT_GITHUB_TOKEN` 或 `GITHUB_TOKEN`，可选 `COPILOT_MODEL`、`COPILOT_HOME`）；也可切换到 Workbuddy SDK（`@tencent-ai/agent-sdk`）。
 - Workbuddy SDK 配置方式：
-  - 开关：\`SMART_FUNC_PROVIDER=workbuddy\`，或 \`smartFunc({ provider: 'workbuddy', ... })\`、\`analyze-visual.js --provider workbuddy\`。
-  - 认证与环境：与 vocal-saga 一致，默认纯 \`query()\` 复用 CodeBuddy CLI 原生登录态（先在普通终端运行 \`codebuddy\` 并执行 \`/login\`），**不注入 \`CODEBUDDY_AUTH_TOKEN\`、\`ACC_PRODUCT_CONFIG_PATH\` 或 \`CODEBUDDY_BASE_URL\`**，不解密桌面凭据；同时清除宿主进程遗留的认证、网关、产品配置和 \`CODEBUDDY_INTERNET_ENVIRONMENT\` 等变量，避免污染共享登录态。子 CLI 默认在独立干净目录 \`~/.saga-deep-research/workbuddy-workspace\` 运行（\`WORKBUDDY_WORKDIR\` 可改），避免加载代码仓库上下文。\`WORKBUDDY_BASE_URL\` / \`WORKBUDDY_AUTH_TOKEN\` / \`WORKBUDDY_AUTH_FILE_PATH\` / \`WORKBUDDY_PRODUCT_CONFIG_PATH\` 仅在显式设置时才传给子进程（\`WORKBUDDY_AUTH_TOKEN\` 走不支持自动刷新的 \`custom-token\`）。
-  - 模型：默认 \`fast\`（或 \`flash\`）链 \`hy4.1-flash\`（免费）→ \`kimi-k3.2-flash\` → \`deepseek-v4.1-flash\`（首模型为 \`model\`，下一个不同模型作为 SDK \`fallbackModel\` 传给单次 \`query()\`）；\`normal\` 链 \`kimi-k3.2-flash\` → \`hy4.1-flash\` → \`deepseek-v4.1-flash\`；\`power\`（或 \`strong\`）/\`--tier power\` 使用 \`minimax-m4\`；\`--model\` / \`WORKBUDDY_MODEL\` 可固定指定主模型。鉴权失败（401）直接报错并提示 \`/login\`，不为每个候选模型反复拉起子进程。
-  - 思考设置：无显式配置时默认 \`thinking: { type: 'disabled' }\` + \`effort: 'low'\`（与 vocal-saga 无 taskProfile 的旧调用一致）；\`WORKBUDDY_EFFORT\` 或 \`--effort\` 控制 effort 并原样透传给 SDK。超时默认 \`300000ms\`（\`WORKBUDDY_TIMEOUT_MS\`）。
-- 视觉分析直接发送图片附件（Workbuddy 通道以 base64 图像块发送）；PDF 页面通过 Poppler 的 \`pdftoppm\` 渲染，不使用 OCR。单次最多 20 张图像。
-- 研究产物写入对应的 topic 目录或用户指定的仓库内路径，提交到 Git；可再生成的索引等派生数据写入 \`.data/\`，同样纳入 Git。SDK 登录态和凭据使用仓库外用户目录。
+  - 开关：`SMART_FUNC_PROVIDER=workbuddy`，或 `smartFunc({ provider: 'workbuddy', ... })`、`analyze-visual.js --provider workbuddy`。
+  - 认证与环境：与 vocal-saga 一致，默认纯 `query()` 复用 CodeBuddy CLI 原生登录态（先在普通终端运行 `codebuddy` 并执行 `/login`），**不注入 `CODEBUDDY_AUTH_TOKEN`、`ACC_PRODUCT_CONFIG_PATH` 或 `CODEBUDDY_BASE_URL`**，不解密桌面凭据；同时清除宿主进程遗留的认证、网关、产品配置和 `CODEBUDDY_INTERNET_ENVIRONMENT` 等变量，避免污染共享登录态。子 CLI 默认在独立干净目录 `~/.saga-deep-research/workbuddy-workspace` 运行（`WORKBUDDY_WORKDIR` 可改），避免加载代码仓库上下文。`WORKBUDDY_BASE_URL` / `WORKBUDDY_AUTH_TOKEN` / `WORKBUDDY_AUTH_FILE_PATH` / `WORKBUDDY_PRODUCT_CONFIG_PATH` 仅在显式设置时才传给子进程（`WORKBUDDY_AUTH_TOKEN` 走不支持自动刷新的 `custom-token`）。
+  - 模型：默认 `fast`（或 `flash`）链 `hy4.1-flash`（免费）→ `kimi-k3.2-flash` → `deepseek-v4.1-flash`（首模型为 `model`，下一个不同模型作为 SDK `fallbackModel` 传给单次 `query()`）；`normal` 链 `kimi-k3.2-flash` → `hy4.1-flash` → `deepseek-v4.1-flash`；`power`（或 `strong`）/`--tier power` 使用 `minimax-m4`；`--model` / `WORKBUDDY_MODEL` 可固定指定主模型。鉴权失败（401）直接报错并提示 `/login`，不为每个候选模型反复拉起子进程。
+  - 思考设置：无显式配置时默认 `thinking: { type: 'disabled' }` + `effort: 'low'`（与 vocal-saga 无 taskProfile 的旧调用一致）；`WORKBUDDY_EFFORT` 或 `--effort` 控制 effort 并原样透传给 SDK。超时默认 `300000ms`（`WORKBUDDY_TIMEOUT_MS`）。
+- 视觉分析直接发送图片附件（Workbuddy 通道以 base64 图像块发送）；PDF 页面通过 Poppler 的 `pdftoppm` 渲染，不使用 OCR。单次最多 20 张图像。
+- 研究产物写入对应的 topic 目录或用户指定的仓库内路径，提交到 Git；可再生成的索引等派生数据写入 `.data/`，同样纳入 Git。SDK 登录态和凭据使用仓库外用户目录。
 
 ## 独立的批量预分析
 
 预分析不属于 Deep Research，也不会被研究 Agent 实时触发。它在研究前由用户显式批量运行，对指定目录提取文本、生成摘要和标签、批量创建 Embedding，并建立 SQLite FTS5/BM25 全文索引。
 
-\`\`\`sh
+```sh
 # 默认扫描当前仓库；也可指定原始材料目录
 npm run pre-analyze -- --dir ./original
 
 # 显式执行语义 + BM25 混合检索
 npm run pre-analyze:search -- "Snowflake micro-partition pruning"
-\`\`\`
+```
 
-默认直接调用 OpenAI Embeddings API（\`text-embedding-3-small\`），也可配置其他兼容 API；不依赖 Ollama 或本地 Embedding 服务。标签生成复用 Smart Function 当前配置的模型（\`SMART_FUNC_PROVIDER\` 可选 \`copilot\` 或 \`workbuddy\`）；由当前 Agent 生成标签时，使用 \`prepare\` 导出批次并通过 \`index --tags-from\` 导入。索引位于 \`.data/pre-analysis/index.sqlite\`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
+默认直接调用 OpenAI Embeddings API（`text-embedding-3-small`），也可配置其他兼容 API；不依赖 Ollama 或本地 Embedding 服务。标签生成复用 Smart Function 当前配置的模型（`SMART_FUNC_PROVIDER` 可选 `copilot` 或 `workbuddy`）；由当前 Agent 生成标签时，使用 `prepare` 导出批次并通过 `index --tags-from` 导入。索引位于 `.data/pre-analysis/index.sqlite`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
 
 ## 引用检查
 
@@ -128,9 +130,9 @@ npm run pre-analyze:search -- "Snowflake micro-partition pruning"
 
 可用轻量脚本检查报告中的脚注引用是否缺少定义、是否有重复定义：
 
-\`\`\`sh
+```sh
 npm run check:citations -- ./研究报告.md
-\`\`\`
+```
 
 该检查只验证脚注引用结构，不判断引用是否真的支持结论，也不代替人工核对原文。研究材料与证据原则见[研究材料与证据](docs/evidence-and-source-quality.md)。
 

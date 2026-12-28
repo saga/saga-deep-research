@@ -29,8 +29,17 @@
       "to": "2026-12-28",
       "as_of": "2026-12-28"
     },
-    "geography": ["美国", "欧盟", "中国（仅作对比注记）"],
-    "domains": ["金融服务", "投资研究", "信息检索", "AI 治理"],
+    "geography": [
+      "美国",
+      "欧盟",
+      "中国（仅作对比注记）"
+    ],
+    "domains": [
+      "金融服务",
+      "投资研究",
+      "信息检索",
+      "AI 治理"
+    ],
     "definitions": [
       "Deep Research：以多步检索、阅读、交叉核对与综合为特征，产出带来源依据的研究结论的 Agent 能力，不等同于单次 RAG 问答。",
       "投资研究：为投资决策提供事实、分析与判断依据的研究活动，包括公司/行业研究、事件跟踪、尽职调查与投委会材料准备。"
@@ -49,8 +58,18 @@
         "status": "已完成",
         "question": "核实 AlphaSense 产品架构、数据源、AI/Deep Research 功能、权限与合规机制",
         "scope": "官方站点、帮助中心、安全页、新闻稿与独立评测；截至 2026-12-28",
-        "keywords": ["AlphaSense Deep Research", "Smart Summaries", "Generative Search", "SuperAnalyst", "Expert Insights", "citation accuracy"],
-        "target_sources": ["AlphaSense 官方产品/帮助/安全文档", "独立评测与行业媒体"],
+        "keywords": [
+          "AlphaSense Deep Research",
+          "Smart Summaries",
+          "Generative Search",
+          "SuperAnalyst",
+          "Expert Insights",
+          "citation accuracy"
+        ],
+        "target_sources": [
+          "AlphaSense 官方产品/帮助/安全文档",
+          "独立评测与行业媒体"
+        ],
         "expected_output": "能力清单、授权与权限机制、厂商陈述与独立证据边界"
       },
       {
@@ -58,8 +77,18 @@
         "status": "已完成",
         "question": "梳理投资研究工作流、痛点与金融 AI 监管/模型风险约束",
         "scope": "买方/卖方投研流程；SEC/FINRA/美联储、MiFID II、EU AI Act；中国仅作对比注记",
-        "keywords": ["investment research workflow", "FINRA 24-09", "SEC AI washing", "SR 26-2", "MiFID II Article 36", "EU AI Act timeline"],
-        "target_sources": ["监管官方原文", "行业调查与机构公开实践"],
+        "keywords": [
+          "investment research workflow",
+          "FINRA 24-09",
+          "SEC AI washing",
+          "SR 26-2",
+          "MiFID II Article 36",
+          "EU AI Act timeline"
+        ],
+        "target_sources": [
+          "监管官方原文",
+          "行业调查与机构公开实践"
+        ],
         "expected_output": "监管条款定位与系统设计约束映射"
       },
       {
@@ -67,8 +96,20 @@
         "status": "已完成",
         "question": "梳理投研 Deep Research 的技术设计要素、评估基准、竞品差异与落地取舍",
         "scope": "金融文档解析、授权前置检索、引文锚定、Deep Research 架构、评估基准、竞品定位、成本/时延/授权取舍",
-        "keywords": ["FinanceBench", "DocFinQA", "DeepResearch Bench", "ALCE", "authorization-first retrieval", "citation grounding"],
-        "target_sources": ["arXiv/ACL/EMNLP 论文", "官方工程博客", "独立基准", "竞品官方材料"],
+        "keywords": [
+          "FinanceBench",
+          "DocFinQA",
+          "DeepResearch Bench",
+          "ALCE",
+          "authorization-first retrieval",
+          "citation grounding"
+        ],
+        "target_sources": [
+          "arXiv/ACL/EMNLP 论文",
+          "官方工程博客",
+          "独立基准",
+          "竞品官方材料"
+        ],
         "expected_output": "分层架构依据、评估指标清单、失败模式与缓解、竞品差异与落地取舍"
       }
     ],
@@ -167,19 +208,13 @@
       "不提供具体证券投资建议",
       "不把搜索摘要当作原文引用"
     ],
-    "preferred_sources": ["官方产品文档", "监管原文", "论文与基准", "独立评测"],
+    "preferred_sources": [
+      "官方产品文档",
+      "监管原文",
+      "论文与基准",
+      "独立评测"
+    ],
     "source_exclusions": [],
-    "model_routing": {
-      "flash": "hy4.1-flash",
-      "normal": "kimi-k3.2-flash",
-      "power": "minimax-m4",
-      "intended_allocation": {
-        "flash": ["查询词变体与元数据提取", "来源索引字段规范化", "重复候选识别", "脚注/格式确定性检查"],
-        "normal": ["方向分析", "常规来源审查", "章节初稿", "常规 Gate 审查"],
-        "power": ["核心问题重构", "跨方向综合", "冲突证据裁决", "最终报告与最终 Gate"]
-      },
-      "execution_note": "当前会话在 WorkBuddy 桌面内运行；独立 Workbuddy SDK 的 CodeBuddy CLI 登录态返回 401 Authentication required，无法在脚本中实际调用上述三个模型。研究按该档位分工执行，实际由当前会话 Agent 完成；Gate 使用独立 Agent 上下文，模型独立性有限。2026-12-28 重跑仍受同一限制，且宿主无 Bash/项目子代理，详见 runs/2026-12-28/execution-log.md 与根目录分析文件。"
-    },
     "budget": {
       "max_search_calls": null,
       "max_parallel_agents": 3,
@@ -196,18 +231,90 @@
   },
   "evidence": {
     "important_sources": [
-      { "id": "S01", "title": "What is AlphaSense?", "url": "https://www.alpha-sense.com/resources/product-articles/what-is-alphasense/", "date": "Last updated 2026-11-25", "type": "厂商陈述" },
-      { "id": "S07", "title": "Introducing Deep Research in AlphaSense", "url": "https://www.alpha-sense.com/resources/product-articles/introducing-deep-research-in-alphasense", "date": "2025-06-13", "type": "厂商陈述" },
-      { "id": "S12", "title": "Generative AI Security", "url": "https://www.alpha-sense.com/security/generative-ai-security/", "date": "未知", "type": "厂商陈述" },
-      { "id": "S18", "title": "Creating Value from Big Data in the Investment Management Process: A Workflow Analysis", "url": "https://rpc.cfainstitute.org/sites/default/files/docs/research-reports/creating-value-from-big-data_online.pdf", "date": "2025-01", "type": "行业调查" },
-      { "id": "S22", "title": "FINRA Regulatory Notice 24-09", "url": "https://www.finra.org/rules-guidance/notices/24-09", "date": "2024-06-27", "type": "监管原文" },
-      { "id": "S23", "title": "SR 26-2: Revised Guidance on Model Risk Management", "url": "https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm", "date": "2026-04-17", "type": "监管原文" },
-      { "id": "S24", "title": "Commission Delegated Regulation (EU) 2017/565 Art 36", "url": "https://www.legislation.gov.uk/eur/2017/565/article/36/adopted?view=plain", "date": "2016-04-25", "type": "法规原文" },
-      { "id": "S30", "title": "Authorization-First Retrieval", "url": "https://aclanthology.org/2026.trustnlp-main.15/", "date": "2026-07", "type": "论文" },
-      { "id": "S36", "title": "Enabling LLMs to Generate Text with Citations (ALCE)", "url": "https://aclanthology.org/2023.emnlp-main.398/", "date": "2023", "type": "论文" },
-      { "id": "S39", "title": "DeepResearch Bench", "url": "https://deepresearch-bench.github.io", "date": "2025-06-13", "type": "基准" },
-      { "id": "S45", "title": "Introducing Due Diligence Workspace", "url": "https://www.alpha-sense.com/resources/product-articles/due-diligence-workspace/", "date": "2026-05-26", "type": "厂商陈述" },
-      { "id": "S46", "title": "AlphaSense Announces Native Integration with SS&C Intralinks", "url": "https://www.alpha-sense.com/resources/product-articles/alphasense-intralinks-partnership/", "date": "2026-06-11", "type": "厂商陈述" }
+      {
+        "id": "S01",
+        "title": "What is AlphaSense?",
+        "url": "https://www.alpha-sense.com/resources/product-articles/what-is-alphasense/",
+        "date": "Last updated 2026-11-25",
+        "type": "厂商陈述"
+      },
+      {
+        "id": "S07",
+        "title": "Introducing Deep Research in AlphaSense",
+        "url": "https://www.alpha-sense.com/resources/product-articles/introducing-deep-research-in-alphasense",
+        "date": "2025-06-13",
+        "type": "厂商陈述"
+      },
+      {
+        "id": "S12",
+        "title": "Generative AI Security",
+        "url": "https://www.alpha-sense.com/security/generative-ai-security/",
+        "date": "未知",
+        "type": "厂商陈述"
+      },
+      {
+        "id": "S18",
+        "title": "Creating Value from Big Data in the Investment Management Process: A Workflow Analysis",
+        "url": "https://rpc.cfainstitute.org/sites/default/files/docs/research-reports/creating-value-from-big-data_online.pdf",
+        "date": "2025-01",
+        "type": "行业调查"
+      },
+      {
+        "id": "S22",
+        "title": "FINRA Regulatory Notice 24-09",
+        "url": "https://www.finra.org/rules-guidance/notices/24-09",
+        "date": "2024-06-27",
+        "type": "监管原文"
+      },
+      {
+        "id": "S23",
+        "title": "SR 26-2: Revised Guidance on Model Risk Management",
+        "url": "https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm",
+        "date": "2026-04-17",
+        "type": "监管原文"
+      },
+      {
+        "id": "S24",
+        "title": "Commission Delegated Regulation (EU) 2017/565 Art 36",
+        "url": "https://www.legislation.gov.uk/eur/2017/565/article/36/adopted?view=plain",
+        "date": "2016-04-25",
+        "type": "法规原文"
+      },
+      {
+        "id": "S30",
+        "title": "Authorization-First Retrieval",
+        "url": "https://aclanthology.org/2026.trustnlp-main.15/",
+        "date": "2026-07",
+        "type": "论文"
+      },
+      {
+        "id": "S36",
+        "title": "Enabling LLMs to Generate Text with Citations (ALCE)",
+        "url": "https://aclanthology.org/2023.emnlp-main.398/",
+        "date": "2023",
+        "type": "论文"
+      },
+      {
+        "id": "S39",
+        "title": "DeepResearch Bench",
+        "url": "https://deepresearch-bench.github.io",
+        "date": "2025-06-13",
+        "type": "基准"
+      },
+      {
+        "id": "S45",
+        "title": "Introducing Due Diligence Workspace",
+        "url": "https://www.alpha-sense.com/resources/product-articles/due-diligence-workspace/",
+        "date": "2026-05-26",
+        "type": "厂商陈述"
+      },
+      {
+        "id": "S46",
+        "title": "AlphaSense Announces Native Integration with SS&C Intralinks",
+        "url": "https://www.alpha-sense.com/resources/product-articles/alphasense-intralinks-partnership/",
+        "date": "2026-06-11",
+        "type": "厂商陈述"
+      }
     ],
     "verified_findings": [
       "AlphaSense Deep Research 五步流程与行内引文为官方陈述（S07）；98% 引文准确率为厂商自报，无独立复测（S12）",
@@ -276,25 +383,77 @@
   ],
   "artifacts": {
     "working_files": [
-      { "type": "source-index", "path": "source-index.md", "purpose": "上一轮稳定来源 ID、类型、日期、阅读状态与定位" },
-      { "type": "gate-reviews", "path": "gate-reviews.md", "purpose": "上一轮独立 Gate 审查决定、问题定位与处理状态" },
-      { "type": "rerun-plan", "path": "runs/2026-12-28/research-plan.md", "purpose": "重跑研究计划、问题-方向映射、H1–H3 假设与 Gate 计划" },
-      { "type": "rerun-source-index", "path": "runs/2026-12-28/source-index.md", "purpose": "重跑来源索引：S01–S48、复核状态、冲突与受限记录" },
-      { "type": "rerun-analysis", "path": "runs/2026-12-28/analysis.md", "purpose": "重跑证据分析：定量复算、冲突、失败模式与 H3 检验" },
-      { "type": "rerun-gate-reviews", "path": "runs/2026-12-28/gate-reviews.md", "purpose": "重跑 Gate 0–6 决策、问题与处理" },
-      { "type": "rerun-execution-log", "path": "runs/2026-12-28/execution-log.md", "purpose": "重跑阶段、工具限制、访问记录与决策" },
-      { "type": "execution-issue-analysis", "path": "../../investment-research-deep-research-rerun-analysis.md", "purpose": "根目录执行问题分析文件" }
+      {
+        "type": "source-index",
+        "path": "source-index.md",
+        "purpose": "上一轮稳定来源 ID、类型、日期、阅读状态与定位"
+      },
+      {
+        "type": "gate-reviews",
+        "path": "gate-reviews.md",
+        "purpose": "上一轮独立 Gate 审查决定、问题定位与处理状态"
+      },
+      {
+        "type": "rerun-plan",
+        "path": "runs/2026-12-28/research-plan.md",
+        "purpose": "重跑研究计划、问题-方向映射、H1–H3 假设与 Gate 计划"
+      },
+      {
+        "type": "rerun-source-index",
+        "path": "runs/2026-12-28/source-index.md",
+        "purpose": "重跑来源索引：S01–S48、复核状态、冲突与受限记录"
+      },
+      {
+        "type": "rerun-analysis",
+        "path": "runs/2026-12-28/analysis.md",
+        "purpose": "重跑证据分析：定量复算、冲突、失败模式与 H3 检验"
+      },
+      {
+        "type": "rerun-gate-reviews",
+        "path": "runs/2026-12-28/gate-reviews.md",
+        "purpose": "重跑 Gate 0–6 决策、问题与处理"
+      },
+      {
+        "type": "rerun-execution-log",
+        "path": "runs/2026-12-28/execution-log.md",
+        "purpose": "重跑阶段、工具限制、访问记录与决策"
+      },
+      {
+        "type": "execution-issue-analysis",
+        "path": "../../investment-research-deep-research-rerun-analysis.md",
+        "purpose": "根目录执行问题分析文件"
+      }
     ],
     "final_outputs": [
-      { "type": "report", "path": "report.md", "status": "completed", "note": "上一轮报告" },
-      { "type": "rerun-report", "path": "runs/2026-12-28/report.md", "status": "completed", "note": "本轮重跑报告（2026-12-28）" },
-      { "type": "execution-issue-analysis", "path": "../../investment-research-deep-research-rerun-analysis.md", "status": "completed" }
+      {
+        "type": "report",
+        "path": "report.md",
+        "status": "completed",
+        "note": "上一轮报告"
+      },
+      {
+        "type": "rerun-report",
+        "path": "runs/2026-12-28/report.md",
+        "status": "completed",
+        "note": "本轮重跑报告（2026-12-28）"
+      },
+      {
+        "type": "execution-issue-analysis",
+        "path": "../../investment-research-deep-research-rerun-analysis.md",
+        "status": "completed"
+      }
     ],
     "external_references": []
   },
   "execution": {
     "active_skill": "deep-research",
-    "loaded_skills": ["deep-research", "web-research", "source-evidence-review", "synthesis", "research-gate"],
+    "loaded_skills": [
+      "deep-research",
+      "web-research",
+      "source-evidence-review",
+      "synthesis",
+      "research-gate"
+    ],
     "completed_steps": [
       "上一轮：研究简报与方向拆分（三方向并行调查）",
       "上一轮：资料搜集与原文核对",
@@ -314,13 +473,53 @@
     ],
     "blocked_items": [],
     "gate_reviews": [
-      { "round": 1, "decision": "REVISE", "path": "gate-reviews.md" },
-      { "round": 2, "decision": "PASS_WITH_ACTIONS", "path": "gate-reviews.md", "residual_actions_completed": true },
-      { "round": 3, "run_id": "2026-12-28", "gate": "Gate 0/1", "decision": "PASS_WITH_ACTIONS", "path": "runs/2026-12-28/gate-reviews.md" },
-      { "round": 3, "run_id": "2026-12-28", "gate": "Gate 2/3", "decision": "PASS_WITH_ACTIONS", "path": "runs/2026-12-28/gate-reviews.md" },
-      { "round": 3, "run_id": "2026-12-28", "gate": "Gate 4", "decision": "PASS_WITH_ACTIONS", "path": "runs/2026-12-28/gate-reviews.md" },
-      { "round": 3, "run_id": "2026-12-28", "gate": "Gate 5", "decision": "PASS_WITH_ACTIONS", "path": "runs/2026-12-28/gate-reviews.md" },
-      { "round": 3, "run_id": "2026-12-28", "gate": "Gate 6", "decision": "PASS_WITH_ACTIONS", "conclusion": "complete", "path": "runs/2026-12-28/gate-reviews.md" }
+      {
+        "round": 1,
+        "decision": "REVISE",
+        "path": "gate-reviews.md"
+      },
+      {
+        "round": 2,
+        "decision": "PASS_WITH_ACTIONS",
+        "path": "gate-reviews.md",
+        "residual_actions_completed": true
+      },
+      {
+        "round": 3,
+        "run_id": "2026-12-28",
+        "gate": "Gate 0/1",
+        "decision": "PASS_WITH_ACTIONS",
+        "path": "runs/2026-12-28/gate-reviews.md"
+      },
+      {
+        "round": 3,
+        "run_id": "2026-12-28",
+        "gate": "Gate 2/3",
+        "decision": "PASS_WITH_ACTIONS",
+        "path": "runs/2026-12-28/gate-reviews.md"
+      },
+      {
+        "round": 3,
+        "run_id": "2026-12-28",
+        "gate": "Gate 4",
+        "decision": "PASS_WITH_ACTIONS",
+        "path": "runs/2026-12-28/gate-reviews.md"
+      },
+      {
+        "round": 3,
+        "run_id": "2026-12-28",
+        "gate": "Gate 5",
+        "decision": "PASS_WITH_ACTIONS",
+        "path": "runs/2026-12-28/gate-reviews.md"
+      },
+      {
+        "round": 3,
+        "run_id": "2026-12-28",
+        "gate": "Gate 6",
+        "decision": "PASS_WITH_ACTIONS",
+        "conclusion": "complete",
+        "path": "runs/2026-12-28/gate-reviews.md"
+      }
     ],
     "rerun": {
       "run_id": "2026-12-28",
@@ -329,6 +528,45 @@
       "status": "completed",
       "note": "完整重跑；保留上一轮根目录产物，本轮产物在 runs/2026-12-28/；执行问题见根目录 investment-research-deep-research-rerun-analysis.md",
       "model_routing_note": "按 Flash/Normal/Power 档位组织任务，但宿主只能单模型执行；Gate 使用内置 general-purpose 独立上下文、同底层模型；未实际调用固定模型名"
+    },
+    "model_routing": {
+      "policy_reference": ".skills/deep-research/references/model-routing.md",
+      "planned_host_mapping": {
+        "flash": "hy4.1-flash",
+        "normal": "kimi-k3.2-flash",
+        "power": "minimax-m4"
+      },
+      "intended_allocation": {
+        "flash": [
+          "查询词变体与元数据提取",
+          "来源索引字段规范化",
+          "重复候选识别",
+          "脚注/格式确定性检查"
+        ],
+        "normal": [
+          "方向分析",
+          "常规来源审查",
+          "章节初稿",
+          "常规 Gate 审查"
+        ],
+        "power": [
+          "核心问题重构",
+          "跨方向综合",
+          "冲突证据裁决",
+          "最终报告与最终 Gate"
+        ]
+      },
+      "actual_execution": "single-model",
+      "execution_note": "当前会话在 WorkBuddy 桌面内运行；独立 Workbuddy SDK 的 CodeBuddy CLI 登录态返回 401 Authentication required，无法在脚本中实际调用上述三个模型。研究按该档位分工执行，实际由当前会话 Agent 完成；Gate 使用独立 Agent 上下文，模型独立性有限。2026-12-28 重跑仍受同一限制，且宿主无 Bash/项目子代理，详见 runs/2026-12-28/execution-log.md 与根目录分析文件。"
+    },
+    "raw_archive_audit": {
+      "status": "missing_legacy",
+      "audited_at": "2026-12-28",
+      "scope": [
+        "topics/investment-research-deep-research/source-index.md",
+        "topics/investment-research-deep-research/runs/2026-12-28/source-index.md"
+      ],
+      "finding": "本次检查的仓库树中未找到上述来源索引对应的完整搜索响应和来源原始内容文件；现有索引记录了 URL、元数据和定位，但这些信息不等同于原始内容。历史工具响应无法从当前仓库恢复，不能伪造或以当前重新访问结果冒充历史快照。后续重新获取时应作为新的捕获记录，保存完整响应、获取时间、实际表示、哈希和完整性状态。"
     }
   },
   "handoff": {
