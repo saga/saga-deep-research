@@ -1,5 +1,7 @@
 # 金融服务投资研究场景下的 Deep Research 系统设计（以 AlphaSense 为参照）
 
+> 注：本文件为上一轮（2026-12-27）报告，保留为基线。2026-12-28 完整重跑版本见 `runs/2026-12-28/report.md`；重跑已修正部分引用不支持、来源错配与口径问题，执行问题见根目录 `investment-research-deep-research-rerun-analysis.md`。
+
 > 研究基准日：2026-12-27｜核心问题：面向买方/卖方投资研究，如何设计一套可落地的 Deep Research 系统；AlphaSense 提供了哪些可借鉴设计，哪些不能照搬。
 > 证据约定：区分「已核实」「来源陈述」「计算结果」「推断」「争议/未知」；厂商自述不作独立验证。脚注 ID 与 `source-index.md` 一致，仅用于追溯，不代表可信度等级。
 > 执行限制：按用户指定的模型档位分工组织研究（Flash `hy4.1-flash`、Normal `kimi-k3.2-flash`、Power `minimax-m4`），记录于 `context.json`；当前会话独立 Workbuddy SDK 的 CodeBuddy CLI 登录态返回 401，无法在脚本中实际调用这三个模型，故研究由当前会话 Agent 执行，Gate 采用独立 Agent 上下文但底层模型相同，独立性有限。
