@@ -26,7 +26,8 @@
     "gate:research": "node .scripts/research-workdir.js gate",
     "test:research-workdir": "node --test .scripts/test-research-workdir.js",
     "check:report-quality": "node .scripts/check-report-quality.js",
-    "test:report-quality": "node --test .scripts/test-report-quality.js"
+    "test:report-quality": "node --test .scripts/test-report-quality.js",
+    "research:checkpoint": "node .scripts/research-workdir.js checkpoint"
   },
   "dependencies": {
     "@microsoft/copilot-sdk": "^2.0.16",
