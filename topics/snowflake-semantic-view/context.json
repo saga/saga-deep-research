@@ -1,0 +1,319 @@
+{
+  "schema_version": "1.0.0",
+  "context_id": "snowflake-semantic-view",
+  "status": "in_progress",
+  "updated_at": "2026-12-28",
+  "language": "zh-CN",
+  "topic": {
+    "title": "Snowflake Semantic View 到底该怎么建立",
+    "slug": "snowflake-semantic-view",
+    "question": "在 Snowflake 中，如何正确、可维护地建立 Semantic View，使其能被 Cortex Analyst、Cortex Agents、SQL 与 BI 工具稳定消费？包括对象模型与 DDL/YAML 写法、建模规则、AI 元数据、权限与发布、验证与迭代，以及限制与常见坑。",
+    "background": "Snowflake 自 2025 年推出 Semantic View（schema 级对象，原生存放语义模型，替代 stage 上的 Cortex Analyst YAML 语义模型），并在 2026-02-03 让 Semantic View Autopilot 正式 GA。官方文档提供了 DDL/YAML 语法、验证规则、建模与部署最佳实践，但页面之间对部分能力（ALTER、多对多、Terraform、评估工具）存在版本漂移；用户需要一份可操作的建立方法，而不是概念介绍。",
+    "decision_or_use": "用于在 Snowflake 中落地语义层：选择创建方式（DDL/YAML/Autopilot/dbt）、确定对象模型与 DDL 模板、建立建模与评审清单、设计权限/部署/评估流程，并规避已知限制与常见坑。"
+  },
+  "scope": {
+    "include": [
+      "Snowflake Semantic View 的对象模型与 CREATE SEMANTIC VIEW DDL 语法（TABLES/RELATIONSHIPS/FACTS/DIMENSIONS/METRICS 及 AI 元数据）",
+      "YAML 规范、YAML 与 DDL 的差异、YAML 转 Semantic View 的路径",
+      "官方建模最佳实践：范围、描述、同义词、关系、度量、过滤器、已验证查询、自定义指令、Cortex Search、评估闭环",
+      "创建与发布方式：Snowsight Autopilot、Semantic Studio、SQL DDL、dbt_semantic_view、Git/CI/CD",
+      "权限、行访问/掩码策略、物化、查询与监控",
+      "限制、文档冲突、第三方批评与未解决问题"
+    ],
+    "exclude": [
+      "具体企业的 Snowflake 账号配置、成本报价与合同条款",
+      "与 Snowflake Semantic View 无关的通用语义层/数据治理产品评测",
+      "Databricks Metric Views、dbt Semantic Layer、Looker LookML 的完整实现细节（仅作边界对比）"
+    ],
+    "time_range": {
+      "from": "2025-06-01",
+      "to": "2026-12-28",
+      "as_of": "2026-12-28"
+    },
+    "geography": [
+      "Snowflake 云平台（英文官方文档为主，辅以中文第三方资料）"
+    ],
+    "domains": [
+      "数据平台",
+      "语义层",
+      "Cortex Analyst / Cortex Agents",
+      "BI 与数据治理"
+    ],
+    "definitions": [
+      "Semantic View：Snowflake 的 schema 级对象，在数据库中存储逻辑表、关系、事实、维度、度量及 AI 元数据，可由 SQL、Cortex Analyst、Cortex Agents、BI 工具消费。",
+      "Legacy semantic model（stage API）：早期 Cortex Analyst 使用的 stage 上 YAML 文件；Semantic View 为其原生替代，文档建议新实现一律使用 Semantic View。",
+      "逻辑表（logical table）：Semantic View 中对物理表/视图或 SQL 查询的业务实体映射，可带别名、主键、唯一键、同义词、注释。",
+      "Facts / Dimensions / Metrics：分别为行级数值属性（辅助概念）、分类/分组属性、聚合指标（含派生指标与窗口函数指标）。",
+      "AI 元数据：描述、样例值、同义词、过滤器（LABELS=FILTER）、已验证查询（AI_VERIFIED_QUERIES）、自定义指令（AI_SQL_GENERATION / AI_QUESTION_CATEGORIZATION）等面向 LLM 的语义上下文。"
+    ]
+  },
+  "research_plan": {
+    "questions": [
+      "Q1：Semantic View 的对象模型与 DDL 语法是什么？最少需要哪些子句，顺序与约束是什么？",
+      "Q2：有哪些创建/编写路径（Snowsight Autopilot、Semantic Studio、DDL、YAML、dbt、Terraform），各自适合什么场景？",
+      "Q3：如何正确建模——逻辑表、主键/唯一键、关系、事实/维度/度量、粒度与表达式规则、过滤器、已验证查询、自定义指令、Cortex Search？",
+      "Q4：如何做权限、发布、版本控制、物化与监控？",
+      "Q5：如何验证与迭代（语法/验证规则、查询方式、原生评估、建议面板）？",
+      "Q6：有哪些限制、文档冲突、失败模式与第三方批评？哪些仍未知？"
+    ],
+    "directions": [
+      {
+        "id": "authoring-model",
+        "status": "已完成",
+        "question": "Semantic View 的对象模型、DDL/YAML 语法、创建路径与格式选择",
+        "scope": "CREATE SEMANTIC VIEW 语法与参数、验证规则、YAML 规范、YAML vs DDL、创建接口（Autopilot/Studio/DDL/YAML/dbt）",
+        "keywords": [
+          "CREATE SEMANTIC VIEW",
+          "TABLES RELATIONSHIPS FACTS DIMENSIONS METRICS",
+          "YAML vs DDL",
+          "Semantic View Autopilot",
+          "Semantic Studio",
+          "SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML"
+        ],
+        "target_sources": [
+          "Snowflake SQL 参考与用户指南",
+          "官方工程博客与快速入门",
+          "dbt_semantic_view 包文档"
+        ],
+        "expected_output": "对象模型说明、最小可用 DDL 模板、创建路径决策表"
+      },
+      {
+        "id": "modeling-quality",
+        "status": "已完成",
+        "question": "如何建模才能让 Cortex Analyst/Agents 生成正确 SQL：范围、描述、关系、度量、过滤器、已验证查询、自定义指令、Cortex Search、评估闭环",
+        "scope": "官方建模最佳实践、验证规则中的粒度/表达式限制、过滤器与变量、评估方法",
+        "keywords": [
+          "semantic view best practices",
+          "descriptions",
+          "verified queries",
+          "custom instructions",
+          "filters",
+          "Cortex Search",
+          "Cortex Analyst evaluations"
+        ],
+        "target_sources": [
+          "Snowflake 建模与开发最佳实践文档",
+          "开发者指南",
+          "Cortex Analyst 评估文档"
+        ],
+        "expected_output": "建模步骤、评审清单、常见反模式与评估闭环"
+      },
+      {
+        "id": "ops-governance",
+        "status": "已完成",
+        "question": "权限、发布、版本控制、物化、共享与监控如何设计",
+        "scope": "RBAC、EXECUTE AS、行访问/掩码策略、CREATE OR ALTER vs REPLACE、COPY GRANTS、dbt/Git/CI、物化、共享、监控视图",
+        "keywords": [
+          "GRANT CREATE SEMANTIC VIEW",
+          "EXECUTE AS CALLER",
+          "COPY GRANTS",
+          "materialization",
+          "MAX_STALENESS",
+          "sharing semantic view"
+        ],
+        "target_sources": [
+          "Snowflake 权限与部署最佳实践",
+          "物化文档",
+          "官方工程博客"
+        ],
+        "expected_output": "权限矩阵、发布与变更管理流程、物化适用边界"
+      },
+      {
+        "id": "consumption-sql-bi",
+        "status": "已完成",
+        "question": "Semantic View 如何被 SQL、Cortex Analyst/Agents、REST API 与 BI 工具消费，有哪些查询限制与接入注意点",
+        "scope": "标准 SQL（FROM semantic_view + AGG）与 SEMANTIC_VIEW(...) 子句、查询权限与限制；Cortex Analyst / Cortex Agents / REST API；BI 工具集成与导入（Sigma、Omni、Hex、ThoughtSpot、Tableau/Power BI ingestion）；分享与 Listing",
+        "keywords": [
+          "SEMANTIC_VIEW clause",
+          "AGG function",
+          "Cortex Agents semantic view tool",
+          "Cortex Analyst REST API semantic_view",
+          "BI integration Sigma Omni Hex ThoughtSpot",
+          "Tableau Power BI ingestion"
+        ],
+        "target_sources": [
+          "Snowflake 查询文档与 SEMANTIC_VIEW 构造参考",
+          "Autopilot 与开发最佳实践文档",
+          "官方工程博客与新闻稿"
+        ],
+        "expected_output": "SQL 查询模板与限制、BI/Agent 消费方式与注意事项"
+      },
+      {
+        "id": "limits-counterevidence",
+        "status": "已完成",
+        "question": "限制、文档冲突、第三方批评与证据缺口",
+        "scope": "官方限制清单、页面间版本冲突、第三方分析（HyperFRAME、Aloudata 对比文）、未验证的厂商声明",
+        "keywords": [
+          "semantic view limitations",
+          "validation rules",
+          "many-to-many",
+          "change impact",
+          "documentation drift"
+        ],
+        "target_sources": [
+          "Snowflake 官方文档",
+          "独立研究机构评论",
+          "第三方对比文章"
+        ],
+        "expected_output": "限制清单、冲突表、反例与证据缺口"
+      }
+    ],
+    "exploration_leads": [
+      {
+        "lead": "Semantic View 核心对象与各子能力（IMPORTS、EXECUTE AS CALLER、LOD、窗口函数度量、range join、direct M:N）的精确 GA/Preview 状态与区域可用性",
+        "status": "待调查",
+        "source": "S01/S05/S09/S14/S20",
+        "related_question": "Q1/Q6",
+        "reopen_trigger": "需要为生产上线做版本合规确认或官方 release notes 可取得时"
+      },
+      {
+        "lead": "Autopilot 的共识提取在口径冲突、脏查询历史下的准确率与人工复核成本",
+        "status": "待调查",
+        "source": "S29/S27/S24",
+        "related_question": "Q2/Q6",
+        "reopen_trigger": "有独立评测或可复现实验数据时"
+      },
+      {
+        "lead": "Snowflake Terraform provider 是否已支持 semantic view 资源（S05 与 S12 冲突）",
+        "status": "待调查",
+        "source": "S05/S12",
+        "related_question": "Q2/Q4",
+        "reopen_trigger": "需要把 semantic view 纳入 Terraform IaC 时"
+      },
+      {
+        "lead": "Semantic View 相对原始 schema 的 SQL 生成准确率提升幅度（厂商声称 vs 独立测量）",
+        "status": "待调查",
+        "source": "S23/S29/S30",
+        "related_question": "Q3/Q6",
+        "reopen_trigger": "需要为立项建立基线或采购决策时"
+      }
+    ],
+    "success_criteria": [
+      "给出可直接照做的建立步骤与最小 DDL 模板，且每条语法/约束能定位到官方文档原文",
+      "覆盖 DDL、YAML、Autopilot、Semantic Studio、dbt 等创建路径及适用场景",
+      "明确区分已核实事实、官方声明、第三方观点与推断",
+      "列出并解释文档冲突、限制、失败模式与未知项，不把厂商声明写成独立事实",
+      "所有实际获取的网页与搜索响应均有原始捕获文件，索引与报告脚注可追溯"
+    ],
+    "deliverables": [
+      {
+        "type": "research-plan",
+        "path": "runs/2026-12-28/research-plan.md",
+        "status": "completed"
+      },
+      {
+        "type": "source-index",
+        "path": "runs/2026-12-28/source-index.md",
+        "status": "pending"
+      },
+      {
+        "type": "analysis",
+        "path": "runs/2026-12-28/analysis.md",
+        "status": "pending"
+      },
+      {
+        "type": "report",
+        "path": "runs/2026-12-28/report.md",
+        "status": "pending"
+      },
+      {
+        "type": "gate-reviews",
+        "path": "runs/2026-12-28/gate-reviews.md",
+        "status": "pending"
+      },
+      {
+        "type": "execution-log",
+        "path": "runs/2026-12-28/execution-log.md",
+        "status": "pending"
+      },
+      {
+        "type": "run-manifest",
+        "path": "runs/2026-12-28/run.json",
+        "status": "pending"
+      }
+    ]
+  },
+  "constraints": {
+    "must": [
+      "用户明确要求：deep research，第二个分析研究，主题为“snowflake semantic view 到底该怎么建立”",
+      "用户明确要求：搜索的网页原文也要保存（对应仓库 ADR-0006 / web-research Skill 的原始内容保留要求）",
+      "回答专业、简明扼要（用户自定义指令）",
+      "重要结论正文就近引用来源；区分已核实事实、来源陈述、计算结果与推断"
+    ],
+    "must_not": [
+      "不得把搜索摘要当作原文引用",
+      "不得把厂商自述（Autopilot 提效、准确率提升）写成独立验证事实",
+      "不得修改 original/ 目录内容"
+    ],
+    "preferred_sources": [
+      "Snowflake 官方文档（SQL 参考、用户指南、最佳实践）",
+      "Snowflake 官方工程博客、新闻稿与 quickstart",
+      "第三方独立分析或竞品对比（明确标注立场）"
+    ],
+    "source_exclusions": [],
+    "budget": {
+      "max_search_calls": null,
+      "max_parallel_agents": 3,
+      "notes": "以覆盖核心问题为准；检索到官方文档与关键第三方观点后停止扩张"
+    }
+  },
+  "project_context": {
+    "facts": [
+      "本仓库为 saga-deep-research（Deep Research 方法、Skills 与辅助脚本集合）；研究工作目录为 topics/snowflake-semantic-view/",
+      "仓库要求完整研究使用 topics/<topic-slug>/runs/<run-id>/，本轮 run-id 为 2026-12-28"
+    ],
+    "existing_systems": [],
+    "architecture_decisions": [],
+    "assumptions": [
+      "用户需要的是可操作的建立方法（步骤、DDL/YAML 写法、建模规则、权限/发布、评估、坑），而非产品概念综述",
+      "本轮无法连接真实 Snowflake 账号做 DDL 实测，结论以官方文档与公开资料为依据，并明确标注未实测"
+    ]
+  },
+  "evidence": {
+    "important_sources": [],
+    "verified_findings": [],
+    "disputed_findings": [],
+    "evidence_gaps": []
+  },
+  "analysis": {
+    "quantitative_inputs": [],
+    "definitions_and_units": [],
+    "calculations": [],
+    "limitations": []
+  },
+  "decisions": [
+    "2026-12-28：按用户明确要求直接开展完整研究并保存网页原文；scope_confirmation 以执行假设跳过，未单独等待用户确认"
+  ],
+  "artifacts": {
+    "working_files": [],
+    "final_outputs": [],
+    "external_references": []
+  },
+  "execution": {
+    "active_skill": "deep-research",
+    "loaded_skills": [
+      "deep-research",
+      "web-research",
+      "source-evidence-review",
+      "synthesis",
+      "research-gate"
+    ],
+    "completed_steps": [
+      "2026-12-28：读取仓库方法约定、AGENTS.md、ADR-0006 与既有研究样例",
+      "2026-12-28：建立研究工作目录 topics/snowflake-semantic-view/ 与 runs/2026-12-28/",
+      "2026-12-28：检索并保存 WS-01–WS-12 搜索响应（WS-04 为 524 失败响应）",
+      "2026-12-28：抓取并保存 S01–S32 原始网页/文章捕获（含 404 与重复项记录）"
+    ],
+    "pending_steps": [],
+    "blocked_items": [],
+    "gate_reviews": [],
+    "model_routing": null,
+    "active_run_id": "2026-12-28",
+    "runs": []
+  },
+  "handoff": {
+    "current_summary": null,
+    "next_actions": [],
+    "open_questions": []
+  }
+}
