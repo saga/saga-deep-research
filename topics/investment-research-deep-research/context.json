@@ -163,7 +163,7 @@
       {
         "type": "gate-reviews",
         "path": "gate-reviews.md",
-        "status": "completed"
+        "status": "superseded"
       },
       {
         "type": "rerun-report",

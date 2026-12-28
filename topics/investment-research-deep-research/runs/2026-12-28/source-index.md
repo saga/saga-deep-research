@@ -15,7 +15,7 @@
 > 原始归档状态说明：本索引各条目均属于历史捕获；当前仓库没有相应完整原始响应/正文文件，故原始内容路径记为 `—`、归档状态记为 `missing_legacy`。这不是来源未曾访问的意思，而是历史抓取原件未进入 Git。不得将 URL、摘要或引用替代为原始归档。
 
 | ID | 标题 / 发布者 | 类型 | 日期 / 版本 | URL | 方向 | 本轮状态 | 定位与注意事项 | 原始内容路径 | 捕获元数据 | 归档状态 |
-|---|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|
 | S01 | What is AlphaSense? / AlphaSense | 厂商陈述 | 页面标注 Last updated 2026-11-25 | https://www.alpha-sense.com/resources/product-articles/what-is-alphasense/ | alphasense | 已复核（页面） | 500M+ 文档、90,000+ 新闻源、1,500+ broker、300,000+ 专家访谈、27,000+ 公司基本面、4,200+ Canalyst 模型、约 100 万笔 M&A、2.6M+ 私营公司员工数据、28 连接器；同页 Canalyst 另有 4,500+ 表述；专家访谈数与其他帮助页冲突 | — | 历史捕获元数据未归档 | missing_legacy |
 | S02 | AMR Consumption / AlphaSense Help | 厂商帮助文档 | 页面标注 1 year ago Updated | https://help.alpha-sense.com/en/articles/8510222-amr-consumption | alphasense | 已复核（页面） | 旧 URL 可解析到新帮助中心文章；AMR 延迟 typically 0-7 days；按阅读页数扣额度、24 小时规则 | — | 历史捕获元数据未归档 | missing_legacy |
 | S03 | Broker Research in AlphaSense / AlphaSense Help | 厂商帮助文档 | 页面标注 2 months ago Updated | https://help.alpha-sense.com/hc/en-us/articles/41944201012115-Broker-Research-in-AlphaSense | alphasense | 已复核（页面） | 标题称 over 1,500 research providers；按账户 entitlement 开通；下载不支持 API；Smart Search 跨券商归一化 | — | 历史捕获元数据未归档 | missing_legacy |

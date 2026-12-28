@@ -9,7 +9,7 @@
 > 原始归档状态说明：本索引各条目均属于历史捕获；当前仓库没有相应完整原始响应/正文文件，故原始内容路径记为 `—`、归档状态记为 `missing_legacy`。这不是来源未曾访问的意思，而是历史抓取原件未进入 Git。不得将 URL、摘要或引用替代为原始归档。
 
 | ID | 标题 / 发布者 | 类型 | 日期 / 版本 | URL | 方向 | 状态 | 定位与注意事项 | 原始内容路径 | 捕获元数据 | 归档状态 |
-|---|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|
 | S01 | What is AlphaSense? / AlphaSense | 厂商陈述 | 在网，无发布日 | https://www.alpha-sense.com/resources/product-articles/what-is-alphasense/ | alphasense | 已阅读 | 500M+ 文档、90,000+ 新闻源、1,500+ broker、300,000+ 专家访谈、27,000+ 公司基本面、4,200+ Canalyst、28 连接器；数字与其他页面存在版本差异 | — | 历史捕获元数据未归档 | missing_legacy |
 | S02 | AMR Consumption / AlphaSense Help | 厂商帮助文档 | 约 2025 | https://help.alpha-sense.com/en/articles/8510222-amr-consumption | alphasense | 已阅读 | AMR 延迟 typically 0-7 days；按阅读页数扣额度、24 小时规则 | — | 历史捕获元数据未归档 | missing_legacy |
 | S03 | Broker Research in AlphaSense / AlphaSense Help | 厂商帮助文档 | 在网 | https://help.alpha-sense.com/hc/en-us/articles/41944201012115-Broker-Research-in-AlphaSense | alphasense | 已阅读 | 按账户 entitlement 开通；不支持 API 下载；Smart Search 跨券商格式归一化 | — | 历史捕获元数据未归档 | missing_legacy |
