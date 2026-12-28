@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "context_id": "snowflake-semantic-view",
-  "status": "reopened",
+  "status": "in_progress",
   "updated_at": "2026-12-28",
   "language": "zh-CN",
   "topic": {
@@ -59,27 +59,29 @@
     "directions": [
       {
         "id": "authoring-model",
-        "status": "已完成",
-        "question": "Semantic View 的对象模型、DDL/YAML 语法、创建路径与格式选择",
-        "scope": "CREATE SEMANTIC VIEW 语法与参数、验证规则、YAML 规范、YAML vs DDL、创建接口（Autopilot/Studio/DDL/YAML/dbt）",
+        "status": "调查中",
+        "question": "Semantic View 的对象模型、DDL/YAML 语法、创建路径、格式选择与 legacy stage YAML 迁移",
+        "scope": "CREATE SEMANTIC VIEW 语法与参数、验证规则、YAML 规范、YAML vs DDL、创建接口（Autopilot/Studio/DDL/YAML/dbt/Terraform）、legacy YAML 迁移",
         "keywords": [
           "CREATE SEMANTIC VIEW",
           "TABLES RELATIONSHIPS FACTS DIMENSIONS METRICS",
           "YAML vs DDL",
           "Semantic View Autopilot",
           "Semantic Studio",
-          "SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML"
+          "SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML",
+          "migrating legacy stage API"
         ],
         "target_sources": [
           "Snowflake SQL 参考与用户指南",
           "官方工程博客与快速入门",
-          "dbt_semantic_view 包文档"
+          "dbt_semantic_view 包文档",
+          "Terraform provider 文档"
         ],
-        "expected_output": "对象模型说明、最小可用 DDL 模板、创建路径决策表"
+        "expected_output": "对象模型说明、最小可用 DDL 模板、创建与迁移路径决策表"
       },
       {
         "id": "modeling-quality",
-        "status": "已完成",
+        "status": "调查中",
         "question": "如何建模才能让 Cortex Analyst/Agents 生成正确 SQL：范围、描述、关系、度量、过滤器、已验证查询、自定义指令、Cortex Search、评估闭环",
         "scope": "官方建模最佳实践、验证规则中的粒度/表达式限制、过滤器与变量、评估方法",
         "keywords": [
@@ -100,29 +102,31 @@
       },
       {
         "id": "ops-governance",
-        "status": "已完成",
-        "question": "权限、发布、版本控制、物化、共享与监控如何设计",
-        "scope": "RBAC、EXECUTE AS、行访问/掩码策略、CREATE OR ALTER vs REPLACE、COPY GRANTS、dbt/Git/CI、物化、共享、监控视图",
+        "status": "调查中",
+        "question": "权限、发布、版本控制、物化、共享、监控与组织分工如何设计",
+        "scope": "RBAC、EXECUTE AS、行访问/掩码策略、CREATE OR ALTER vs REPLACE、COPY GRANTS、Terraform/dbt/Git/CI、物化与成本、共享、监控视图",
         "keywords": [
           "GRANT CREATE SEMANTIC VIEW",
           "EXECUTE AS CALLER",
           "COPY GRANTS",
           "materialization",
           "MAX_STALENESS",
-          "sharing semantic view"
+          "sharing semantic view",
+          "snowflake_semantic_view terraform"
         ],
         "target_sources": [
           "Snowflake 权限与部署最佳实践",
           "物化文档",
+          "Terraform provider 文档",
           "官方工程博客"
         ],
         "expected_output": "权限矩阵、发布与变更管理流程、物化适用边界"
       },
       {
         "id": "consumption-sql-bi",
-        "status": "已完成",
+        "status": "调查中",
         "question": "Semantic View 如何被 SQL、Cortex Analyst/Agents、REST API 与 BI 工具消费，有哪些查询限制与接入注意点",
-        "scope": "标准 SQL（FROM semantic_view + AGG）与 SEMANTIC_VIEW(...) 子句、查询权限与限制；Cortex Analyst / Cortex Agents / REST API；BI 工具集成与导入（Sigma、Omni、Hex、ThoughtSpot、Tableau/Power BI ingestion）；分享与 Listing",
+        "scope": "标准 SQL（FROM semantic_view + AGG）与 SEMANTIC_VIEW(...) 子句、查询权限与限制；Cortex Analyst / Cortex Agents / REST API；BI 工具集成与导入",
         "keywords": [
           "SEMANTIC_VIEW clause",
           "AGG function",
@@ -132,7 +136,7 @@
           "Tableau Power BI ingestion"
         ],
         "target_sources": [
-          "Snowflake 查询文档与 SEMANTIC_VIEW 构造参考",
+          "Snowflake 查询文档完整页与 SEMANTIC_VIEW 构造参考",
           "Autopilot 与开发最佳实践文档",
           "官方工程博客与新闻稿"
         ],
@@ -140,60 +144,60 @@
       },
       {
         "id": "limits-counterevidence",
-        "status": "已完成",
-        "question": "限制、文档冲突、第三方批评与证据缺口",
-        "scope": "官方限制清单、页面间版本冲突、第三方分析（HyperFRAME、Aloudata 对比文）、未验证的厂商声明",
+        "status": "调查中",
+        "question": "限制、GA/Preview 状态、文档冲突、何时不应建 Semantic View、第三方批评与证据缺口",
+        "scope": "官方限制清单、release notes 状态矩阵、页面间版本冲突、不建/延迟建边界、第三方分析与社区实操踩坑",
         "keywords": [
           "semantic view limitations",
           "validation rules",
           "many-to-many",
-          "change impact",
+          "release notes GA preview",
           "documentation drift"
         ],
         "target_sources": [
-          "Snowflake 官方文档",
-          "独立研究机构评论",
+          "Snowflake 官方文档与 release notes",
+          "独立研究机构评论与社区实践",
           "第三方对比文章"
         ],
-        "expected_output": "限制清单、冲突表、反例与证据缺口"
+        "expected_output": "限制清单、冲突裁决表、不建边界、反例与证据缺口"
       }
     ],
     "exploration_leads": [
       {
         "lead": "Semantic View 核心对象与各子能力（IMPORTS、EXECUTE AS、LOD、窗口函数度量、range join、direct M:N）的精确 GA/Preview 状态与区域可用性",
-        "status": "待调查",
+        "status": "调查中",
         "source": "S01/S05/S09/S14/S20/S34",
         "related_question": "Q1/Q6",
-        "reopen_trigger": "需要为生产上线做版本合规确认或官方 release notes 可取得时"
+        "reopen_trigger": "R2 必查：检索 Snowflake Release Notes 与官方最新文档状态标记"
       },
       {
         "lead": "Autopilot 的共识提取在口径冲突、脏查询历史下的准确率与人工复核成本",
-        "status": "待调查",
+        "status": "观察/暂存",
         "source": "S29/S27/S24",
         "related_question": "Q2/Q6",
         "reopen_trigger": "有独立评测或可复现实验数据时"
       },
       {
         "lead": "Snowflake Terraform provider 是否已支持 semantic view 资源（S05 与 S12 冲突）",
-        "status": "待调查",
+        "status": "调查中",
         "source": "S05/S12",
         "related_question": "Q2/Q4",
-        "reopen_trigger": "需要把 semantic view 纳入 Terraform IaC 时"
+        "reopen_trigger": "R2 必查：直接查证 Terraform Registry / GitHub / 官方 provider 文档"
       },
       {
         "lead": "Semantic View 相对原始 schema 的 SQL 生成准确率提升幅度（厂商声称 vs 独立测量）",
-        "status": "待调查",
+        "status": "观察/暂存",
         "source": "S23/S29/S30",
         "related_question": "Q3/Q6",
-        "reopen_trigger": "需要为立项建立基线或采购决策时"
+        "reopen_trigger": "需要为立项建立基线或有独立评测数据时"
       }
     ],
     "success_criteria": [
-      "给出可直接照做的建立步骤与最小 DDL 模板，且每条语法/约束能定位到官方文档原文",
-      "覆盖 DDL、YAML、Autopilot、Semantic Studio、dbt 等创建路径及适用场景",
-      "明确区分已核实事实、官方声明、第三方观点与推断",
-      "列出并解释文档冲突、限制、失败模式与未知项，不把厂商声明写成独立事实",
-      "所有实际获取的网页与搜索响应均有原始捕获文件，索引与报告脚注可追溯"
+      "全流程通过最新脚本 Gate（init/intake/plan/sources/analysis/report/delivery）、check:citations、check:topic 与 check:report-quality",
+      "完整抓取 views-semantic/sql 与 views-semantic/querying 原始 HTML，消除前序 run 15,000 字符截断并记录 SHA-256",
+      "查证或明确更新 C3 Terraform provider 与核心子能力 GA/Preview 状态证据",
+      "新版报告从洞察图与证据矩阵出发，完成跨来源综合论证、替代解释/不建边界与权衡分析",
+      "通过独立只读 Gate 5 语义复审与 Gate 6 收敛审查，解除 BLOCKED 并完成交付"
     ],
     "deliverables": [
       {
@@ -235,8 +239,9 @@
   },
   "constraints": {
     "must": [
-      "用户明确要求：deep research，第二个分析研究，主题为“snowflake semantic view 到底该怎么建立”",
-      "用户明确要求：搜索的网页原文也要保存（对应仓库 ADR-0006 / web-research Skill 的原始内容保留要求）",
+      "用户明确要求（R1）：deep research，第二个分析研究，主题为“snowflake semantic view 到底该怎么建立”",
+      "用户明确要求（R1）：搜索的网页原文也要保存（对应仓库 ADR-0006 / web-research Skill 的原始内容保留要求）",
+      "用户明确要求（R2）：根据最新代码和 skill，重新走一遍“snowflake-semantic-view” topic 的 deep research 流程，然后生成一个新的报告，解决问题！",
       "回答专业、简明扼要（用户自定义指令）",
       "重要结论正文就近引用来源；区分已核实事实、来源陈述、计算结果与推断"
     ],
@@ -260,7 +265,7 @@
   "project_context": {
     "facts": [
       "本仓库为 saga-deep-research（Deep Research 方法、Skills 与辅助脚本集合）；研究工作目录为 topics/snowflake-semantic-view/",
-      "仓库要求完整研究使用 topics/<topic-slug>/runs/<run-id>/，本轮 run-id 为 2026-12-28"
+      "历史运行 runs/2026-12-28/ 保留原样不覆盖；本轮活动运行 run-id 为 2026-12-28-r2（kind: rerun, scope_mode: reuse_existing）；context.json.evidence 现有条目为 R1 基线，将在 R2 复核后增量更新"
     ],
     "existing_systems": [],
     "architecture_decisions": [],
@@ -480,7 +485,8 @@
       "2026-12-28：按 ADR-0024 追溯重建洞察图与证据矩阵，修订报告综合分析主线并登记持久化记录（非历史实时 checkpoint）"
     ],
     "pending_steps": [
-      "对修订后的 report.md 执行独立 Gate 5 语义复审；复审通过后再恢复 completed 和交付状态。"
+      "2026-12-28-r2：完成资料搜集与完整原始 HTML 归档（重点补全 sql/querying、Terraform C3、GA/Preview release notes）",
+      "2026-12-28-r2：执行 Gate 2/3、证据综合（Gate 4）、新版洞察报告（Gate 5）与收敛交付（Gate 6）"
     ],
     "blocked_items": [],
     "gate_reviews": [
@@ -548,10 +554,28 @@
         "independence": "pending-independent-review",
         "path": "runs/2026-12-28/gate-reviews.md",
         "note": "报告已按洞察驱动结构实质修订；历史 Gate 5 PASS 只适用于旧报告版本。当前版本尚未由独立 Gate Agent 语义复审，因此阻止继续标记 completed 或交付。"
+      },
+      {
+        "round": 1,
+        "run_id": "2026-12-28-r2",
+        "gate": "Gate 0",
+        "decision": "PASS_WITH_ACTIONS",
+        "independence": "same-model-independent-context",
+        "path": "runs/2026-12-28-r2/gate-reviews.md",
+        "note": "独立只读子代理审查（621a28dc）；4 项 Minor 已于进入 discovery 前关闭"
+      },
+      {
+        "round": 1,
+        "run_id": "2026-12-28-r2",
+        "gate": "Gate 1",
+        "decision": "PASS_WITH_ACTIONS",
+        "independence": "same-model-independent-context",
+        "path": "runs/2026-12-28-r2/gate-reviews.md",
+        "note": "独立只读子代理审查（621a28dc）；5 项 Minor 已关闭或纳入调查范围"
       }
     ],
     "model_routing": null,
-    "active_run_id": "2026-12-28",
+    "active_run_id": "2026-12-28-r2",
     "runs": [
       {
         "run_id": "2026-12-28",
@@ -562,14 +586,33 @@
         "completed_at": null,
         "last_checkpoint_at": "2026-12-28T05:45:43.349Z",
         "checkpoint_count": 4
+      },
+      {
+        "run_id": "2026-12-28-r2",
+        "path": "runs/2026-12-28-r2/",
+        "manifest": "runs/2026-12-28-r2/run.json",
+        "kind": "rerun",
+        "status": "in_progress",
+        "started_at": "2026-12-28T09:26:44.213Z",
+        "previous_run": {
+          "run_id": "2026-12-28",
+          "path": "runs/2026-12-28/"
+        },
+        "scope": {
+          "mode": "reuse_existing",
+          "confirmed_by_user": false
+        },
+        "outputs": [],
+        "last_checkpoint_at": "2026-12-28T09:30:22.893Z",
+        "checkpoint_count": 2
       }
     ],
     "latest_checkpoint": {
-      "run_id": "2026-12-28",
-      "at": "2026-12-28T05:45:43.349Z",
-      "type": "report",
-      "summary": "已持久化报告洞察整改；新版报告等待独立 Gate 5 复审。",
-      "journal_path": "runs/2026-12-28/research-journal.md"
+      "run_id": "2026-12-28-r2",
+      "at": "2026-12-28T09:30:22.893Z",
+      "type": "gate",
+      "summary": "Gate 0 与 Gate 1 均 PASS_WITH_ACTIONS，全部 Minor 已关闭或纳入调查范围",
+      "journal_path": "runs/2026-12-28-r2/research-journal.md"
     },
     "report_quality_remediation": {
       "status": "revised_pending_independent_gate",

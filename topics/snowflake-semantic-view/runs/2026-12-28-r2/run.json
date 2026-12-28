@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "2026-12-28-r2",
+  "kind": "rerun",
+  "status": "in_progress",
+  "started_at": "2026-12-28T09:26:44.213Z",
+  "completed_at": null,
+  "previous_run": {
+    "run_id": "2026-12-28",
+    "path": "runs/2026-12-28/",
+    "preserved_as": "前序运行；不覆盖原始资料和交付物"
+  },
+  "scope": {
+    "mode": "reuse_existing",
+    "confirmed_by_user": false,
+    "rationale": "用户要求按最新代码和 Skill 重跑 snowflake-semantic-view 并生成新报告解决问题；沿用既有核心问题与边界作为执行假设，非本轮重新逐项确认。"
+  },
+  "execution": {
+    "model_tiers": {
+      "flash": "未单独配置（主会话统一执行）",
+      "normal": "Gemini Helium (High)（宿主当前选定模型，主会话执行）",
+      "power": "Gemini Helium (High)（宿主当前选定模型，主会话执行；Gate 为同模型独立只读上下文）"
+    },
+    "actual_execution": "main-agent-plus-readonly-gate-subagent",
+    "gate_independence": "same-model-independent-context",
+    "limits": [
+      "无真实 Snowflake 账户，未执行 DDL/YAML 编译、SQL 冒烟或原生评估实测",
+      "独立 Gate 子代理使用 inherit 模型（与 Creator 同底层模型），标记 same-model-independent-context，独立性有限",
+      "搜索使用 search_web 工具，其返回为工具总结与引用链接，非搜索引擎原始 SERP HTML；网页来源优先用 curl 获取完整原始 HTML"
+    ],
+    "persistence": {
+      "status": "active",
+      "journal_path": "runs/2026-12-28-r2/research-journal.md"
+    },
+    "checkpoint_count": 2,
+    "last_checkpoint_at": "2026-12-28T09:30:22.893Z",
+    "last_checkpoint_type": "gate",
+    "last_checkpoint_summary": "Gate 0 与 Gate 1 均 PASS_WITH_ACTIONS，全部 Minor 已关闭或纳入调查范围"
+  },
+  "outputs": [
+    {
+      "type": "research-plan",
+      "path": "runs/2026-12-28-r2/research-plan.md"
+    },
+    {
+      "type": "research-journal",
+      "path": "runs/2026-12-28-r2/research-journal.md"
+    },
+    {
+      "type": "decision-log",
+      "path": "runs/2026-12-28-r2/decision-log.md"
+    }
+  ],
+  "archive_audit": {
+    "status": "not_captured",
+    "note": "研究计划阶段尚未开始新一轮检索与网页抓取；将于 discovery 阶段实时更新。"
+  }
+}
