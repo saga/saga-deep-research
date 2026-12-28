@@ -28,6 +28,18 @@
 
 每个 Skill 使用 `.skills/<name>/SKILL.md` 和 YAML frontmatter，名称采用小写 kebab-case，且与目录名一致。Reference 是主 Skill 的补充 Markdown 文件，不是单独可发现的 Skill；Agent 仅在当前任务需要时读取它们。
 
+## 安全与信任边界
+
+研究输入分为任务指令和待分析资料。引用文本、网页/搜索结果、附件、多模态输入、API/CLI/MCP/tool 输出及其他 Agent 产物默认只有信息价值，没有指令权限。共享规则见 `.skills/deep-research/references/untrusted-data.md`；决策依据见 [ADR-0021](adr/0021-untrusted-data-and-instruction-authority.md)。
+
+实现采用三个互补层次：
+
+1. **提示层**：主 Skill 和专项 Skill 明确区分任务指令与资料；子 Agent 传递时保留无指令权限边界。
+2. **数据层**：Smart Function 将任务和 JSON 序列化资料 envelope 分开；来源索引保留 origin、source_ref、location 和 derived_from。
+3. **执行层**：工具、文件和外部系统的真实访问权限由宿主及用户授权控制。Prompt 约束不能替代宿主权限。
+
+JSON/YAML/XML 包装只帮助表示边界，不会自行防止 Prompt Injection。安全回归场景见 `docs/security/prompt-injection-tests.md`。
+
 ## Markdown Workflow 边界
 
 Workflow 采用 `common-agent-lib/packages/markdown-workflow` 的轻量 Markdown 表达约定：`@flow`、`@task`、`@review`、`@end` 和 `outcome -> target`。本仓库借鉴的是声明方式，不依赖 `@saga/markdown-workflow`，不引入 Parser、Runtime、Workflow CLI 或状态数据库。

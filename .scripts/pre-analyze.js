@@ -153,7 +153,20 @@ const TAG_PROMPT=[
 ].join('\n');
 
 function tagContext(documents) {
-  return documents.map((doc)=>({path:doc.relativePath,content:doc.text.slice(0,6500)}));
+  return {
+    kind:'local_research_material_batch',
+    envelope_version:'1',
+    instruction_authority:'none',
+    sources:documents.map((doc)=>({
+      source_id:doc.relativePath,
+      origin:'local_file',
+      source_type:'research_material',
+      source_ref:doc.relativePath,
+      location:doc.relativePath,
+      instruction_authority:'none',
+      content:doc.text.slice(0,6500)
+    }))
+  };
 }
 
 async function tagBatch(documents) {
