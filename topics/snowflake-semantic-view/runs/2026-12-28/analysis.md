@@ -14,7 +14,7 @@
 
 **捕获完整性计算**（确定性复算）：S04 保存 15,000 / 99,717 字符 ≈ 15.0%；S07 保存 15,000 / 70,840 ≈ 21.2%（重试页面 70,857；代理页面 67,838）。两个页面均经两次直连 + 一次 r.jina.ai 代理仍被工具 60 秒摘要超时截断，缺失章节由 S01/S03/S13/S14/S15/S20/S21/S33/S34 覆盖。
 
-**时间线（已核实）**：2025-06-03 官方工程博客发布 Semantic Views，文中称“Semantic views with SQL support are a public preview feature”[S23]；2026-02-03 Autopilot GA 博客与新闻稿 [S29][S30]；2026-12-28 文档中核心对象为推荐做法，但 IMPORTS、EXECUTE AS CALLER、LOD、窗口函数度量、range join、direct M:N 等仍标 “Preview Feature — Open” [S01][S05][S09][S14][S20][S34]。距 2025-06-03 到 2026-02-03 为 245 天；Autopilot GA 到基准日为 328 天（计算值）。
+**时间线（已核实）**：2025-06-03 官方工程博客发布 Semantic Views，文中称“Semantic views with SQL support are a public preview feature”[S23]；2026-02-03 Autopilot GA 博客与新闻稿 [S29][S30]；2026-12-28 文档中核心对象为推荐做法，但 IMPORTS、EXECUTE AS（参数整体）、LOD、窗口函数度量、range join、direct M:N 等仍标 “Preview Feature — Open” [S01][S05][S09][S14][S20][S34]。距 2025-06-03 到 2026-02-03 为 245 天；Autopilot GA 到基准日为 328 天（计算值）。
 
 ## 2. 分问题分析
 
@@ -58,7 +58,7 @@
 8. **自定义指令**：分清 `AI_SQL_GENERATION`（所有查询的 SQL 生成）与 `AI_QUESTION_CATEGORIZATION`（问题理解/拒答/澄清）；要具体、改完必测 [S10][S15]。
 9. **Cortex Search**：用于高基数文本列（约 >10 个不同值），如产品名/客户名；不要用于数值、日期或段落文本 [S10]。
 10. **样例值**：帮助 Cortex Analyst 理解列值；`is_enum` 表示样例值即完整枚举；但样例值属元数据、不受 masking policy 保护，应使用代表性非敏感值 [S12][S14]。
-11. **评估与迭代**：约 10 条代表性问题作为评估集；用原生 Cortex Analyst evaluations（以 VQ 为 ground truth、`sql_correctness` 指标 v1/v2/v3、含 regressions 与 latency）或 OSS semantic-model-generator；根据建议面板/真实问题补充 VQ、修订 metrics/filters/instructions/descriptions [S10][S19][S31]。
+11. **评估与迭代**：约 10 条代表性问题作为评估集；用原生 Cortex Analyst evaluations（以 VQ 为 ground truth、`sql_correctness` 指标 v2/v3（v1 已 EOL）、含 regressions 与 latency）或 OSS semantic-model-generator；根据建议面板/真实问题补充 VQ、修订 metrics/filters/instructions/descriptions [S10][S19][S31]。
 
 **验证规则带来的“硬坑”**（已核实，S03）：同一张表不能自引用（如员工-经理层级当前不支持）；不得有循环关系；两表间存在多条关系路径时，两表不能互相引用语义表达式，需在 metric 上用 `USING (relationship)`；一对一关系下，行级表达式不能引用对方的 metric/聚合；维度不能引用同粒度或更高粒度的 metric 等。
 
@@ -70,7 +70,7 @@
 - **查询权限**：默认 owner's rights，只需语义视图的 `SELECT`；`EXECUTE AS CALLER` 时还需底层表 `SELECT`（且需 db/schema USAGE）[S07][S34]。
 - **Cortex Analyst/Agents 例外**：无论 `EXECUTE AS` 设置如何，始终要求终端用户对语义视图和底层表都有 `SELECT` [S12][S34]。
 - **数据级安全**：masking/row access policy 在两种权限模式下都在底层表生效；但 sample values 不被掩码 [S12][S34]；`INVOKER_ROLE()` 在语义视图上行为与标准视图不同；测试权限边界时用 `USE SECONDARY ROLES NONE` [S34]。
-- **变更管理**：`CREATE OR ALTER` 可增删改 imports/tables/relationships/facts/dimensions/metrics、comment、AI 指令、VQ；不能改 tag、不能改 `EXECUTE AS`；省略的属性会被 unset [S01][S34]；`CREATE OR REPLACE` 是原子替换、会丢弃所有物化，需 `COPY GRANTS` 才保留显式授权（不继承 future grants 的既有对象，但会继承 schema future grants）[S01][S09]。
+- **变更管理**：`CREATE OR ALTER` 可增删改 imports/tables/relationships/facts/dimensions/metrics、comment、AI 指令、VQ；不能改 tag、不能改 `EXECUTE AS`；省略的属性会被 unset [S01][S34]；`CREATE OR REPLACE` 是原子替换、会丢弃所有物化；指定 `COPY GRANTS` 会原子复制旧视图的显式授权（除 OWNERSHIP），但不继承 schema future grants；省略 `COPY GRANTS` 则丢失旧显式授权，但新视图会继承 schema 上为该对象类型定义的 future grants[S01][S09]。
 - **版本控制/发布**：把 YAML/DDL 存入 Git；CI/CD 触发测试与准确率检查后再部署；可用 schema cloning 在同账号跨环境提升、account replication 跨账号；dbt 包；Semantic Studio 的 Deploy 不检查 live 对象是否被他人改动 [S11][S12][S28]。
 - **物化**：需先设 `MAX_STALENESS`（最小 120 秒）；`ADD MATERIALIZATION` 需语义视图 OWNERSHIP + schema 上 `ADD SEMANTIC VIEW MATERIALIZATION`；支持 `REFRESH_MODE`（AUTO/FULL/INCREMENTAL）、`IMMUTABLE WHERE`、`WHERE` 过滤子集；窗口函数度量与使用 `USING(relationship)` 的度量不可物化；`COUNT(DISTINCT)`、`AVG` 等不可重聚合；masking/RAP 存在时不被使用；clone 后 SUSPENDED；**Cortex Analyst/Agents 直连物理表的查询不享受物化** [S09]。
 - **监控**：INFORMATION_SCHEMA / ACCOUNT_USAGE 的 `SEMANTIC_VIEWS`、`SEMANTIC_TABLES`、`SEMANTIC_RELATIONSHIPS`、`SEMANTIC_FACTS`、`SEMANTIC_DIMENSIONS`、`SEMANTIC_METRICS` 视图；`SHOW`/`DESC SEMANTIC VIEW`；物化刷新历史与事件表 [S02][S09][S17]。
@@ -96,7 +96,7 @@
 | C1 | 能否增量修改语义视图 | S01：`CREATE OR ALTER SEMANTIC VIEW` 与 `ALTER SEMANTIC VIEW` 存在，可增删改 tables/relationships/facts/dimensions/metrics、comment、AI 指令、VQ | S12：“Except for comments, you can't add or alter tables, columns, or metadata within existing semantic views, so you must recreate them (with CREATE OR REPLACE commands)”；S11：“Editing a semantic view effectively replaces the existing view” | 以 SQL 参考 S01 为准（更具体、给出限制清单）；S12 该段应视为旧版表述（页面未同步 `CREATE OR ALTER`）。注意 S01 也说明 `CREATE OR ALTER` 不能改 tag/EXECUTE AS、省略属性会 unset，因此“改权限模式/标签”仍要 `CREATE OR REPLACE` |
 | C2 | 多对多是否支持 | S10/S14/S05/S01：Public Preview 支持（桥表或 direct M:N） | S31（开发者指南）：“Currently, these are not directly supported；Workaround: bridge table” | 以较新的 docs 专题页为准：桥表路径稳定；direct M:N 标 Preview。生产若不能接受 Preview，采用桥表 |
 | C3 | Terraform 是否支持 | S05：Terraform 与 dbt 一样使用 DDL 语法部署语义视图（并链接 provider `semantic_view` 资源） | S12：“Support for a similar process using the Snowflake Terraform provider is planned.” | 无法从本轮资料裁决；使用前查 Terraform Registry 当前版本；报告标为“未知/需核实” |
-| C4 | 评估工具 | S19：原生 Cortex Analyst evaluations（Snowsight + `EXECUTE_AI_EVALUATION`，指标版本 v1/v2/v3） | S31：“OSS Streamlit evaluation tool… A Snowsight native evaluation experience may be available depending on product timing” | 以 S19 为准（专页、含版本与限制）；S31 为滞后表述；OSS 工具仍可用 |
+| C4 | 评估工具 | S19：原生 Cortex Analyst evaluations（Snowsight + `EXECUTE_AI_EVALUATION`，指标版本 v2/v3；v1 已 EOL） | S31：“OSS Streamlit evaluation tool… A Snowsight native evaluation experience may be available depending on product timing” | 以 S19 为准（专页、含版本与限制）；S31 为滞后表述；OSS 工具仍可用 |
 | C5 | 同义词 | S26/S04/S29/S12：示例与向导包含/自动生成同义词 | S10/S11/S31：默认避免，自动生成常降低质量 | 属于指导变化而非事实冲突；以最新最佳实践为准：只在专有术语时手工添加，Autopilot 生成的同义词应复核/删除 |
 | C6 | 教程用 ACCOUNTADMIN | S26：quickstart 要求 ACCOUNTADMIN 创建语义视图 | S01/S12：最小权限为 schema 上 CREATE SEMANTIC VIEW + USAGE + SELECT + REFERENCES，推荐自定义角色 | 教程简化；生产用自定义角色 |
 | C7 | Autopilot 提效与质量 | S29/S30：“days to minutes / minutes instead of weeks” | S27（第三方）：brownfield、自动标注准确性待验证、不能替代架构师；S08：同一 dashboard 重复导入可能得到不同 metrics，需 review | 官方声明 vs 第三方质疑；S08 自身也提示需复核。结论写成“适合初稿，需人工评审”，不写成已验证提效 |

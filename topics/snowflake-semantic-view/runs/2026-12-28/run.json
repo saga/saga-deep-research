@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "2026-12-28",
+  "kind": "initial",
+  "status": "completed",
+  "started_at": "2026-12-28",
+  "completed_at": "2026-12-28",
+  "scope": {
+    "mode": "user_requested_autonomous",
+    "confirmed_by_user": false,
+    "rationale": "用户明确给出研究主题并要求直接开展 deep research 与保存网页原文；按 Skill 规则不重复等待范围确认。此为执行假设，不是用户逐项确认了本计划。"
+  },
+  "execution": {
+    "actual_execution": "single-model",
+    "gate_independence": "same-model-independent-context",
+    "limits": [
+      "宿主工具集无 Bash/命令执行，未运行 npm run check:citations 与 npm run check:topic",
+      "无 Snowflake 账号，未执行 DDL/YAML 实测",
+      "网页捕获为 WebFetch Markdown 抽取文本（非原始 HTML 字节）；S04/S07 因工具 60s 摘要超时截断为前 15,000 字符",
+      "Gate 使用独立审查上下文、底层模型与 Creator 相同，独立性有限"
+    ]
+  },
+  "outputs": [
+    { "type": "research-plan", "path": "runs/2026-12-28/research-plan.md" },
+    { "type": "source-index", "path": "runs/2026-12-28/source-index.md" },
+    { "type": "analysis", "path": "runs/2026-12-28/analysis.md" },
+    { "type": "report", "path": "runs/2026-12-28/report.md" },
+    { "type": "gate-reviews", "path": "runs/2026-12-28/gate-reviews.md" },
+    { "type": "execution-log", "path": "runs/2026-12-28/execution-log.md" }
+  ],
+  "archive_audit": {
+    "status": "partial_with_disclosure",
+    "search_responses": "12 个捕获文件（WS-01–WS-12，其中 WS-04-failed.md 保存 HTTP 524 失败）",
+    "web_captures": "33 个主来源捕获（S01–S31、S33–S34）+ 5 个重试/代理/404 记录（S04-retry、S07-retry、S07-proxy、S22、WS-04-failed）",
+    "complete": 31,
+    "partial": ["S04", "S04-retry", "S07", "S07-retry", "S07-proxy"],
+    "restricted": ["S22"],
+    "note": "所有实际打开/抓取的网页与搜索响应均保存为原始工具返回文本；S04/S07 为工具截断，已如实标 partial 并由完整捕获交叉覆盖，未伪造剩余内容。S32 在初筛中跳过，未产生捕获。"
+  }
+}

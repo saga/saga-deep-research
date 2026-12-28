@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "context_id": "snowflake-semantic-view",
-  "status": "in_progress",
+  "status": "completed",
   "updated_at": "2026-12-28",
   "language": "zh-CN",
   "topic": {
@@ -160,9 +160,9 @@
     ],
     "exploration_leads": [
       {
-        "lead": "Semantic View 核心对象与各子能力（IMPORTS、EXECUTE AS CALLER、LOD、窗口函数度量、range join、direct M:N）的精确 GA/Preview 状态与区域可用性",
+        "lead": "Semantic View 核心对象与各子能力（IMPORTS、EXECUTE AS、LOD、窗口函数度量、range join、direct M:N）的精确 GA/Preview 状态与区域可用性",
         "status": "待调查",
-        "source": "S01/S05/S09/S14/S20",
+        "source": "S01/S05/S09/S14/S20/S34",
         "related_question": "Q1/Q6",
         "reopen_trigger": "需要为生产上线做版本合规确认或官方 release notes 可取得时"
       },
@@ -204,32 +204,32 @@
       {
         "type": "source-index",
         "path": "runs/2026-12-28/source-index.md",
-        "status": "pending"
+        "status": "completed"
       },
       {
         "type": "analysis",
         "path": "runs/2026-12-28/analysis.md",
-        "status": "pending"
+        "status": "completed"
       },
       {
         "type": "report",
         "path": "runs/2026-12-28/report.md",
-        "status": "pending"
+        "status": "completed"
       },
       {
         "type": "gate-reviews",
         "path": "runs/2026-12-28/gate-reviews.md",
-        "status": "pending"
+        "status": "completed"
       },
       {
         "type": "execution-log",
         "path": "runs/2026-12-28/execution-log.md",
-        "status": "pending"
+        "status": "completed"
       },
       {
         "type": "run-manifest",
         "path": "runs/2026-12-28/run.json",
-        "status": "pending"
+        "status": "completed"
       }
     ]
   },
@@ -270,24 +270,103 @@
     ]
   },
   "evidence": {
-    "important_sources": [],
-    "verified_findings": [],
-    "disputed_findings": [],
-    "evidence_gaps": []
+    "important_sources": [
+      { "id": "S01", "role": "CREATE SEMANTIC VIEW 语法、参数、权限、CREATE OR ALTER 限制（主依据）" },
+      { "id": "S03", "role": "验证规则：PK/FK、循环、自引用、表达式粒度、表函数" },
+      { "id": "S05", "role": "YAML vs DDL 特性对照与互转" },
+      { "id": "S09", "role": "物化与 MAX_STALENESS 限制" },
+      { "id": "S10", "role": "官方建模最佳实践与常见坑" },
+      { "id": "S12", "role": "开发与部署最佳实践、RBAC、CI/CD（含过时表述）" },
+      { "id": "S14", "role": "YAML 规范" },
+      { "id": "S19", "role": "Cortex Analyst 原生评估与指标版本 v2/v3" },
+      { "id": "S23", "role": "2025-06-03 官方工程博客，发布时间线与定位" },
+      { "id": "S27", "role": "HyperFRAME 第三方评论（Autopilot 质疑）" },
+      { "id": "S29", "role": "2026-02-03 Autopilot GA 官方博客（厂商声明）" },
+      { "id": "S31", "role": "开发者指南（与最新 docs 存在版本差异）" },
+      { "id": "S33", "role": "SEMANTIC_VIEW 查询构造参考" },
+      { "id": "S34", "role": "caller's-rights 语义视图与权限边界" }
+    ],
+    "verified_findings": [
+      "Semantic View 为 schema 级原生对象，DDL 子句顺序固定（IMPORTS/TABLES/RELATIONSHIPS/FACTS/DIMENSIONS/METRICS → COMMENT/EXECUTE AS/AI_*/MAX_STALENESS/TAG/COPY GRANTS），至少需 IMPORTS 或 TABLES 之一且至少一个 dimension 或 metric [S01]",
+      "验证规则禁止自引用、循环关系、非物理列 PK/FK、表函数，并按粒度约束聚合表达式 [S03]",
+      "建模最佳实践：5–10 表起步、约 100,000 tokens 软指南、描述为准确性单一最重要因素、默认避免自动生成同义词、显式关系、预定义 metrics/filters、VQ 与约 10 题评估集 [S10]",
+      "创建路径包括 Autopilot、Semantic Studio、SQL DDL、YAML 存储过程与 dbt_semantic_view；YAML 独有 time_dimensions 与 standalone filters，DDL 独有跨表维度引用、OR REPLACE/IF NOT EXISTS/COPY GRANTS [S05][S08][S11][S12][S28]",
+      "Cortex Analyst/Agents 无论 EXECUTE AS 如何都要求终端用户对语义视图与底层表有 SELECT；sample values 不受掩码策略保护 [S12][S34]",
+      "CREATE OR ALTER 不能改 EXECUTE AS 与 tag、省略属性会被 unset；CREATE OR REPLACE 丢弃物化；COPY GRANTS 复制显式授权但不继承 schema future grants [S01][S09]",
+      "物化需 MAX_STALENESS ≥120 秒；窗口函数度量与 USING(relationship) 度量不可物化；Cortex Analyst/Agents 直连物理 SQL 不享受物化 [S09]",
+      "标准 SQL 消费需 AGG(metric) 与 GROUP BY 维度；SEMANTIC_VIEW(...) 子句支持 METRICS/FACTS/DIMENSIONS/WHERE/VARIABLES，METRICS 与 FACTS 不可同用 [S07][S33]",
+      "原生 Cortex Analyst evaluations 以 VQ 为 ground truth；v1 已 EOL（2026-10-14），当前默认 v3；单视图、无多轮、无自动数据集 [S19]",
+      "时间线：2025-06-03 工程博客发布（当时 SQL 支持 public preview）；2026-02-03 Autopilot GA [S23][S29][S30]"
+    ],
+    "disputed_findings": [
+      "C1 CREATE OR ALTER 是否可用：S01 支持（含限制清单）vs S12/S11 称只能 CREATE OR REPLACE；以 S01 为准",
+      "C2 多对多支持：S01/S05/S10/S14 Preview 支持 direct M:N vs S31 称暂不直接支持；桥表路径稳定，direct M:N 属 Preview",
+      "C3 Terraform 支持：S05 称使用 DDL 部署并链接 provider 资源 vs S12 称 planned；未裁决，标未知",
+      "C4 评估工具：S19 原生评估已可用 vs S31 称原生体验可能可用；以 S19 为准",
+      "C5 同义词指导：旧示例/向导自动生成 vs S10/S11/S31 默认避免；指导变化，以最新最佳实践为准",
+      "C6 教程用 ACCOUNTADMIN vs S01/S12 最小权限自定义角色；生产用最小权限",
+      "C7 Autopilot 提效：S29/S30 厂商声明 days to minutes vs S27/S08 第三方与官方自身要求复核；结论为“初稿加速器，需人工评审”"
+    ],
+    "evidence_gaps": [
+      "无真实 Snowflake 账号，模板仅文档对齐、未经编译或运行验证",
+      "未取得官方 release notes 对每个子能力的精确 GA/Preview 日期与区域可用性",
+      "无独立评测量化 Semantic View 相对原始 schema 的 SQL 准确率提升或 Autopilot 共识提取准确率",
+      "C3 Terraform 冲突未裁决",
+      "S04/S07 两个超长官方页面仅捕获前 15,000 字符（约 15.0% / 21.2%），已由其他完整捕获交叉覆盖并披露",
+      "物化刷新与元数据存储成本未在本轮资料中量化"
+    ]
   },
   "analysis": {
-    "quantitative_inputs": [],
-    "definitions_and_units": [],
-    "calculations": [],
-    "limitations": []
+    "quantitative_inputs": [
+      "首版建议 5–10 张表；Autopilot 建议 <10 表、<50 列 [S10][S08]",
+      "约 100,000 tokens 软指南；Cortex Search 用于约 >10 个不同值的高基数文本列 [S10]",
+      "评估集约 10 题、VQ 建议 10–20 条起 [S10][S31]",
+      "MAX_STALENESS 最小 120 秒 [S09]",
+      "S04 15,000/99,717 字符；S07 15,000/70,840 字符 [来源索引]",
+      "2025-06-03 → 2026-02-03 = 245 天；2026-02-03 → 2026-12-28 = 328 天",
+      "Cortex Agents 工具名长度 1–64 字符 [S12]"
+    ],
+    "definitions_and_units": [
+      "字符数：WebFetch 返回的 Markdown 抽取文本字符数（非 HTML 字节）",
+      "GA/Preview：按官方文档页面标注，未逐个核对 release notes",
+      "证据等级：已核实 / 官方声明 / 第三方观点 / 推断 / 未知"
+    ],
+    "calculations": [
+      "15000 / 99717 = 15.04% ≈ 15.0%（S04 归档占比）",
+      "15000 / 70840 = 21.17% ≈ 21.2%（S07 归档占比）",
+      "2025-06-03 至 2026-02-03 = 245 天；2026-02-03 至 2026-12-28 = 328 天"
+    ],
+    "limitations": [
+      "未实测 DDL/YAML 编译与查询执行",
+      "网页捕获为 Markdown 抽取文本而非原始 HTML；S04/S07 partial",
+      "Gate 独立性为独立上下文、同底层模型，独立性有限",
+      "无法运行 Bash 与 npm run check:topic，已做人工/审查上下文核对"
+    ]
   },
   "decisions": [
-    "2026-12-28：按用户明确要求直接开展完整研究并保存网页原文；scope_confirmation 以执行假设跳过，未单独等待用户确认"
+    "2026-12-28：按用户明确要求直接开展完整研究并保存网页原文；scope_confirmation 以执行假设跳过，未单独等待用户确认",
+    "2026-12-28：文档冲突按“SQL 参考 + 验证规则 + 最新专题页优先”处理，C1–C7 均显式披露，C3 保留未知",
+    "2026-12-28：以 Git 中的 DDL/YAML 为唯一事实来源，Autopilot 仅作初稿"
   ],
   "artifacts": {
-    "working_files": [],
-    "final_outputs": [],
-    "external_references": []
+    "working_files": [
+      { "type": "research-plan", "path": "runs/2026-12-28/research-plan.md" },
+      { "type": "source-index", "path": "runs/2026-12-28/source-index.md" },
+      { "type": "analysis", "path": "runs/2026-12-28/analysis.md" },
+      { "type": "raw-search", "path": "runs/2026-12-28/raw/search/WS-01.md" },
+      { "type": "raw-web", "path": "runs/2026-12-28/raw/web/S01.md" }
+    ],
+    "final_outputs": [
+      { "type": "report", "path": "runs/2026-12-28/report.md" },
+      { "type": "gate-reviews", "path": "runs/2026-12-28/gate-reviews.md" },
+      { "type": "execution-log", "path": "runs/2026-12-28/execution-log.md" },
+      { "type": "run-manifest", "path": "runs/2026-12-28/run.json" }
+    ],
+    "external_references": [
+      "https://docs.snowflake.com/en/sql-reference/sql/create-semantic-view",
+      "https://docs.snowflake.com/en/user-guide/views-semantic/best-practices-modeling",
+      "https://docs.snowflake.com/en/user-guide/views-semantic/validation-rules"
+    ]
   },
   "execution": {
     "active_skill": "deep-research",
@@ -302,18 +381,50 @@
       "2026-12-28：读取仓库方法约定、AGENTS.md、ADR-0006 与既有研究样例",
       "2026-12-28：建立研究工作目录 topics/snowflake-semantic-view/ 与 runs/2026-12-28/",
       "2026-12-28：检索并保存 WS-01–WS-12 搜索响应（WS-04 为 524 失败响应）",
-      "2026-12-28：抓取并保存 S01–S32 原始网页/文章捕获（含 404 与重复项记录）"
+      "2026-12-28：抓取并保存 S01–S31、S33–S34 原始网页/文章捕获及重试/代理/404 记录（S32 跳过，见 source-index.md 说明）",
+      "2026-12-28：Gate 0/1 独立审查与返工（补 consumption-sql-bi 方向、部分捕获披露与假设标注）",
+      "2026-12-28：编写 source-index.md 与 analysis.md（Q1–Q6、C1–C7、H1–H3、失败模式与证据缺口）",
+      "2026-12-28：Gate 2–6 独立审查与返工（修正 DDL 子句顺序、COPY GRANTS future grants 口径、v1 EOL、索引与上下文一致性）",
+      "2026-12-28：编写 report.md、gate-reviews.md、execution-log.md 与 run.json，完成交付"
     ],
     "pending_steps": [],
     "blocked_items": [],
-    "gate_reviews": [],
+    "gate_reviews": [
+      { "gate": "Gate 0", "decision": "PASS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "初审 REVISE：部分捕获披露与假设标注；修订后复审 PASS" },
+      { "gate": "Gate 1", "decision": "PASS_WITH_ACTIONS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "初审 REVISE：补 consumption-sql-bi 方向与问题-方向映射；Minor 已关闭" },
+      { "gate": "Gate 2", "decision": "PASS_WITH_ACTIONS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "五方向覆盖；S04/S07 partial 与 WS-04 失败已披露" },
+      { "gate": "Gate 3", "decision": "PASS_WITH_ACTIONS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "初审 REVISE：S32 编号说明、context 步骤、重复入口与 S04/S07 路径措辞已修正" },
+      { "gate": "Gate 4", "decision": "PASS_WITH_ACTIONS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "初审 REVISE：DDL 子句顺序、COPY GRANTS future grants、v1 EOL 等已修正" },
+      { "gate": "Gate 5", "decision": "PASS_WITH_ACTIONS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "初审 REVISE：与 Gate 4 同一阻断项，修订后复审通过" },
+      { "gate": "Gate 6", "decision": "PASS_WITH_ACTIONS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "初审 REVISE：模板顺序与最终产物同步；修订后收敛结束" }
+    ],
     "model_routing": null,
     "active_run_id": "2026-12-28",
-    "runs": []
+    "runs": [
+      {
+        "run_id": "2026-12-28",
+        "status": "completed",
+        "path": "runs/2026-12-28/",
+        "report": "runs/2026-12-28/report.md",
+        "started_at": "2026-12-28",
+        "completed_at": "2026-12-28"
+      }
+    ]
   },
   "handoff": {
-    "current_summary": null,
-    "next_actions": [],
-    "open_questions": []
+    "current_summary": "已完成 Snowflake Semantic View 建立方法的完整研究：33 条来源（S01–S31、S33–S34）+ 12 次搜索响应全部原始捕获；交付 report.md（含最小 DDL 模板、创建路径决策表、建模/权限/物化/消费/评估闭环、C1–C7 冲突与失败模式）、analysis.md、source-index.md 与 Gate 0–6 记录。核心结论：把语义模型当代码产品经营，Autopilot 仅作初稿，语法/语义/质量三关递进。",
+    "next_actions": [
+      "在真实 Snowflake 账户对 report.md §三 DDL 模板做编译与核心问题冒烟测试",
+      "生产上线前核对各子能力 GA/Preview 与区域可用性（官方文档标记）",
+      "若计划 Terraform IaC，核实 provider 当前版本是否支持 semantic view（C3）",
+      "建立 10 条绝对日期评估集，跑原生 Cortex Analyst evaluations（pin v3）并纳入 CI/CD"
+    ],
+    "open_questions": [
+      "GA/Preview 精确矩阵与区域可用性（未取得官方 release notes 逐项对照）",
+      "Autopilot 共识提取准确率与人工复核成本（无独立评测）",
+      "Terraform provider 支持状态（C3 未裁决）",
+      "Semantic View 相对原始 schema 的 SQL 准确率提升幅度（无独立测量）",
+      "物化刷新与元数据存储成本未量化"
+    ]
   }
 }
