@@ -27,7 +27,7 @@ Deep Research 会处理网页、搜索结果、PDF、Office 文件、图片、�
 - 不将所有输入一概删除或屏蔽。来源仍是研究证据，应该阅读、核验和引用。
 - 不声称 JSON/YAML/XML 或 XML 特殊标签本身能防住 Prompt Injection。
 - 不为此引入新的 Agent Runtime、Workflow Runtime、权限数据库、Provider 注册系统或大型安全框架。
-- 不要求为每条普通信息创建复杂 Claim 对象；只在来源索引和重要证据记录中保留必要 provenance。
+- 不要求为每条普通信息创建复杂 Claim 对象，也不要求构建统一证据数据库；但 ADR-0006 对每份实际获取的原始内容规定了强制归档元数据（来源 ID、原始路径、获取时间/方式、原始表示、哈希和完整性状态）。这里的“轻量 provenance”只指派生分析和 Claim 关系的建模深度，不得削弱原始资料的完整留存。
 - 不以 Zod/JSON Schema 校验通过作为内容可信或安全的证明。
 
 ## 影响
