@@ -437,14 +437,34 @@
         "type": "source-recapture-manifest",
         "path": "runs/2026-12-28/recapture-manifest.json",
         "purpose": "48 条来源的 2026-12-28 重新获取清单、SHA-256 与归档边界；正文未提交到 public 仓库"
+      },
+      {
+        "type": "research-journal",
+        "path": "runs/2026-12-28/research-journal.md",
+        "purpose": "本次持久化机制迁移后补建/更新的研究记录资产；历史内容按已有文件追溯整理"
+      },
+      {
+        "type": "decision-log",
+        "path": "runs/2026-12-28/decision-log.md",
+        "purpose": "本次持久化机制迁移后补建/更新的研究记录资产；历史内容按已有文件追溯整理"
+      },
+      {
+        "type": "claim-evidence-matrix",
+        "path": "runs/2026-12-28/claim-evidence-matrix.md",
+        "purpose": "本次持久化机制迁移后补建/更新的研究记录资产；历史内容按已有文件追溯整理"
+      },
+      {
+        "type": "insight-map",
+        "path": "runs/2026-12-28/insight-map.md",
+        "purpose": "本次持久化机制迁移后补建/更新的研究记录资产；历史内容按已有文件追溯整理"
       }
     ],
     "final_outputs": [
       {
         "type": "report",
         "path": "runs/2026-12-28/report.md",
-        "status": "completed",
-        "note": "当前有效报告"
+        "status": "revised",
+        "note": "保留原有来源和脚注，新增洞察驱动的分析主线；历史 Gate 决策不追溯改写。"
       },
       {
         "type": "source-index",
@@ -490,7 +510,8 @@
       "重跑 2026-12-28：报告综合与 Gate 5",
       "重跑 2026-12-28：收敛判断与 Gate 6（补齐 gate-reviews/execution-log 后复审通过）",
       "重跑 2026-12-28：根目录执行问题分析文件与 context 增量更新",
-      "2026-12-28：重新获取 S01–S48（48/48 成功）；提交来源捕获清单与哈希，第三方正文未提交到 public 仓库"
+      "2026-12-28：重新获取 S01–S48（48/48 成功）；提交来源捕获清单与哈希，第三方正文未提交到 public 仓库",
+      "2026-12-28：按 ADR-0024 追溯重建洞察图与证据矩阵，修订报告综合分析主线并登记持久化记录（非历史实时 checkpoint）"
     ],
     "pending_steps": [
       "采购尽调：AlphaSense 98% 引文准确率独立复测、逐条合规映射、审计日志留存期",
@@ -684,6 +705,18 @@
       "consistency_checker": ".scripts/check-topic-consistency.js",
       "tests": ".scripts/test-topic-consistency.js",
       "note": "新增跨文件确定性检查；历史原始来源仍为 missing_legacy，不能视为归档完成。"
+    },
+    "latest_checkpoint": {
+      "run_id": "2026-12-28",
+      "at": "2026-12-28T05:40:51.562Z",
+      "type": "handoff",
+      "summary": "完成追溯式洞察与报告整改；历史阶段日志明确标记重建。",
+      "journal_path": "runs/2026-12-28/research-journal.md"
+    },
+    "report_quality_remediation": {
+      "status": "revised_pending_runtime_quality_gate",
+      "at": "2026-12-28T05:40:51.562Z",
+      "review_note": "报告已按洞察图重写；尚未在 Node.js 26+ 环境实际执行 check:report-quality，也未伪称独立 Gate 复审通过。"
     }
   },
   "handoff": {

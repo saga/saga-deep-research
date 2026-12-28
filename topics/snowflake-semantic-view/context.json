@@ -271,20 +271,62 @@
   },
   "evidence": {
     "important_sources": [
-      { "id": "S01", "role": "CREATE SEMANTIC VIEW 语法、参数、权限、CREATE OR ALTER 限制（主依据）" },
-      { "id": "S03", "role": "验证规则：PK/FK、循环、自引用、表达式粒度、表函数" },
-      { "id": "S05", "role": "YAML vs DDL 特性对照与互转" },
-      { "id": "S09", "role": "物化与 MAX_STALENESS 限制" },
-      { "id": "S10", "role": "官方建模最佳实践与常见坑" },
-      { "id": "S12", "role": "开发与部署最佳实践、RBAC、CI/CD（含过时表述）" },
-      { "id": "S14", "role": "YAML 规范" },
-      { "id": "S19", "role": "Cortex Analyst 原生评估与指标版本 v2/v3" },
-      { "id": "S23", "role": "2025-06-03 官方工程博客，发布时间线与定位" },
-      { "id": "S27", "role": "HyperFRAME 第三方评论（Autopilot 质疑）" },
-      { "id": "S29", "role": "2026-02-03 Autopilot GA 官方博客（厂商声明）" },
-      { "id": "S31", "role": "开发者指南（与最新 docs 存在版本差异）" },
-      { "id": "S33", "role": "SEMANTIC_VIEW 查询构造参考" },
-      { "id": "S34", "role": "caller's-rights 语义视图与权限边界" }
+      {
+        "id": "S01",
+        "role": "CREATE SEMANTIC VIEW 语法、参数、权限、CREATE OR ALTER 限制（主依据）"
+      },
+      {
+        "id": "S03",
+        "role": "验证规则：PK/FK、循环、自引用、表达式粒度、表函数"
+      },
+      {
+        "id": "S05",
+        "role": "YAML vs DDL 特性对照与互转"
+      },
+      {
+        "id": "S09",
+        "role": "物化与 MAX_STALENESS 限制"
+      },
+      {
+        "id": "S10",
+        "role": "官方建模最佳实践与常见坑"
+      },
+      {
+        "id": "S12",
+        "role": "开发与部署最佳实践、RBAC、CI/CD（含过时表述）"
+      },
+      {
+        "id": "S14",
+        "role": "YAML 规范"
+      },
+      {
+        "id": "S19",
+        "role": "Cortex Analyst 原生评估与指标版本 v2/v3"
+      },
+      {
+        "id": "S23",
+        "role": "2025-06-03 官方工程博客，发布时间线与定位"
+      },
+      {
+        "id": "S27",
+        "role": "HyperFRAME 第三方评论（Autopilot 质疑）"
+      },
+      {
+        "id": "S29",
+        "role": "2026-02-03 Autopilot GA 官方博客（厂商声明）"
+      },
+      {
+        "id": "S31",
+        "role": "开发者指南（与最新 docs 存在版本差异）"
+      },
+      {
+        "id": "S33",
+        "role": "SEMANTIC_VIEW 查询构造参考"
+      },
+      {
+        "id": "S34",
+        "role": "caller's-rights 语义视图与权限边界"
+      }
     ],
     "verified_findings": [
       "Semantic View 为 schema 级原生对象，DDL 子句顺序固定（IMPORTS/TABLES/RELATIONSHIPS/FACTS/DIMENSIONS/METRICS → COMMENT/EXECUTE AS/AI_*/MAX_STALENESS/TAG/COPY GRANTS），至少需 IMPORTS 或 TABLES 之一且至少一个 dimension 或 metric [S01]",
@@ -350,17 +392,66 @@
   ],
   "artifacts": {
     "working_files": [
-      { "type": "research-plan", "path": "runs/2026-12-28/research-plan.md" },
-      { "type": "source-index", "path": "runs/2026-12-28/source-index.md" },
-      { "type": "analysis", "path": "runs/2026-12-28/analysis.md" },
-      { "type": "raw-search", "path": "runs/2026-12-28/raw/search/WS-01.md" },
-      { "type": "raw-web", "path": "runs/2026-12-28/raw/web/S01.md" }
+      {
+        "type": "research-plan",
+        "path": "runs/2026-12-28/research-plan.md"
+      },
+      {
+        "type": "source-index",
+        "path": "runs/2026-12-28/source-index.md"
+      },
+      {
+        "type": "analysis",
+        "path": "runs/2026-12-28/analysis.md"
+      },
+      {
+        "type": "raw-search",
+        "path": "runs/2026-12-28/raw/search/WS-01.md"
+      },
+      {
+        "type": "raw-web",
+        "path": "runs/2026-12-28/raw/web/S01.md"
+      },
+      {
+        "type": "research-journal",
+        "path": "runs/2026-12-28/research-journal.md",
+        "purpose": "本次持久化机制迁移后补建/更新的研究记录资产；历史内容按已有文件追溯整理"
+      },
+      {
+        "type": "decision-log",
+        "path": "runs/2026-12-28/decision-log.md",
+        "purpose": "本次持久化机制迁移后补建/更新的研究记录资产；历史内容按已有文件追溯整理"
+      },
+      {
+        "type": "claim-evidence-matrix",
+        "path": "runs/2026-12-28/claim-evidence-matrix.md",
+        "purpose": "本次持久化机制迁移后补建/更新的研究记录资产；历史内容按已有文件追溯整理"
+      },
+      {
+        "type": "insight-map",
+        "path": "runs/2026-12-28/insight-map.md",
+        "purpose": "本次持久化机制迁移后补建/更新的研究记录资产；历史内容按已有文件追溯整理"
+      }
     ],
     "final_outputs": [
-      { "type": "report", "path": "runs/2026-12-28/report.md" },
-      { "type": "gate-reviews", "path": "runs/2026-12-28/gate-reviews.md" },
-      { "type": "execution-log", "path": "runs/2026-12-28/execution-log.md" },
-      { "type": "run-manifest", "path": "runs/2026-12-28/run.json" }
+      {
+        "type": "report",
+        "path": "runs/2026-12-28/report.md",
+        "status": "revised",
+        "note": "保留原有来源和脚注，新增洞察驱动的分析主线；历史 Gate 决策不追溯改写。"
+      },
+      {
+        "type": "gate-reviews",
+        "path": "runs/2026-12-28/gate-reviews.md"
+      },
+      {
+        "type": "execution-log",
+        "path": "runs/2026-12-28/execution-log.md"
+      },
+      {
+        "type": "run-manifest",
+        "path": "runs/2026-12-28/run.json"
+      }
     ],
     "external_references": [
       "https://docs.snowflake.com/en/sql-reference/sql/create-semantic-view",
@@ -385,18 +476,68 @@
       "2026-12-28：Gate 0/1 独立审查与返工（补 consumption-sql-bi 方向、部分捕获披露与假设标注）",
       "2026-12-28：编写 source-index.md 与 analysis.md（Q1–Q6、C1–C7、H1–H3、失败模式与证据缺口）",
       "2026-12-28：Gate 2–6 独立审查与返工（修正 DDL 子句顺序、COPY GRANTS future grants 口径、v1 EOL、索引与上下文一致性）",
-      "2026-12-28：编写 report.md、gate-reviews.md、execution-log.md 与 run.json，完成交付"
+      "2026-12-28：编写 report.md、gate-reviews.md、execution-log.md 与 run.json，完成交付",
+      "2026-12-28：按 ADR-0024 追溯重建洞察图与证据矩阵，修订报告综合分析主线并登记持久化记录（非历史实时 checkpoint）"
     ],
     "pending_steps": [],
     "blocked_items": [],
     "gate_reviews": [
-      { "gate": "Gate 0", "decision": "PASS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "初审 REVISE：部分捕获披露与假设标注；修订后复审 PASS" },
-      { "gate": "Gate 1", "decision": "PASS_WITH_ACTIONS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "初审 REVISE：补 consumption-sql-bi 方向与问题-方向映射；Minor 已关闭" },
-      { "gate": "Gate 2", "decision": "PASS_WITH_ACTIONS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "五方向覆盖；S04/S07 partial 与 WS-04 失败已披露" },
-      { "gate": "Gate 3", "decision": "PASS_WITH_ACTIONS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "初审 REVISE：S32 编号说明、context 步骤、重复入口与 S04/S07 路径措辞已修正" },
-      { "gate": "Gate 4", "decision": "PASS_WITH_ACTIONS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "初审 REVISE：DDL 子句顺序、COPY GRANTS future grants、v1 EOL 等已修正" },
-      { "gate": "Gate 5", "decision": "PASS_WITH_ACTIONS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "初审 REVISE：与 Gate 4 同一阻断项，修订后复审通过" },
-      { "gate": "Gate 6", "decision": "PASS_WITH_ACTIONS", "run_id": "2026-12-28", "independence": "same-model-independent-context", "path": "runs/2026-12-28/gate-reviews.md", "note": "初审 REVISE：模板顺序与最终产物同步；修订后收敛结束" }
+      {
+        "gate": "Gate 0",
+        "decision": "PASS",
+        "run_id": "2026-12-28",
+        "independence": "same-model-independent-context",
+        "path": "runs/2026-12-28/gate-reviews.md",
+        "note": "初审 REVISE：部分捕获披露与假设标注；修订后复审 PASS"
+      },
+      {
+        "gate": "Gate 1",
+        "decision": "PASS_WITH_ACTIONS",
+        "run_id": "2026-12-28",
+        "independence": "same-model-independent-context",
+        "path": "runs/2026-12-28/gate-reviews.md",
+        "note": "初审 REVISE：补 consumption-sql-bi 方向与问题-方向映射；Minor 已关闭"
+      },
+      {
+        "gate": "Gate 2",
+        "decision": "PASS_WITH_ACTIONS",
+        "run_id": "2026-12-28",
+        "independence": "same-model-independent-context",
+        "path": "runs/2026-12-28/gate-reviews.md",
+        "note": "五方向覆盖；S04/S07 partial 与 WS-04 失败已披露"
+      },
+      {
+        "gate": "Gate 3",
+        "decision": "PASS_WITH_ACTIONS",
+        "run_id": "2026-12-28",
+        "independence": "same-model-independent-context",
+        "path": "runs/2026-12-28/gate-reviews.md",
+        "note": "初审 REVISE：S32 编号说明、context 步骤、重复入口与 S04/S07 路径措辞已修正"
+      },
+      {
+        "gate": "Gate 4",
+        "decision": "PASS_WITH_ACTIONS",
+        "run_id": "2026-12-28",
+        "independence": "same-model-independent-context",
+        "path": "runs/2026-12-28/gate-reviews.md",
+        "note": "初审 REVISE：DDL 子句顺序、COPY GRANTS future grants、v1 EOL 等已修正"
+      },
+      {
+        "gate": "Gate 5",
+        "decision": "PASS_WITH_ACTIONS",
+        "run_id": "2026-12-28",
+        "independence": "same-model-independent-context",
+        "path": "runs/2026-12-28/gate-reviews.md",
+        "note": "初审 REVISE：与 Gate 4 同一阻断项，修订后复审通过"
+      },
+      {
+        "gate": "Gate 6",
+        "decision": "PASS_WITH_ACTIONS",
+        "run_id": "2026-12-28",
+        "independence": "same-model-independent-context",
+        "path": "runs/2026-12-28/gate-reviews.md",
+        "note": "初审 REVISE：模板顺序与最终产物同步；修订后收敛结束"
+      }
     ],
     "model_routing": null,
     "active_run_id": "2026-12-28",
@@ -409,7 +550,19 @@
         "started_at": "2026-12-28",
         "completed_at": "2026-12-28"
       }
-    ]
+    ],
+    "latest_checkpoint": {
+      "run_id": "2026-12-28",
+      "at": "2026-12-28T05:40:51.562Z",
+      "type": "handoff",
+      "summary": "完成追溯式洞察与报告整改；历史阶段日志明确标记重建。",
+      "journal_path": "runs/2026-12-28/research-journal.md"
+    },
+    "report_quality_remediation": {
+      "status": "revised_pending_runtime_quality_gate",
+      "at": "2026-12-28T05:40:51.562Z",
+      "review_note": "报告已按洞察图重写；尚未在 Node.js 26+ 环境实际执行 check:report-quality，也未伪称独立 Gate 复审通过。"
+    }
   },
   "handoff": {
     "current_summary": "已完成 Snowflake Semantic View 建立方法的完整研究：33 条来源（S01–S31、S33–S34）+ 12 次搜索响应全部原始捕获；交付 report.md（含最小 DDL 模板、创建路径决策表、建模/权限/物化/消费/评估闭环、C1–C7 冲突与失败模式）、analysis.md、source-index.md 与 Gate 0–6 记录。核心结论：把语义模型当代码产品经营，Autopilot 仅作初稿，语法/语义/质量三关递进。",

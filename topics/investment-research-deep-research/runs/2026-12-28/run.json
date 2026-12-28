@@ -47,7 +47,22 @@
       "body_committed_to_public_repository": false,
       "status": "retrieved_not_archived",
       "note": "仓库为 public；完整第三方正文未提交。历史原始归档状态仍为 missing_legacy。"
-    }
+    },
+    "persistence": {
+      "status": "retrospective_reconstruction_with_new_checkpoints",
+      "journal_path": "runs/2026-12-28/research-journal.md",
+      "reconstructed_files": [
+        "research-journal.md",
+        "decision-log.md",
+        "claim-evidence-matrix.md",
+        "insight-map.md"
+      ],
+      "note": "历史研究状态从已有产物追溯重建；仅本次整改事件在新机制下记录。"
+    },
+    "checkpoint_count": 3,
+    "last_checkpoint_at": "2026-12-28T05:40:51.562Z",
+    "last_checkpoint_type": "handoff",
+    "last_checkpoint_summary": "完成报告洞察化整改并登记运行产物。"
   },
   "outputs": [
     {
@@ -77,6 +92,22 @@
     {
       "type": "recapture-manifest",
       "path": "runs/2026-12-28/recapture-manifest.json"
+    },
+    {
+      "type": "research-journal",
+      "path": "runs/2026-12-28/research-journal.md"
+    },
+    {
+      "type": "decision-log",
+      "path": "runs/2026-12-28/decision-log.md"
+    },
+    {
+      "type": "claim-evidence-matrix",
+      "path": "runs/2026-12-28/claim-evidence-matrix.md"
+    },
+    {
+      "type": "insight-map",
+      "path": "runs/2026-12-28/insight-map.md"
     }
   ],
   "archive_audit": {
