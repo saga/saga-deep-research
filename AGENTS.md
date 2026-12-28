@@ -44,6 +44,16 @@
 
 ## 研究原则
 
+### 持久化优先，不依赖模型内存
+
+- 模型上下文只是缓存，不是项目知识库。所有可复用的搜索响应、来源正文、计算、分析、决定、风险、阻塞项、Gate 结果、交接信息和报告草稿必须写入研究工作目录。
+- 搜索结果与来源原文必须在继续下一次检索/分析前落盘；结论和决策必须在进入下一个阶段前落盘。不得把多个步骤的产物留在模型上下文中，最后凭记忆补写。
+- 每次重要动作后使用 npm run research:checkpoint -- <研究工作目录> --run <run-id> --type <类型> --summary 摘要，并登记已存在文件的相对路径。
+- run:init 创建 research-journal、decision-log、claim-evidence-matrix、insight-map；Agent 交接必须提供文件路径，不接受只有上下文摘要的交接。
+- 上下文压缩/会话恢复时从磁盘重建状态。无法写文件或 checkpoint 失败时停止累积工作，标记 BLOCKED；不允许将内存中的资料宣称为已保存。
+- 最终报告必须通过 report-quality 脚本和 Gate 5 语义审查；不能以来源数量、报告长度或排版代替洞察与论证。
+
+
 - 简单的一次性问题直接查询和核实；复杂、多方向或持续研究遵循 `.skills/deep-research/SKILL.md` 中的流程定义。
 - 主 Skill 是研究流程入口；双钻石与创新探索、模型分层、共享上下文和来源索引约定分别以 `.skills/deep-research/references/` 中的文件为准。
 - 根据当前任务按需加载 `web-research`、`source-evidence-review`、`research-gate`、`synthesis` 等专项 Skill；不要把所有技能机械地加载到每个任务。

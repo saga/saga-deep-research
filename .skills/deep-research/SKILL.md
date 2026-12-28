@@ -5,6 +5,21 @@ description: 以声明式研究工作流组织复杂研究，协调研究设计�
 
 # Deep Research
 
+## 持久化优先：模型上下文不是研究记录
+
+模型上下文/内存只能作为临时工作缓存，不是研究资料库、进度记录或交接介质。任何后续研究、复核、报告、协作或恢复会用到的信息，都必须写入研究工作目录中的文件；不得只保留在对话、隐藏思考、Agent 内存或摘要中。
+
+- 搜索响应和来源正文先完整保存到 raw/search-responses/、raw/sources/，之后才能筛选、摘要或继续下一次检索。
+- 来源状态、定位、缺口写入 source-index.md；有价值的提取文本和结构化数据写入 derived/。
+- 支持/反对证据、重要数字、计算过程和推断写入 claim-evidence-matrix.md、analysis.md 或相应数据文件。
+- 研究假设、范围取舍、排除理由、冲突裁决和决策写入 decision-log.md，并更新 context.json 对应字段。
+- 每次搜索、来源阅读、计算、重要判断、Gate、范围调整、报告迭代及交接完成后，立即执行 research:checkpoint，先写具体产物，再登记路径。
+- 不要积攒多个阶段的工作到最后才凭记忆补写。每次工具返回后先落盘完整响应；每次得出可复用判断后先保存，再继续调用工具或模型。
+- 上下文压缩、Agent 切换、长时间暂停、阶段结束和交付前，都必须先 checkpoint。恢复任务时以文件为准，重新读取 context.json、run.json、研究日志和相关产物。
+- 如果当前环境不能写文件或 checkpoint 失败，立即停止继续累积可能丢失的研究工作，标记 BLOCKED；不得把内存中的工作宣称为已保存或已完成。
+- Agent 交接必须提供文件路径，不接受只有上下文摘要的交接。
+
+
 本 Skill 是复杂研究的主入口。它定义研究任务、节点关系、完成条件和路由；具体研究方法由按需加载的 Reference 和专项 Skill 提供。
 
 简单的一次性问题直接查询并核实，不必机械运行完整流程。涉及多方向调查、持续研究、重要决策或正式报告时，执行下面的完整工作流。
@@ -147,7 +162,7 @@ objective: 综合原始资料和数据，形成可检验、可追溯并包含反
 
 围绕研究问题比较资料、核对定义和统计口径、分析时间线/机制/系统关系/案例，并审查重要数字和关键主张。记录支持证据、反面证据、来源局限、假设、置信边界及未解决问题。
 
-明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。阶段结束前执行 Gate 4；证据不足时返回搜集阶段，不要用流畅的推理补齐缺失事实。分析写入本轮 analysis.md，Gate 4 分别记录后执行 npm run gate:research -- analysis <研究工作目录> --run <run-id>。报告前运行 npm run check:topic -- <研究工作目录> --run <run-id>，检查跨文件引用、来源索引、上下文产物路径和运行登记。
+明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。阶段结束前执行 Gate 4；证据不足时返回搜集阶段，不要用流畅的推理补齐缺失事实。将关键主张、支持/反对证据与推理连接写入 claim-evidence-matrix.md；把真正回答问题的洞察写入 insight-map.md，再将完整推理写入 analysis.md。完成后 checkpoint 并执行 Gate 4；未通过不得进入报告。报告前运行 npm run check:topic -- <研究工作目录> --run <run-id>，检查跨文件引用、来源索引、上下文产物路径和运行登记。
 
 - synthesis_ready -> research_synthesis
 - evidence_gap -> research_discovery
@@ -163,7 +178,7 @@ objective: 围绕研究问题组织发现，形成报告，并从报告中提取
 
 开始形成阶段性报告，不必等待所有资料搜集结束。报告按问题和判断组织，不按搜索顺序或 Agent 顺序拼接；重要结论就近引用来源，区分事实、来源陈述、计算和推断，并交代冲突、限制与适用边界。
 
-按需加载 `synthesis` Skill；宿主提供 `synthesis` 子代理时可委派跨章节综合。每次报告更新后检查未覆盖问题、单一来源重大判断、反面证据、口径不一致和新证据对旧结论的影响。阶段结束前执行 Gate 5；随后运行 npm run check:citations -- <研究工作目录>/runs/<run-id>/report.md、npm run check:topic -- <研究工作目录> --run <run-id> 和 npm run gate:research -- report <研究工作目录> --run <run-id>。任一失败都不得进入交付。
+按需加载 synthesis Skill；报告必须从洞察图与证据矩阵出发，构建“核心判断—跨来源证据—推理机制—替代解释/边界—决策含义”的论证主线；不得把 source-index、analysis 或各方向材料改写后拼成报告。每次报告更新后立即 checkpoint；报告初稿写入文件后重新从磁盘读取，按 Gate 5 修订。阶段结束前执行 Gate 5；随后运行 npm run check:citations -- <研究工作目录>/runs/<run-id>/report.md、npm run check:topic -- <研究工作目录> --run <run-id> 和 npm run gate:research -- report <研究工作目录> --run <run-id>。任一失败都不得进入交付。
 
 - review -> research_closure
 - further_research -> research_discovery

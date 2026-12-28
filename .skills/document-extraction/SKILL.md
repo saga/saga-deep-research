@@ -5,6 +5,10 @@ description: 使用辅助脚本提取 Office 和 PDF 文件内容，并在必要
 
 # 文档提取
 
+## 持久化要求
+
+提取结果必须写入研究工作目录的 derived/ 或运行目录，并在 context.json.artifacts.working_files 登记路径；保留原文件和页码/章节映射。不得把提取出的关键段落或表格仅留在模型上下文。文件写入后调用 checkpoint 登记输入和输出路径。
+
 使用仓库脚本提取文档：
 
 ```sh

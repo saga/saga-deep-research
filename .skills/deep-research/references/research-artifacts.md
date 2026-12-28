@@ -55,6 +55,28 @@
 - 每轮研究结束更新摘要、已完成步骤、待办、交付物状态和未解决问题。
 - `context.json` 是导航和交接摘要，不是逐条搜索日志，也不是完整来源库。
 
+## 文件持久化与恢复协议
+
+模型上下文只允许作短期缓存。持续性研究的事实来源是研究工作目录中的持久化文件；凡可写入文件的信息，不得仅留在模型上下文、对话或其他 Agent 的内存中。
+
+### 每轮自动创建的记录文件
+
+runs/<run-id>/ 内必须有 research-journal.md、decision-log.md、claim-evidence-matrix.md、insight-map.md。run:init 在 run.json 建立之后创建这些文件。历史运行补建时标记为重建，不伪称实时记录。
+
+### 立即 checkpoint
+
+运行 npm run research:checkpoint -- <研究工作目录> --run <run-id> --type search --summary 保存完整搜索响应 --path runs/<run-id>/raw/search/WS-01.md。类型包括 plan、search、source、analysis、calculation、decision、scope、gate、report、handoff、tool-error、note。先写实际产物，再 checkpoint 登记路径；路径必须存在且位于研究工作目录内。checkpoint 会追加日志并同步 run.json 与 context.json 最新状态。
+
+### 阶段 Gate 的持久化要求
+
+- plan：研究日志、决策日志和 plan checkpoint。
+- sources：search/source checkpoint；完整原始响应先于分析落盘。
+- analysis：主张—证据矩阵、洞察图和 analysis checkpoint；通常至少 3 条洞察，窄问题可由 Gate 说明例外。
+- report：报告质量脚本检查执行摘要、洞察章节、论证段落、洞察图引用和列表/表格使用；报告修改后有 report checkpoint。
+- delivery：handoff checkpoint，运行状态、交付状态和 context.json 路径索引一致。
+
+checkpoint 失败或不能写文件时停止累积工作，标记 BLOCKED。恢复任务时从磁盘读取文件，不依赖历史对话。
+
 ## 研究状态、运行记录与重跑
 
 ### 主题状态

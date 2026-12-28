@@ -52,6 +52,13 @@ npm run gate:research -- all
 
 ## 研究流程
 
+## 持久化与报告质量
+
+持续性研究不允许只依赖模型上下文。run:init 会创建 research-journal.md、decision-log.md、claim-evidence-matrix.md、insight-map.md。搜索、来源阅读、计算、判断、Gate、报告修订和交接后，立即写入产物并调用 research:checkpoint；恢复工作一律以磁盘为准。
+
+报告不是来源索引的扩写。每条核心洞察要有跨来源证据、推理桥梁、反证/替代解释、决策含义和置信边界。Gate 5 调用报告质量脚本，检查摘要、洞察章节、解释性论证和洞察图引用。
+
+
 主机无法自动发现 `.skills/` 时，按项目文件路径直接读取：先读 `.skills/deep-research/SKILL.md`，再按需读取其中引用的 Reference 与专项 Skill；不要因 `Skill("deep-research")` 不可用而跳过仓库方法。
 
 入口是 `.skills/deep-research/SKILL.md`。主 Skill 使用 Markdown Workflow 声明任务节点、人工决策点和阶段路由；它是供 Agent 阅读和执行的流程定义，不依赖 Workflow Runtime。
