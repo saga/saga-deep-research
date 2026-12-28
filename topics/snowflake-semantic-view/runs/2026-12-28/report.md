@@ -86,7 +86,7 @@ CREATE OR REPLACE SEMANTIC VIEW analytics.sales.sv_orders
   AI_VERIFIED_QUERIES (
     monthly_revenue AS (
       QUESTION '按月下订单总金额是多少？'
-      SQL 'SELECT order_date, SUM(order_amount) FROM sv_orders GROUP BY order_date'
+      SQL 'SELECT order_date, SUM(order_amount_raw) FROM sv_orders GROUP BY order_date'
     )
   )
   COPY GRANTS;
@@ -200,7 +200,6 @@ CREATE OR REPLACE SEMANTIC VIEW analytics.sales.sv_orders
 [^S01]: CREATE SEMANTIC VIEW / Snowflake Documentation（SQL 参考）. https://docs.snowflake.com/en/sql-reference/sql/create-semantic-view
 [^S02]: Overview of semantic views / Snowflake Documentation. https://docs.snowflake.com/en/user-guide/views-semantic/overview
 [^S03]: How Snowflake validates semantic views / Snowflake Documentation. https://docs.snowflake.com/en/user-guide/views-semantic/validation-rules
-[^S04]: Using SQL commands to create and manage semantic views / Snowflake Documentation（partial，15,000/99,717 字符）. https://docs.snowflake.com/en/user-guide/views-semantic/sql
 [^S05]: YAML vs DDL authoring for semantic views / Snowflake Documentation. https://docs.snowflake.com/en/user-guide/views-semantic/yaml-vs-ddl
 [^S07]: Querying semantic views / Snowflake Documentation（partial，15,000/70,840 字符）. https://docs.snowflake.com/en/user-guide/views-semantic/querying
 [^S08]: Semantic View Autopilot / Snowflake Documentation. https://docs.snowflake.com/en/user-guide/views-semantic/autopilot

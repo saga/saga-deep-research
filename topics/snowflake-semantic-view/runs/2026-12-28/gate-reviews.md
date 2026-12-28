@@ -49,7 +49,7 @@
 - **初审**：`REVISE`
   - **Blocker 1**｜`report.md` §三 DDL 模板｜发现：`COMMENT`、`EXECUTE AS`、`AI_*` 置于 `TABLES` 之前，违反 S01:32–46 与 S01:171「子句顺序重要」｜依据：研究计划成功标准 #1（可直接照做的模板）｜影响：模板可能编译失败｜动作：按 S01 语法把对象级子句移至 `METRICS` 之后、`COPY GRANTS` 之前。
   - **Major 2**｜`report.md` §五、`analysis.md` §Q4｜发现：`COPY GRANTS` future grants 方向写反｜依据：S01:242、246｜动作：改为「指定 `COPY GRANTS` 复制显式授权（除 OWNERSHIP）但不继承 schema future grants；省略则丢显式授权但继承 schema future grants」。
-  - **Minor 3**｜模板 VQ SQL｜发现：使用 `AGG()` 且引用 metric 名，与 S14/S18 示例（逻辑列名 + 常规聚合）不一致｜动作：改为 `SELECT order_date, SUM(order_amount) FROM sv_orders GROUP BY order_date`，并补注 VQ SQL 与标准 SQL `AGG()` 的区别。
+  - **Minor 3**｜模板 VQ SQL｜发现：使用 `AGG()` 且引用 metric 名，与 S14/S18 示例（逻辑列名 + 常规聚合）不一致｜动作：改为 `SELECT order_date, SUM(order_amount_raw) FROM sv_orders GROUP BY order_date`（逻辑 fact 名），并补注 VQ SQL 与标准 SQL `AGG()` 的区别。
   - **Minor 4**｜模板 `customers.active_customer_count`｜发现：`COUNT(DISTINCT CUSTOMER_ID)` 在客户表上并不表示「有订单的客户数」｜动作：改名为 `customers.customer_count` 并改注释「客户数」。
   - **Minor 5**｜`sql_correctness` 版本｜发现：列 v1/v2/v3 未注明 v1 已 EOL｜依据：S19:231、242–246（2026-10-14 EOL，当前默认 v3）｜动作：改为 v2/v3 并注明 EOL 与 pin 要求。
   - **Minor 6**｜Preview 范围｜发现：仅标 `EXECUTE AS CALLER` Preview｜依据：S01:197–200 标整个 `EXECUTE AS` 参数为 Preview Feature — Open｜动作：修正报告与分析中的表述。

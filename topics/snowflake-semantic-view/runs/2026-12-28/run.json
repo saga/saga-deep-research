@@ -32,7 +32,7 @@
     "status": "partial_with_disclosure",
     "search_responses": "12 个捕获文件（WS-01–WS-12，其中 WS-04-failed.md 保存 HTTP 524 失败）",
     "web_captures": "33 个主来源捕获（S01–S31、S33–S34）+ 5 个重试/代理/404 记录（S04-retry、S07-retry、S07-proxy、S22、WS-04-failed）",
-    "complete": 31,
+    "complete": 30,
     "partial": ["S04", "S04-retry", "S07", "S07-retry", "S07-proxy"],
     "restricted": ["S22"],
     "note": "所有实际打开/抓取的网页与搜索响应均保存为原始工具返回文本；S04/S07 为工具截断，已如实标 partial 并由完整捕获交叉覆盖，未伪造剩余内容。S32 在初筛中跳过，未产生捕获。"

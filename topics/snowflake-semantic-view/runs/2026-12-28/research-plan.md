@@ -110,7 +110,7 @@
 ## 8. 已知限制与原始捕获处理（修订：回应 Gate 0/1）
 
 - 无 Bash/无 Snowflake 账号：不能执行 DDL 验证、不能运行 `npm run check:topic`（若宿主子代理也无 shell，则人工核对并在执行日志记录）。
-- **超长页面部分捕获**：`views-semantic/sql`（S04）与 `views-semantic/querying`（S07）单页约 7–10 万字符，WebFetch 两次直连与一次 r.jina.ai 代理均因工具 60s 摘要超时只返回前 15,000 字符。处理方式：
+- **超长页面部分捕获**：`views-semantic/sql`（S04）与 `views-semantic/querying`（S07）单页约 7–10 万字符，WebFetch 两次直连重试均因工具 60s 摘要超时只返回前 15,000 字符；r.jina.ai 代理仅用于 S07（同样截断），S04 的代理抓取失败。处理方式：
   1. 每次响应分别保存为 `S04.md`、`S04-retry.md`、`S07.md`、`S07-retry.md`、`S07-proxy.md`，如实标记 `partial` 并记录字符数；
   2. 缺失章节由其他**完整捕获**页面交叉覆盖：语法参数→S01；验证/粒度规则→S03；过滤器→S13；YAML 规范（含 ASOF/range、non-additive、using_relationships、LOD）→S14；自定义指令→S15；composable→S20；变量→S21；`SEMANTIC_VIEW` 子句语法→S33；caller's rights→S34；
   3. 按 `web-research` Skill 第 13 条：不宣称完整保存，索引标 `partial`，报告披露该限制；不为取得剩余字符而伪造内容。

@@ -33,7 +33,7 @@
 | 类别 | 数量 / ID | 结果 |
 |---|---|---|
 | 搜索响应 | WS-01–WS-12（12 份） | 11 份完整；`WS-04-failed.md` 保存 HTTP 524 失败 |
-| 网页捕获 | S01–S31、S33–S34（33 份） | 31 份 `complete`；S04/S07 `partial`；S22 为 404 `restricted` |
+| 网页捕获 | S01–S31、S33–S34（33 份） | 30 份 `complete`；S04/S07 `partial`；S22 为 404 `restricted` |
 | 重试/代理 | S04-retry、S07-retry、S07-proxy | 仍被工具 60s 摘要超时截断为前 15,000 字符 |
 | 失败代理 | `r.jina.ai` 抓 `views-semantic/sql` | `fetch failed`；失败响应未单独保存正文，已在索引 S04 行说明 |
 | 重复入口 | `developers/guides/snowflake-semantic-view/` | 检索结果指向与 S26 相同内容；未单独抓取，未计入已核对来源 |
