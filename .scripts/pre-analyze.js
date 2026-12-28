@@ -159,6 +159,7 @@ function tagContext(documents) {
     instruction_authority:'none',
     sources:documents.map((doc)=>({
       source_id:doc.relativePath,
+      path:doc.relativePath,
       origin:'local_file',
       source_type:'research_material',
       source_ref:doc.relativePath,
