@@ -68,3 +68,15 @@ test("历史缺档作为警告，不伪造完整归档", () => {
   assert.ok(r.warnings.some((v) => v.includes("S01")));
   fs.rmSync(d.repoRoot, { recursive: true, force: true });
 });
+
+test("归档为 complete 但原始内容文件不存在时失败", () => {
+  const d = fixture();
+  fs.writeFileSync(path.join(d.topicDir, "source-index.md"), [
+    "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 |",
+    "|---|---|---|---|---|---|",
+    "| S01 | 官方资料 | 已复核 | absent.html | capture | complete |"
+  ].join("\n"));
+  const r = validateTopic(d);
+  assert.ok(r.errors.some((v) => v.includes("原始内容文件不存在")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});

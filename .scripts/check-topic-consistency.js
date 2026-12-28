@@ -17,7 +17,7 @@ function stripCode(text) {
     .replace(/\x60+[^\n\x60]*\x60+/g, "");
 }
 
-function sourceIndex(markdown, errors, warnings) {
+function sourceIndex(markdown, errors, warnings, topicDir) {
   const lines = markdown.split(/\r?\n/);
   const h = lines.findIndex((line) => {
     if (!line.trim().startsWith("|")) return false;
@@ -58,6 +58,15 @@ function sourceIndex(markdown, errors, warnings) {
       if (!ARCHIVE_STATES.has(archive)) errors.push("source-index.md 第 " + (i + 1) + " 行归档状态无效：" + archive);
       if (["complete", "partial", "restricted"].includes(archive) && !hasPath) errors.push("来源 " + id + " 标记为 " + archive + " 但没有原始内容路径");
       if (["missing_legacy", "not_captured"].includes(archive) && hasPath) errors.push("来源 " + id + " 标记为 " + archive + " 但却填写了原始路径");
+      if (hasPath && topicDir) {
+        const absoluteRawPath = path.resolve(topicDir, raw);
+        const relativeRawPath = path.relative(topicDir, absoluteRawPath);
+        if (relativeRawPath === ".." || relativeRawPath.startsWith(".." + path.sep) || path.isAbsolute(relativeRawPath)) {
+          errors.push("来源 " + id + " 的原始内容路径越出研究工作目录：" + raw);
+        } else if (!fs.existsSync(absoluteRawPath)) {
+          errors.push("来源 " + id + " 的原始内容文件不存在：" + raw);
+        }
+      }
       if (archive === "missing_legacy") warnings.push("历史原始内容缺失：" + id);
     }
   }
@@ -101,7 +110,7 @@ function validateTopic({ repoRoot, topicDir, runId = null }) {
   if (!fs.existsSync(indexPath)) errors.push("来源索引不存在：" + path.relative(topicDir, indexPath));
 
   let ids = new Set();
-  if (fs.existsSync(indexPath)) ids = sourceIndex(fs.readFileSync(indexPath, "utf8"), errors, warnings);
+  if (fs.existsSync(indexPath)) ids = sourceIndex(fs.readFileSync(indexPath, "utf8"), errors, warnings, topicDir);
   if (fs.existsSync(reportPath)) {
     const r = reportRefs(fs.readFileSync(reportPath, "utf8"));
     for (const id of r.duplicates) errors.push("报告脚注重复定义：" + id);
