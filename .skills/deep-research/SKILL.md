@@ -38,7 +38,25 @@ description: 以声明式研究工作流组织复杂研究，协调研究设计�
 
 ## @flow deep-research
 
-start -> intake
+start -> bootstrap
+
+## @task bootstrap
+
+title: 初始化研究工作目录
+objective: 对持续性研究先建立唯一共享上下文和标准目录，并通过初始化 Gate，之后才能创建其他文件。
+
+### 执行要求
+
+先判断用户请求是一次性查询还是持续性/复杂研究。一次性查询直接进入轻量研究，不创建主题档案；持续性研究必须先完成本节点，不能先搜索、下载来源或创建研究计划、来源索引、分析、报告等其他文件。
+
+1. 选择唯一研究工作目录：默认 topics/<topic-slug>/，用户明确指定位置时遵循用户指定。
+2. 首次创建时执行 npm run research:init -- ./topics/<topic-slug> --title "研究主题" --question "核心研究问题"。脚本从唯一模板 sample_topic/context.json 创建根目录 context.json，随后创建 raw/search-responses/、raw/sources/、derived/、evidence/、analysis/ 和 runs/。
+3. 立即执行 npm run gate:research -- init ./topics/<topic-slug>。只有 Gate 通过后才可进入 intake 和任何其他文件写入。
+4. 已有 context.json 时，初始化脚本只校验身份并补齐缺失的标准目录，不覆盖已有上下文。目录已有其他文件却没有 context.json 时，脚本拒绝事后补建；保留历史文件并显式处理，不得声称已满足先初始化要求。
+
+- quick -> quick_research
+- persistent -> intake
+- blocked -> wait_user
 
 ## @task intake
 
@@ -47,7 +65,7 @@ objective: 理解用户请求和已有上下文，判断采用轻量查询还是
 
 ### 执行要求
 
-读取研究工作目录根目录已有的 `context.json`（如有），明确用户真正要解决的问题、使用场景和约束。若研究状态为 `completed` 且用户要求重跑，创建新的 `run_id` 与 `runs/<run-id>/`，保留旧运行，不覆盖原始捕获和旧交付。不要为了填模板而追问；只有缺失信息会实质改变研究方向或结论时才询问。
+bootstrap 已确保持续性研究工作目录根目录存在 context.json 和标准子目录。读取并明确用户真正要解决的问题、使用场景和约束；将简报字段增量写入 context.json。完成后执行 npm run gate:research -- intake <研究工作目录>，未通过不得创建研究计划和运行文件。若研究状态为 `completed` 且用户要求重跑，创建新的 `run_id` 与 `runs/<run-id>/`，保留旧运行，不覆盖原始捕获和旧交付。不要为了填模板而追问；只有缺失信息会实质改变研究方向或结论时才询问。
 
 - 适合一次性查询、范围清楚且无需持续交付的任务，进入轻量研究。
 - 需要多方向调查、系统证据、持续报告或重要决策支持的任务，进入完整研究设计。
@@ -69,7 +87,7 @@ objective: 以与问题相称的方式查询、打开必要原文并核实答案
 不建立不必要的研究目录、来源数据库或多 Agent 流程。答案超出一次性查询范围时，转入完整研究设计。
 
 - success -> final_delivery
-- expand -> research_design
+- expand -> bootstrap
 - blocked -> wait_user
 
 ## @task research_design
@@ -81,7 +99,7 @@ objective: 将宽泛主题转化为可调查的问题、边界、互补方向和
 
 形成简明研究简报，至少明确核心问题、研究用途、研究范围、时间/地域边界、关键定义、用户约束和预期交付物。围绕问题探索不同参与者、系统层次、时间、利益关系、替代方案、失败案例和反面视角，再收敛为核心问题、支持问题和暂存线索。
 
-按需读取 `references/research-design.md`。将研究简报和方向写入研究计划及 `context.json`。对复杂研究执行 Gate 0 与 Gate 1。两者可以在同一次审查中完成，但必须分别作出决策并在 `gate-reviews.md` 和 `context.json.execution.gate_reviews` 独立记录；具体审核标准只读取 `research-gate` Skill。
+按需读取 `references/research-design.md`。进入 research_design 后，先执行 npm run research:run:init -- <研究工作目录> --run <run-id>；该命令先创建 runs/<run-id>/run.json，并登记 context.json.execution.active_run_id 和运行历史。只有运行初始化成功后，才能创建本轮研究计划等其他文件。将研究简报和方向写入 context.json 与本轮研究计划。对复杂研究执行 Gate 0 与 Gate 1。两者可以在同一次审查中完成，但必须分别作出决策并在 gate-reviews.md 和 context.json.execution.gate_reviews 独立记录，记录中包含当前 run_id；具体审核标准只读取 research-gate Skill。计划字段和 Gate 0/1 均完成后执行 npm run gate:research -- plan <研究工作目录> --run <run-id>，未通过不得进入资料搜集。
 
 - ready -> scope_confirmation
 - revise -> research_design
@@ -111,9 +129,9 @@ objective: 按确认的方向扩展检索、阅读原始资料、整理来源索
 
 按方向系统检索关键词变体、不同来源类型、发布主体和时间层次，并从重要资料追踪引用、相关项目和案例。主动寻找原始依据、相反证据、替代解释、失败案例和新研究线索；搜索摘要不算已核验原文。
 
-持续性或资料较多的研究维护稳定的来源 ID 和可增量更新的来源索引。按需加载 `web-research`、`source-evidence-review`、`document-extraction`、`visual-analysis`、`quantitative-analysis` 等专项 Skill；批量初筛可委派 `source-screening`，但 Flash 摘要不能替代关键一手资料阅读。
+持续性或资料较多的研究维护稳定的来源 ID 和可增量更新的来源索引。完整搜索响应保存到 raw/search-responses/，实际打开/下载的来源内容保存到 raw/sources/，清洗、抽取和格式转换结果保存到 derived/；证据卡与证据矩阵保存到 evidence/。不得先分析再补存原始材料。按需加载 `web-research`、`source-evidence-review`、`document-extraction`、`visual-analysis`、`quantitative-analysis` 等专项 Skill；批量初筛可委派 `source-screening`，但 Flash 摘要不能替代关键一手资料阅读。
 
-阶段结束前分别执行 Gate 2 与 Gate 3。两者可以一次调用完成，但必须分别记录决策：Gate 2 审查资料搜集覆盖/访问限制，Gate 3 审查索引完整性/状态/溯源。来源覆盖不足时继续本阶段；新发现实质改变问题定义时返回研究设计。
+阶段结束前分别执行 Gate 2 与 Gate 3。两者可以一次调用完成，但必须分别记录决策：Gate 2 审查资料搜集覆盖/访问限制，Gate 3 审查索引完整性/状态/溯源。来源覆盖不足时继续本阶段；新发现实质改变问题定义时返回研究设计。Gate 2/3 分别记录且均通过后，执行 npm run gate:research -- sources <研究工作目录> --run <run-id>；未通过不得进入证据分析。
 
 - analysis_ready -> research_analysis
 - continue -> research_discovery
@@ -129,7 +147,7 @@ objective: 综合原始资料和数据，形成可检验、可追溯并包含反
 
 围绕研究问题比较资料、核对定义和统计口径、分析时间线/机制/系统关系/案例，并审查重要数字和关键主张。记录支持证据、反面证据、来源局限、假设、置信边界及未解决问题。
 
-明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。阶段结束前执行 Gate 4；证据不足时返回搜集阶段，不要用流畅的推理补齐缺失事实。报告前运行 `npm run check:topic -- <研究工作目录> --run <run-id>`，检查跨文件引用、来源索引、上下文产物路径和运行登记。
+明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。阶段结束前执行 Gate 4；证据不足时返回搜集阶段，不要用流畅的推理补齐缺失事实。分析写入本轮 analysis.md，Gate 4 分别记录后执行 npm run gate:research -- analysis <研究工作目录> --run <run-id>。报告前运行 npm run check:topic -- <研究工作目录> --run <run-id>，检查跨文件引用、来源索引、上下文产物路径和运行登记。
 
 - synthesis_ready -> research_synthesis
 - evidence_gap -> research_discovery
@@ -145,7 +163,7 @@ objective: 围绕研究问题组织发现，形成报告，并从报告中提取
 
 开始形成阶段性报告，不必等待所有资料搜集结束。报告按问题和判断组织，不按搜索顺序或 Agent 顺序拼接；重要结论就近引用来源，区分事实、来源陈述、计算和推断，并交代冲突、限制与适用边界。
 
-按需加载 `synthesis` Skill；宿主提供 `synthesis` 子代理时可委派跨章节综合。每次报告更新后检查未覆盖问题、单一来源重大判断、反面证据、口径不一致和新证据对旧结论的影响。阶段结束前执行 Gate 5。
+按需加载 `synthesis` Skill；宿主提供 `synthesis` 子代理时可委派跨章节综合。每次报告更新后检查未覆盖问题、单一来源重大判断、反面证据、口径不一致和新证据对旧结论的影响。阶段结束前执行 Gate 5；随后运行 npm run check:citations -- <研究工作目录>/runs/<run-id>/report.md、npm run check:topic -- <研究工作目录> --run <run-id> 和 npm run gate:research -- report <研究工作目录> --run <run-id>。任一失败都不得进入交付。
 
 - review -> research_closure
 - further_research -> research_discovery
@@ -161,7 +179,7 @@ objective: 根据核心问题覆盖、未解决缺口和新增信息价值决定
 
 执行 Gate 6，检查是否仍有影响核心结论的缺口、新证据是否改变原有判断、下一轮调查是否可能带来有意义的信息增益，以及是否存在过早停止或无效扩张。
 
-可以补充资料、重开/调整方向、暂存线索、修订报告、交由用户决定或结束研究。不能以来源数量、搜索次数或报告长度单独决定完成。
+可以补充资料、重开/调整方向、暂存线索、修订报告、交由用户决定或结束研究。若结束，分别记录 Gate 6，并在复核后将 run.json.status 与 context.json.status 更新为 completed，然后执行 npm run gate:research -- delivery <研究工作目录> --run <run-id>；只有通过后才算完成交付。不能以来源数量、搜索次数或报告长度单独决定完成。
 
 - complete -> final_delivery
 - further_research -> research_discovery

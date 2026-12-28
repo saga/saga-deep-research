@@ -28,7 +28,11 @@
 **统一术语与路径：**“研究工作目录”是本次研究资料、原始捕获、分析和交付物的统一根目录；所有 Skill 和 Agent 均使用这个术语，不再把“主题目录”和“工作目录”指向不同位置。
 - 在本仓库开展持续性研究时，默认研究工作目录为 `topics/<topic-slug>/`。
 - 共享上下文 `context.json` 只放在研究工作目录根目录；默认完整路径为 `topics/<topic-slug>/context.json`。同一研究不得另设一份“主题目录 context”或“工作目录 context”。已有文件必须读取并增量更新，不得用模板覆盖。
-- 根目录的 `sample_topic/context.json` 是唯一新主题模板。创建研究工作目录时，将其复制为该工作目录根目录的 `context.json`；不得在 `topics/sample_topic/` 建立第二份模板，也不要把真实研究产物写进模板目录。
+- 根目录的 sample_topic/context.json 是唯一新主题模板。创建研究工作目录时，将其复制为该工作目录根目录的 context.json；不得在 topics/sample_topic/ 建立第二份模板，也不要把真实研究产物写进模板目录。
+- 持续性研究必须先执行 npm run research:init -- <研究工作目录> [--title ...] [--question ...]，随后运行 npm run gate:research -- init <研究工作目录>。Gate 未通过前，不得创建计划、索引、来源、分析、报告或其他研究文件。
+- 初始化时先创建根 context.json，之后创建 raw/search-responses/、raw/sources/、derived/、evidence/、analysis/、runs/。已有目录若存在其他文件但缺少 context.json，脚本拒绝自动补建，不得覆盖历史文件或谎称顺序正确。
+- intake 完成后运行 npm run gate:research -- intake <研究工作目录>。每轮正式运行先运行 npm run research:run:init -- <研究工作目录> --run <run-id>，确认 runs/<run-id>/run.json 已建立后才能创建本轮其它文件。
+- 计划、来源、分析、报告和交付阶段分别执行 gate:research 的 plan、sources、analysis、report、delivery 单阶段命令；仓库级检查运行 npm run gate:research -- all。脚本检查不能替代语义 Gate。
 - 用户明确指定其他研究工作目录或输出位置时，以用户指定为准；此时 `context.json` 仍位于该研究工作目录根目录（除非用户明确指定其他结构）。不得擅自规定研究产物只能写入当前会话 workspace，也不得禁止写入本仓库的 `topics/` 或 `.data/`。
 - `topics/` 保存按主题组织的研究过程和交付物；`.data/` 保存研究派生数据、批量预分析索引及其他需要跨会话复用的仓库数据。两者都纳入 Git 版本管理。
 - 只要研究或分析产物写入当前仓库，就必须由 Git 管理；不得把研究产物放入被整体忽略的目录。不要为规避版本管理而把持久产物伪装成缓存。

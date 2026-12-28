@@ -7,6 +7,7 @@ const RUN_STATES = new Set(["planned", "in_progress", "completed", "blocked", "f
 const GATE_DECISIONS = new Set(["PASS", "PASS_WITH_ACTIONS", "REVISE", "BLOCKED"]);
 const SOURCE_STATES = new Set(["候选", "未获取", "已收集", "已获取", "已阅读", "已核对", "已核对原文", "已复核", "摘要已收集", "未复核", "受限", "排除", "已排除"]);
 const ARCHIVE_STATES = new Set(["complete", "partial", "restricted", "missing_legacy", "not_captured"]);
+const REQUIRED_DIRECTORIES = ["raw/search-responses", "raw/sources", "derived", "evidence", "analysis", "runs"];
 
 function cells(line) {
   return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((v) => v.trim());
@@ -95,6 +96,10 @@ function validateTopic({ repoRoot, topicDir, runId = null }) {
   const warnings = [];
   const contextPath = path.join(topicDir, "context.json");
   if (!fs.existsSync(contextPath)) return { errors: ["研究工作目录根目录缺少 context.json"], warnings };
+  for (const relativeDir of REQUIRED_DIRECTORIES) {
+    const absoluteDir = path.join(topicDir, relativeDir);
+    if (!fs.existsSync(absoluteDir) || !fs.statSync(absoluteDir).isDirectory()) errors.push("研究工作目录缺少必需子目录：" + relativeDir);
+  }
   let ctx;
   try { ctx = JSON.parse(fs.readFileSync(contextPath, "utf8")); }
   catch (e) { return { errors: ["context.json JSON 解析失败：" + e.message], warnings }; }

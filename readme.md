@@ -20,7 +20,35 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 
 根目录 `sample_topic/context.json` 是唯一模板；创建研究工作目录时复制到其根目录。不要将 `sample_topic/` 当作实际研究项目，也不要在 `topics/sample_topic/` 维护第二份模板。持续研究的每次正式运行都在 `runs/<run-id>/` 创建独立快照与 `run.json`；重跑不覆盖旧运行，最新交付由 `context.json.execution.active_run_id` 指向。写入仓库的 Deep Research 产物（包括 `topics/` 和 `.data/`）均由 Git 管理；短期临时文件放在仓库外。Copilot/Workbuddy 的认证和本机秘密放在用户目录，不得提交。唯一只读的原始材料目录是 `original/`。
 
-一次性查询不必创建 `topics/<topic-slug>/` 主题档案，也不必创建 `context.json`；但凡实际取得搜索响应或来源内容，仍须完整保存到本次任务选定的研究工作目录。简单查询不建档案，不等于可以丢弃原始材料。
+一次性查询不必创建 topics/<topic-slug>/ 主题档案，也不必创建 context.json；但凡实际取得搜索响应或来源内容，仍须完整保存到本次任务选定的研究工作目录。简单查询不建档案，不等于可以丢弃原始材料。
+
+持续性研究必须先初始化：先创建根 context.json，再建立 raw/search-responses/、raw/sources/、derived/、evidence/、analysis/、runs/。初始化 Gate 通过前，不得搜索、下载或创建其它研究文件；每轮运行必须先写 runs/<run-id>/run.json。历史目录若已有其它文件却没有 context.json，脚本会拒绝事后补建，避免伪造初始化顺序。
+
+## 持续性研究启动与 Gate
+
+创建新研究工作目录时，先运行：
+
+```sh
+npm run research:init -- ./topics/<topic-slug> --title "研究主题" --question "核心研究问题"
+npm run gate:research -- init ./topics/<topic-slug>
+```
+
+随后填写 context.json 并通过 intake Gate；开始正式研究计划前，先为本轮建立运行清单：
+
+```sh
+npm run gate:research -- intake ./topics/<topic-slug>
+npm run research:run:init -- ./topics/<topic-slug> --run <run-id>
+```
+
+各阶段的确定性 Gate：plan 检查研究计划和 Gate 0/1；sources 检查来源索引、原始内容路径和 Gate 2/3；analysis 检查分析产物和 Gate 4；report 检查报告及跨文件一致性和 Gate 5；delivery 检查 Gate 6 与运行完成状态。gate all 检查全部研究工作目录的初始化结构。
+
+每个阶段由 Agent 完成语义审核并将 Gate 结果写入 context.json.execution.gate_reviews；脚本只核对确定性条件，不替代语义审查。完整测试：
+
+```sh
+npm run test:topic-consistency
+npm run test:research-workdir
+npm run gate:research -- all
+```
 
 ## 研究流程
 
@@ -80,7 +108,7 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 
 ## 辅助脚本
 
-持续性研究交付前运行跨文件一致性检查：
+持续性研究各阶段运行 gate:research；交付前仍运行跨文件一致性检查：
 
 ```sh
 npm run check:citations -- ./topics/<topic-slug>/runs/<run-id>/report.md

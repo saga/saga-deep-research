@@ -1,0 +1,25 @@
+name: Research workflow gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  research-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26.12.1
+      - name: 安装依赖
+        run: npm ci
+      - name: 测试跨文件一致性
+        run: npm run test:topic-consistency
+      - name: 测试研究工作目录与阶段 Gate
+        run: npm run test:research-workdir
+      - name: 检查所有研究工作目录初始化状态
+        run: npm run gate:research -- all

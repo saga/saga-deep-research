@@ -20,7 +20,11 @@
     "pre-analyze:search": "node .scripts/pre-analyze.js search",
     "check:citations": "node .scripts/check-citations.js",
     "check:topic": "node .scripts/check-topic-consistency.js",
-    "test:topic-consistency": "node --test .scripts/test-topic-consistency.js"
+    "test:topic-consistency": "node --test .scripts/test-topic-consistency.js",
+    "research:init": "node .scripts/research-workdir.js init",
+    "research:run:init": "node .scripts/research-workdir.js run:init",
+    "gate:research": "node .scripts/research-workdir.js gate",
+    "test:research-workdir": "node --test .scripts/test-research-workdir.js"
   },
   "dependencies": {
     "@microsoft/copilot-sdk": "^2.0.16",

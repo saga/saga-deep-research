@@ -9,6 +9,7 @@ function fixture() {
   const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "topic-check-"));
   const topicDir = path.join(repoRoot, "topic");
   fs.mkdirSync(topicDir, { recursive: true });
+  for (const relativeDir of ["raw/search-responses", "raw/sources", "derived", "evidence", "analysis", "runs"]) fs.mkdirSync(path.join(topicDir, relativeDir), { recursive: true });
   fs.writeFileSync(path.join(topicDir, "raw.html"), "<html>source</html>");
   fs.writeFileSync(path.join(topicDir, "source-index.md"), [
     "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 |",
@@ -78,5 +79,14 @@ test("归档为 complete 但原始内容文件不存在时失败", () => {
   ].join("\n"));
   const r = validateTopic(d);
   assert.ok(r.errors.some((v) => v.includes("原始内容文件不存在")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+
+test("必需研究子目录缺失时一致性 Gate 失败", () => {
+  const d = fixture();
+  fs.rmSync(path.join(d.topicDir, "raw", "sources"), { recursive: true, force: true });
+  const r = validateTopic(d);
+  assert.ok(r.errors.some((v) => v.includes("必需子目录：raw/sources")));
   fs.rmSync(d.repoRoot, { recursive: true, force: true });
 });
