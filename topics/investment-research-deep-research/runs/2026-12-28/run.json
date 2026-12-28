@@ -32,7 +32,22 @@
       "宿主未提供项目子代理",
       "不同模型无法在本轮实际调用",
       "原始来源响应未归档；已标记 missing_legacy"
-    ]
+    ],
+    "latest_recapture": {
+      "provider": "Firecrawl",
+      "job_id": "job_bdc9bc565f56ac2f592d6200",
+      "zip_export_id": "exp_ec27a5020ae17c97e58409ab",
+      "captured_at_start": "2026-12-28T01:27:33.743Z",
+      "captured_at_end": "2026-12-28T01:27:54.438Z",
+      "source_count": 48,
+      "succeeded": 48,
+      "failed": 0,
+      "representation": "Firecrawl Markdown export",
+      "manifest_path": "runs/2026-12-28/recapture-manifest.json",
+      "body_committed_to_public_repository": false,
+      "status": "retrieved_not_archived",
+      "note": "仓库为 public；完整第三方正文未提交。历史原始归档状态仍为 missing_legacy。"
+    }
   },
   "outputs": [
     {
@@ -58,10 +73,22 @@
     {
       "type": "execution-log",
       "path": "runs/2026-12-28/execution-log.md"
+    },
+    {
+      "type": "recapture-manifest",
+      "path": "runs/2026-12-28/recapture-manifest.json"
     }
   ],
   "archive_audit": {
     "status": "missing_legacy",
-    "note": "本轮没有保存历史捕获的完整搜索响应/原始来源正文；不得将 URL 或摘要视为已归档原件。"
+    "note": "本轮没有保存历史捕获的完整搜索响应/原始来源正文；不得将 URL 或摘要视为已归档原件。",
+    "latest_recapture": {
+      "status": "retrieved_not_archived",
+      "manifest_path": "runs/2026-12-28/recapture-manifest.json",
+      "source_count": 48,
+      "succeeded": 48,
+      "failed": 0,
+      "historical_status_preserved": "missing_legacy"
+    }
   }
 }

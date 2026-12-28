@@ -432,6 +432,11 @@
         "type": "run-manifest",
         "path": "runs/2026-12-28/run.json",
         "purpose": "本轮重跑状态、范围继承、前序基线、模型路由与交付路径"
+      },
+      {
+        "type": "source-recapture-manifest",
+        "path": "runs/2026-12-28/recapture-manifest.json",
+        "purpose": "48 条来源的 2026-12-28 重新获取清单、SHA-256 与归档边界；正文未提交到 public 仓库"
       }
     ],
     "final_outputs": [
@@ -484,7 +489,8 @@
       "重跑 2026-12-28：证据分析（定量复算、失败模式、H3 检验）与 Gate 4",
       "重跑 2026-12-28：报告综合与 Gate 5",
       "重跑 2026-12-28：收敛判断与 Gate 6（补齐 gate-reviews/execution-log 后复审通过）",
-      "重跑 2026-12-28：根目录执行问题分析文件与 context 增量更新"
+      "重跑 2026-12-28：根目录执行问题分析文件与 context 增量更新",
+      "2026-12-28：重新获取 S01–S48（48/48 成功）；提交来源捕获清单与哈希，第三方正文未提交到 public 仓库"
     ],
     "pending_steps": [
       "采购尽调：AlphaSense 98% 引文准确率独立复测、逐条合规映射、审计日志留存期",
@@ -601,7 +607,22 @@
         "topics/investment-research-deep-research/source-index.md",
         "topics/investment-research-deep-research/runs/2026-12-28/source-index.md"
       ],
-      "finding": "本次检查的仓库树中未找到上述来源索引对应的完整搜索响应和来源原始内容文件；现有索引记录了 URL、元数据和定位，但这些信息不等同于原始内容。历史工具响应无法从当前仓库恢复，不能伪造或以当前重新访问结果冒充历史快照。后续重新获取时应作为新的捕获记录，保存完整响应、获取时间、实际表示、哈希和完整性状态。"
+      "finding": "本次检查的仓库树中未找到上述来源索引对应的完整搜索响应和来源原始内容文件；现有索引记录了 URL、元数据和定位，但这些信息不等同于原始内容。历史工具响应无法从当前仓库恢复，不能伪造或以当前重新访问结果冒充历史快照。后续重新获取时应作为新的捕获记录，保存完整响应、获取时间、实际表示、哈希和完整性状态。",
+      "latest_recapture": {
+        "provider": "Firecrawl",
+        "job_id": "job_bdc9bc565f56ac2f592d6200",
+        "zip_export_id": "exp_ec27a5020ae17c97e58409ab",
+        "captured_at_start": "2026-12-28T01:27:33.743Z",
+        "captured_at_end": "2026-12-28T01:27:54.438Z",
+        "source_count": 48,
+        "succeeded": 48,
+        "failed": 0,
+        "representation": "Firecrawl Markdown export",
+        "manifest_path": "runs/2026-12-28/recapture-manifest.json",
+        "body_committed_to_public_repository": false,
+        "status": "retrieved_not_archived",
+        "note": "仓库为 public；完整第三方正文未提交。历史原始归档状态仍为 missing_legacy。"
+      }
     },
     "active_run_id": "2026-12-28",
     "runs": [
@@ -648,6 +669,10 @@
           {
             "type": "execution-log",
             "path": "runs/2026-12-28/execution-log.md"
+          },
+          {
+            "type": "recapture-manifest",
+            "path": "runs/2026-12-28/recapture-manifest.json"
           }
         ],
         "note": "完整重跑并保留旧基线；旧版根目录报告存在已登记的引用/口径错误，不再作为当前交付。"

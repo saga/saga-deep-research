@@ -305,3 +305,10 @@
 2. **专业核验**：SourceCheckup 全文、SEC 命令 IA-6573/IA-6574、S30–S33/S36 PDF 全文逐表核对仍受限；SR 26-2 等监管适用性仍需法律/合规专业人员判断。
 3. **宿主集成**：项目 Skill 自动发现、项目子代理和不同模型调用由 WorkBuddy/Copilot 宿主能力决定，本仓库无法自行启用。
 
+
+
+## 2026-12-28 来源重新获取补记
+
+- 对来源索引 S01–S48 发起新的 Firecrawl 批量抓取，48/48 成功；任务 ID：`job_bdc9bc565f56ac2f592d6200`。
+- 新的逐来源捕获信息（标题、URL、Markdown 表示、UTF-8 字节数、SHA-256）保存在 `topics/investment-research-deep-research/runs/2026-12-28/recapture-manifest.json`。
+- 该重新获取不是历史快照恢复。仓库为 public，本轮未将第三方整篇网页/论文正文写入公开 Git，因此仍不能宣称原始内容归档完成；历史归档状态继续为 `missing_legacy`，当前新捕获正文状态为 `retrieved_not_archived`。
