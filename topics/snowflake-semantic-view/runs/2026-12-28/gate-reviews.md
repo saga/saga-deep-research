@@ -80,3 +80,11 @@
 - **处理**：新增独立 insight-map.md 与 claim-evidence-matrix.md，扩写分析底稿的跨来源综合部分，重写报告前部的综合分析与洞察章节；保留既有来源 ID、脚注、数据和证据缺口。
 - **持久化**：本次整改事件写入 research-journal.md；历史阶段内容明确标记为追溯重建，不追溯声称原先有实时 checkpoint。
 - **状态**：本记录不是新一次独立 Gate 决策。新增结构质量脚本和 CI 测试已加入项目；需在 Node.js 26+ 环境运行后，再进行独立语义 Gate 复核。
+
+
+## Gate 5 复审状态 · 2026-12-28
+
+- **状态：BLOCKED（等待独立语义复审）**。
+- 当前 report.md 已经实质修改，新增跨来源洞察、解释机制、替代解释、决策含义和置信边界；原历史 Gate 5 PASS 只审查旧版本，不能沿用到当前版本。
+- 新报告已通过 GitHub Actions 中的确定性报告结构测试，但这不能替代独立 Gate Agent 对洞察正确性、证据支持力度和推理质量的语义审核。
+- 在新的独立 Gate 5 复审通过前，context.status 保持 reopened、run.json.status 保持 in_progress，不恢复完成/交付状态。

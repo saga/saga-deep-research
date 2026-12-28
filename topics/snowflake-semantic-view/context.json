@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "context_id": "snowflake-semantic-view",
-  "status": "completed",
+  "status": "reopened",
   "updated_at": "2026-12-28",
   "language": "zh-CN",
   "topic": {
@@ -479,7 +479,9 @@
       "2026-12-28：编写 report.md、gate-reviews.md、execution-log.md 与 run.json，完成交付",
       "2026-12-28：按 ADR-0024 追溯重建洞察图与证据矩阵，修订报告综合分析主线并登记持久化记录（非历史实时 checkpoint）"
     ],
-    "pending_steps": [],
+    "pending_steps": [
+      "对修订后的 report.md 执行独立 Gate 5 语义复审；复审通过后再恢复 completed 和交付状态。"
+    ],
     "blocked_items": [],
     "gate_reviews": [
       {
@@ -537,6 +539,15 @@
         "independence": "same-model-independent-context",
         "path": "runs/2026-12-28/gate-reviews.md",
         "note": "初审 REVISE：模板顺序与最终产物同步；修订后收敛结束"
+      },
+      {
+        "round": 1,
+        "run_id": "2026-12-28",
+        "gate": "Gate 5",
+        "decision": "BLOCKED",
+        "independence": "pending-independent-review",
+        "path": "runs/2026-12-28/gate-reviews.md",
+        "note": "报告已按洞察驱动结构实质修订；历史 Gate 5 PASS 只适用于旧报告版本。当前版本尚未由独立 Gate Agent 语义复审，因此阻止继续标记 completed 或交付。"
       }
     ],
     "model_routing": null,
@@ -544,24 +555,26 @@
     "runs": [
       {
         "run_id": "2026-12-28",
-        "status": "completed",
+        "status": "in_progress",
         "path": "runs/2026-12-28/",
         "report": "runs/2026-12-28/report.md",
         "started_at": "2026-12-28",
-        "completed_at": "2026-12-28"
+        "completed_at": null,
+        "last_checkpoint_at": "2026-12-28T05:45:43.349Z",
+        "checkpoint_count": 4
       }
     ],
     "latest_checkpoint": {
       "run_id": "2026-12-28",
-      "at": "2026-12-28T05:40:51.562Z",
-      "type": "handoff",
-      "summary": "完成追溯式洞察与报告整改；历史阶段日志明确标记重建。",
+      "at": "2026-12-28T05:45:43.349Z",
+      "type": "report",
+      "summary": "已持久化报告洞察整改；新版报告等待独立 Gate 5 复审。",
       "journal_path": "runs/2026-12-28/research-journal.md"
     },
     "report_quality_remediation": {
-      "status": "revised_pending_runtime_quality_gate",
-      "at": "2026-12-28T05:40:51.562Z",
-      "review_note": "报告已按洞察图重写；尚未在 Node.js 26+ 环境实际执行 check:report-quality，也未伪称独立 Gate 复审通过。"
+      "status": "revised_pending_independent_gate",
+      "at": "2026-12-28T05:45:43.349Z",
+      "check": "CI report-quality tests passed; independent semantic review has not yet been performed."
     }
   },
   "handoff": {

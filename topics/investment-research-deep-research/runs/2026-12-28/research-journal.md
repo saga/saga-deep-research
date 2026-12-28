@@ -29,3 +29,11 @@
 - 摘要：登记本次报告质量整改的产物与待执行的仓库质量检查。
 - 详情：本次未重做历史 Gate 0–6 决策；新报告结构与洞察内容仍需在可运行 Node.js 环境执行 report-quality 检查，并由独立 Gate 进行语义复核。
 - 文件：run.json、context.json、gate-reviews.md
+
+
+## 2026-12-28T05:45:43.349Z
+- 类型：report
+- 摘要：新版报告已持久化；明确阻止沿用旧版 Gate 5 决策。
+- 详情：当前版本通过确定性报告质量 CI 测试；独立语义 Gate 5 尚未执行，因此主题和运行状态已重新打开，等待复审后再交付。
+- 文件：report.md、insight-map.md、claim-evidence-matrix.md、gate-reviews.md
+- 记录方式：research:checkpoint 迁移后追加记录
