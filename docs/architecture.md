@@ -74,6 +74,7 @@ Workflow 采用 `common-agent-lib/packages/markdown-workflow` 的轻量 Markdown
 - `.scripts/pre-analyze.js`：独立的批量材料预分析、标签生成、Embedding、FTS5/BM25 和混合检索。
 - `.scripts/check-citations.js`：检查 Markdown 脚注引用是否缺少定义、是否重复或未被引用；不判断引用的语义正确性。
 - `.scripts/check-topic-consistency.js`：检查报告脚注与来源索引、来源 ID/状态、context 重要来源、Gate 决策、运行 manifest 和产物路径的一致性；不判断语义证据质量。
+- `.scripts/save-url.js`：将 URL 响应直接流式落盘，不经过模型上下文；HTML 可显式 `--markdown` 轻量转换，官方 Markdown 源码 URL 优先。
 
 调用方 Agent 直接承担语义分析时，`analyze-visual.js --prepare / --result` 与 `pre-analyze.js prepare / index --tags-from` 把视觉分析与打标拆成「脚本准备输入、Agent 产出结果、脚本校验落盘」；脚本内的 Smart Function 适配器继续保留，用于不带这些参数的直接调用。
 
