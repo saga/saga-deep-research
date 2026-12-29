@@ -42,7 +42,7 @@ function bootstrapNetEnv(argv) {
 }
 
 function parseArgs(argv) {
-  const options = { timeout: 30000, maxBytes: 50 * 1024 * 1024, markdown: false, imagesDir: null, sourceHeader: false, force: false };
+  const options = { timeout: 30000, maxBytes: 50 * 1024 * 1024, markdown: false, imagesDir: null, sourceHeader: false, force: false, probe: false, verify: false, files: [] };
   const positional = [];
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -50,6 +50,8 @@ function parseArgs(argv) {
     else if (arg === '--images-dir') options.imagesDir = path.resolve(argv[++i]);
     else if (arg === '--source-header') options.sourceHeader = true;
     else if (arg === '--force' || arg === '-f') options.force = true;
+    else if (arg === '--probe') options.probe = true;
+    else if (arg === '--verify') options.verify = true;
     else if (arg === '--timeout') options.timeout = Number(argv[++i]);
     else if (arg === '--max-bytes') options.maxBytes = Number(argv[++i]);
     else if (arg === '--help' || arg === '-h') options.help = true;
@@ -57,9 +59,19 @@ function parseArgs(argv) {
     else positional.push(arg);
   }
   if (options.help) return options;
-  if (positional.length !== 2) throw new Error('用法：node .scripts/save-url.js <url> <output-path> [--markdown] [--images-dir <dir>] [--source-header] [--proxy <http(s)://host:port>] [--ca <pem>] [--insecure] [--force] [--timeout 30000]');
   if (!Number.isFinite(options.timeout) || options.timeout < 1000) throw new Error('--timeout 必须不小于 1000。');
   if (!Number.isInteger(options.maxBytes) || options.maxBytes < 1) throw new Error('--max-bytes 必须是正整数。');
+  if (options.verify) {
+    if (!positional.length) throw new Error('--verify 需要提供至少一个 Markdown 文件路径。');
+    options.files = positional.map((file) => path.resolve(file));
+    return options;
+  }
+  if (options.probe) {
+    if (positional.length !== 1) throw new Error('--probe 需要且只需要一个 URL。');
+    options.url = positional[0];
+    return options;
+  }
+  if (positional.length !== 2) throw new Error('用法：node .scripts/save-url.js <url> <output-path> [--markdown] [--images-dir <dir>] [--source-header] [--proxy <http(s)://host:port>] [--ca <pem>] [--insecure] [--force] [--timeout 30000]');
   if (options.imagesDir && !options.markdown) throw new Error('--images-dir 需要配合 --markdown 使用。');
   options.url = positional[0];
   options.output = path.resolve(positional[1]);
@@ -155,10 +167,59 @@ async function downloadImages(urls, imagesDir, output, timeout, maxBytes) {
   return map;
 }
 
+async function probeUrl(options) {
+  const response = await fetch(options.url, { signal: AbortSignal.timeout(options.timeout) });
+  if (!response.ok) throw new Error('请求失败：HTTP ' + response.status + ' ' + response.statusText);
+  const contentType = String(response.headers.get('content-type') || '');
+  const raw = Buffer.from(await response.arrayBuffer());
+  if (raw.length > options.maxBytes) throw new Error('响应超过 --max-bytes 限制：' + raw.length + ' 字节');
+  const isHtml = contentType.includes('text/html') || /^\s*<!doctype html|<html\b/i.test(raw.toString('utf8', 0, 512));
+  const images = [];
+  const body = isHtml ? htmlToMarkdown(raw.toString('utf8'), { ...options, imagesDir: '$probe' }, images) : raw.toString('utf8');
+  const uniqueImages = [...new Set(images)];
+  process.stdout.write(JSON.stringify({
+    url: options.url,
+    status: response.status,
+    contentType,
+    bytes: raw.length,
+    html: isHtml,
+    markdown: { bytes: Buffer.byteLength(body, 'utf8'), lines: body.split('\n').length },
+    images: uniqueImages,
+  }, null, 2) + '\n');
+}
+
+async function verifyFiles(files) {
+  let failed = false;
+  for (const file of files) {
+    const text = await fs.readFile(file, 'utf8');
+    const refs = [...text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((match) => match[1]);
+    const remote = refs.filter((ref) => /^https?:\/\//i.test(ref));
+    const missing = refs.filter((ref) => !/^https?:\/\//i.test(ref) && !fsSync.existsSync(path.resolve(path.dirname(file), ref)));
+    const tokens = (text.match(/DRIMGTOKEN\d+END/g) || []).length;
+    const hasSource = /^Source: https?:\/\//m.test((text.split('\n')[0] || ''));
+    const ok = !missing.length && !tokens && !remote.length && hasSource;
+    if (!ok) failed = true;
+    process.stdout.write(JSON.stringify({
+      file: path.relative(process.cwd(), file),
+      ok,
+      bytes: Buffer.byteLength(text, 'utf8'),
+      lines: text.split('\n').length,
+      imageRefs: refs.length,
+      missing,
+      remote,
+      tokens,
+      hasSource,
+    }) + '\n');
+  }
+  if (failed) process.exitCode = 1;
+}
+
 async function main() {
   const options = parseArgs(bootstrapNetEnv(process.argv.slice(2)));
   if (options.help) {
-    process.stdout.write('用法：node .scripts/save-url.js <url> <output-path> [--markdown] [--images-dir <dir>] [--source-header] [--proxy <http(s)://host:port>] [--ca <pem>] [--insecure] [--force] [--timeout 30000] [--max-bytes 52428800]\n' +
+    process.stdout.write(      '用法：node .scripts/save-url.js <url> <output-path> [--markdown] [--images-dir <dir>] [--source-header] [--force] [--timeout 30000] [--max-bytes 52428800] [--proxy <http(s)://host:port>] [--ca <pem>] [--insecure]\n' +
+      '      node .scripts/save-url.js <url> --probe [--proxy ...]       只探查响应类型、大小与图片清单，不写文件\n' +
+      '      node .scripts/save-url.js --verify <markdown...>            校验 Source 头、图片引用与占位 token\n' +
       '直接流式保存 URL 响应到指定文件，不经过模型上下文。HTML 需显式加 --markdown 做轻量转换，保留全部原始内容、不做正文裁剪；纯文本/Markdown 直接保存。\n' +
       '--images-dir 下载页面图片到指定目录并改写为相对路径；不传时保留原始图片 URL。\n' +
       '代理：--proxy http://127.0.0.1:10809，或启动时设置 NODE_USE_ENV_PROXY=1 与 HTTPS_PROXY/HTTP_PROXY（不支持 SOCKS）。\n' +
@@ -166,6 +227,8 @@ async function main() {
       '若目标页面有官方 Markdown 源码，优先保存源码 URL 以获得完整保真内容。\n');
     return;
   }
+  if (options.verify) return verifyFiles(options.files);
+  if (options.probe) return probeUrl(options);
   assertWritable(options.output);
   await fs.mkdir(path.dirname(options.output), { recursive: true });
   if (!options.force) {
@@ -201,6 +264,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  process.stderr.write('保存失败：' + error.message + '\n');
+  process.stderr.write('失败：' + error.message + '\n');
   process.exitCode = 1;
 });
