@@ -1,7 +1,45 @@
 #!/usr/bin/env node
 // 将 URL 内容直接流式落盘，不经过模型上下文，避免长页面被截断。
 const fs = require('node:fs/promises');
+const fsSync = require('node:fs');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+// Node 在进程启动时读取 NODE_USE_ENV_PROXY / NODE_EXTRA_CA_CERTS / NODE_TLS_REJECT_UNAUTHORIZED；
+// 显式参数通过重新执行自身把这些变量注入进程环境，避免依赖外部调用方设置。
+function bootstrapNetEnv(argv) {
+  const passthrough = [];
+  const env = {};
+  let needsReexec = false;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--proxy') {
+      const proxy = argv[++i];
+      if (!proxy || !/^https?:\/\//i.test(proxy)) throw new Error('--proxy 需为 http:// 或 https:// 地址（不支持 SOCKS）。');
+      env.NODE_USE_ENV_PROXY = '1';
+      env.HTTPS_PROXY = proxy;
+      env.HTTP_PROXY = proxy;
+      needsReexec = true;
+    } else if (arg === '--ca') {
+      const ca = path.resolve(argv[++i] || '');
+      if (!fsSync.existsSync(ca) || !fsSync.statSync(ca).isFile()) throw new Error('--ca 必须指向存在的 PEM 文件：' + ca);
+      env.NODE_EXTRA_CA_CERTS = ca;
+      needsReexec = true;
+    } else if (arg === '--insecure') {
+      env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+      needsReexec = true;
+      process.stderr.write('警告：--insecure 会跳过 TLS 证书校验，仅限受控环境。\n');
+    } else passthrough.push(arg);
+  }
+  if (needsReexec) {
+    const child = spawnSync(process.execPath, [__filename, ...passthrough], {
+      env: { ...process.env, ...env },
+      stdio: 'inherit',
+    });
+    process.exit(child.status === null ? 1 : child.status);
+  }
+  return passthrough;
+}
 
 function parseArgs(argv) {
   const options = { timeout: 30000, maxBytes: 50 * 1024 * 1024, markdown: false, article: false, imagesDir: null, sourceHeader: false, force: false };
@@ -20,7 +58,7 @@ function parseArgs(argv) {
     else positional.push(arg);
   }
   if (options.help) return options;
-  if (positional.length !== 2) throw new Error('用法：node .scripts/save-url.js <url> <output-path> [--markdown] [--article] [--images-dir <dir>] [--source-header] [--force] [--timeout 30000]');
+  if (positional.length !== 2) throw new Error('用法：node .scripts/save-url.js <url> <output-path> [--markdown] [--article] [--images-dir <dir>] [--source-header] [--proxy <http(s)://host:port>] [--ca <pem>] [--insecure] [--force] [--timeout 30000]');
   if (!Number.isFinite(options.timeout) || options.timeout < 1000) throw new Error('--timeout 必须不小于 1000。');
   if (!Number.isInteger(options.maxBytes) || options.maxBytes < 1) throw new Error('--max-bytes 必须是正整数。');
   if (options.imagesDir && !options.markdown) throw new Error('--images-dir 需要配合 --markdown 使用。');
@@ -122,13 +160,14 @@ async function downloadImages(urls, imagesDir, output, timeout, maxBytes) {
 }
 
 async function main() {
-  const options = parseArgs(process.argv.slice(2));
+  const options = parseArgs(bootstrapNetEnv(process.argv.slice(2)));
   if (options.help) {
-    process.stdout.write('用法：node .scripts/save-url.js <url> <output-path> [--markdown] [--article] [--images-dir <dir>] [--source-header] [--force] [--timeout 30000] [--max-bytes 52428800]\n' +
+    process.stdout.write('用法：node .scripts/save-url.js <url> <output-path> [--markdown] [--article] [--images-dir <dir>] [--source-header] [--proxy <http(s)://host:port>] [--ca <pem>] [--insecure] [--force] [--timeout 30000] [--max-bytes 52428800]\n' +
       '直接流式保存 URL 响应到指定文件，不经过模型上下文。HTML 需显式加 --markdown 做轻量转换；纯文本/Markdown 直接保存。\n' +
       '--article 仅提取 <article> 主体；--images-dir 将正文图片下载到指定目录并改写为相对路径。\n' +
-      '若目标页面有官方 Markdown 源码，优先保存源码 URL 以获得完整保真内容。\n' +
-      '代理环境（Node 22）：NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://127.0.0.1:10809 node .scripts/save-url.js ...\n');
+      '代理：--proxy http://127.0.0.1:10809，或启动时设置 NODE_USE_ENV_PROXY=1 与 HTTPS_PROXY/HTTP_PROXY（不支持 SOCKS）。\n' +
+      '证书：--ca <pem> 追加自定义 CA（等价 NODE_EXTRA_CA_CERTS）；--insecure 跳过校验（等价 NODE_TLS_REJECT_UNAUTHORIZED=0）。不支持客户端证书。\n' +
+      '若目标页面有官方 Markdown 源码，优先保存源码 URL 以获得完整保真内容。\n');
     return;
   }
   assertWritable(options.output);
