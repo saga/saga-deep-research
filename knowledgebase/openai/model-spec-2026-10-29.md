@@ -1,3 +1,5 @@
+Source: https://model-spec.openai.com/2026-10-29.html
+
 # Overview {#overview}
 
 The Model Spec outlines the intended behavior for OpenAI's *GPT* models that power our products, including the API platform. Our goal is to create models that are useful, safe, and aligned with the needs of users and developers --- while advancing our [mission](https://openai.com/about/) to ensure that artificial general intelligence benefits all of humanity.
