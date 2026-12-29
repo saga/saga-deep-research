@@ -1,5 +1,15 @@
 Source: https://www.anthropic.com/research/building-strong-safety-evaluations
 
+[Skip to main content](#main-content)[News](/news)ResearchPolicyCommitments
+
+[](/)
+
+Company
+
+Try Claude
+
+[](/search)
+
 ### 01Safety first
 
 # Building strong safety evaluations
@@ -205,3 +215,41 @@ Not every eval necessarily needs to employ every recommendation in this post, bu
 Written by Ruth Appel, Evan Frondorf, Jeremy Hadfield, Rebecca Hiscott, Kamya Jagadish, Shayne Longpre, Madeleine Tucker, and Brett Wittmershaus.
 
 We’re also grateful to Michael Aciman, Brianna, Ryan Carl, Thomas Chang, Chris Doenlen, Jake Eaton, Miles McCain, Kira Riehm, Jonah Rubin, Alexandra Sanderford, Gian Segato, Monika Tuchowska, and Emma Webb for their contributions.
+
+[](/)
+
+### Research
+
+### Policy
+
+### Commitments
+
+### Company
+
+### Products
+
+### Models
+
+### Solutions
+
+### Help and security
+
+### Terms and policies
+
+### Our mission
+
+Anthropic is a Public Benefit Corporation. Our mission is the responsible development and maintenance of advanced AI for the long-term benefit of humanity.
+
+### Log in
+
+- [Claude.ai](https://claude.ai/)
+
+- [Claude console](https://platform.claude.com/)
+
+© 2026 Anthropic PBC
+
+- [](https://www.youtube.com/@anthropic-ai)
+
+- [](https://x.com/AnthropicAI)
+
+- [](https://www.linkedin.com/company/anthropicresearch)
