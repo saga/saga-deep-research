@@ -92,7 +92,7 @@ npm run gate:research -- all
 | `synthesis` | 形成研究结论和报告 |
 | `document-extraction` | Office/PDF 文档提取 |
 | `visual-analysis` | 图片、图表和扫描页面分析 |
-| `diagram-design` | 需要图示解释结构时使用 |
+| `diagram-design` | 生成 HTML/SVG 图表与导入现有图表；整套引入自 [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design) 提交 `917cb1c`，MIT 许可，正文与随附脚本保持上游原样 |
 
 主 Skill 不再复制 Gate、证据审核和报告综合的方法正文。各专项 Skill 是对应执行方法的唯一入口；双钻石、模型分层和研究产物协议放在主 Skill 的 Reference 中，仅在当前任务需要时加载。
 
