@@ -9,7 +9,7 @@ function fixture() {
   const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "topic-check-"));
   const topicDir = path.join(repoRoot, "topic");
   fs.mkdirSync(topicDir, { recursive: true });
-  for (const relativeDir of ["raw/search-responses", "raw/sources", "derived", "evidence", "analysis", "runs"]) fs.mkdirSync(path.join(topicDir, relativeDir), { recursive: true });
+  for (const relativeDir of ["raw/search-responses", "raw/sources", "raw/original", "derived", "evidence", "analysis", "runs"]) fs.mkdirSync(path.join(topicDir, relativeDir), { recursive: true });
   fs.writeFileSync(path.join(topicDir, "raw.html"), "<html>source</html>");
   fs.writeFileSync(path.join(topicDir, "source-index.md"), [
     "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 |",

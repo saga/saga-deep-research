@@ -8,8 +8,8 @@
 - 在本仓库开展持续性研究时，默认研究工作目录为 `topics/<topic-slug>/`；用户明确指定其他位置时，以用户指定为准。
 - 已存在对应研究工作目录时先读取并延续，不要创建重复目录。
 - `context.json` 是持续性研究唯一的共享上下文文件，固定放在研究工作目录根目录；默认完整路径为 `topics/<topic-slug>/context.json`，用户指定其他目录时为 `<研究工作目录>/context.json`。
-- `sample_topic/context.json` 是唯一的新研究工作目录模板。创建工作目录时复制到该目录根目录，不得将真实研究内容写入模板目录，也不得在 `topics/sample_topic/` 建立重复模板。
-- 持续性研究必须创建以下固定子目录：raw/search-responses/ 保存完整搜索响应，raw/sources/ 保存实际打开/抓取/下载的来源内容，derived/ 保存清洗/提取/转换结果，evidence/ 保存证据卡与矩阵，analysis/ 保存跨轮分析，runs/ 保存每轮独立计划、索引、Gate、报告和 run.json。初始化脚本负责创建这些目录并放置 .gitkeep。一次性查询可不创建主题档案，但原始响应仍须保存在指定工作目录。
+- 根 context.json 的初始结构由 `research:init` 内置模板（`.scripts/research-workdir.js`）生成，不维护独立的模板目录；不得用模板覆盖已有上下文。
+- 持续性研究必须创建以下固定子目录：raw/search-responses/ 保存完整搜索响应，raw/sources/ 保存实际打开/抓取/下载的来源内容，raw/original/ 保存用户提供的原始材料（只读），derived/ 保存清洗/提取/转换结果，evidence/ 保存证据卡与矩阵，analysis/ 保存跨轮分析，runs/ 保存每轮独立计划、索引、Gate、报告和 run.json。初始化脚本负责创建这些目录并放置 .gitkeep。一次性查询可不创建主题档案，但原始响应仍须保存在指定工作目录。
 - 不要默认把整个材料库加载进上下文。先查看目录、摘要或检索索引，再按问题读取相关原文；这只是上下文读取策略，不代表可以省略、截断或删除未加载的原始材料。
 - 每轮检索返回的完整搜索响应，以及每个实际获取/打开/下载的来源原始内容，都应先保存到研究工作目录，再进行筛选和分析。原始文件保持不变；摘要、清洗、提取和转换结果单独保存为派生文件。
 
@@ -31,19 +31,19 @@
 | `execution` | 当前 Skill、已加载技能、进度、阻塞项和 Gate 记录 |
 | `handoff` | 当前摘要、下一步和待回答问题 |
 
-字段以仓库中的 `sample_topic/context.json` 为准。用户未提供的信息保持 `null` 或空数组，不得虚构项目事实、范围、日期、预算或决策。
+字段以 `research:init` 生成的内置模板为准。用户未提供的信息保持 `null` 或空数组，不得虚构项目事实、范围、日期、预算或决策。
 
 ### 初始化与运行建立 Gate
 
 持续性研究必须按顺序执行，脚本 Gate 是写入后续产物的前置条件：
 
-1. npm run research:init -- <研究工作目录> [--title ...] [--question ...]：新目录从唯一模板 sample_topic/context.json 初始化；先写根 context.json，再建立六个标准子目录。已有上下文不覆盖，只校验身份并补齐目录。已有其他文件却缺少上下文时拒绝自动补建。
+1. npm run research:init -- <研究工作目录> [--title ...] [--question ...]：新目录由内置模板初始化；先写根 context.json，再建立七个标准子目录。已有上下文不覆盖，只校验身份并补齐目录。已有其他文件却缺少上下文时拒绝自动补建。
 2. npm run gate:research -- init <研究工作目录>：验证 context.json 可解析、主题标识一致、execution 存在，且全部标准目录存在。
 3. npm run gate:research -- intake <研究工作目录>：验证主题标题、核心问题和决策用途已填写且不再是模板占位内容。
 4. npm run research:run:init -- <研究工作目录> --run <run-id>：在任何本轮文件写入前创建 runs/<run-id>/run.json，并登记活动运行。
 5. 每个阶段完成后运行对应 Gate：plan 检查研究问题/方向/成功标准和 Gate 0/1；sources 检查来源索引结构、已获取来源归档路径和 Gate 2/3；analysis 检查分析产物和 Gate 4；report 检查分析/来源索引/报告/Gate 记录及跨文件一致性；delivery 检查 Gate 6、运行与主题完成状态及交叉引用。
 
-仓库级 gate all 用于 CI，检查 topics/ 下所有非模板研究工作目录是否完成初始化。脚本只验证可确定的结构、路径、状态和登记关系；研究问题质量、来源是否真正支持结论、反证和推理质量仍由独立 research-gate 审查。
+仓库级 gate all 用于 CI，检查 topics/ 下所有研究工作目录是否完成初始化。脚本只验证可确定的结构、路径、状态和登记关系；研究问题质量、来源是否真正支持结论、反证和推理质量仍由独立 research-gate 审查。
 
 更新时遵守以下规则：
 

@@ -10,19 +10,18 @@ Deep Research 方法、可复用 Agent Skills 和少量辅助脚本。本仓库�
 - `.scripts/`：必要的辅助脚本。
 - `docs/`：简短的方法说明和重要决策。
 - `topics/<topic-slug>/`：持续性研究的默认研究工作目录，保存共享上下文、研究计划、来源索引、原始材料、证据、分析和交付物。
-- `sample_topic/context.json`：唯一的新研究工作目录共享上下文模板。
-- `original/`：原始材料，只读。
+- `topics/<topic-slug>/raw/original/`：单个研究的原始材料，只读。
 - `.data/`：研究派生数据、批量预分析索引及需要跨会话复用的仓库数据，纳入 Git 版本管理。SDK 登录态和凭据保存在仓库外。
 
 ## 研究产物目录
 
 “研究工作目录”是本次研究资料与产物的统一根目录。持续性研究在本仓库中的默认位置为 `topics/<topic-slug>/`；共享上下文只有一个，固定放在该目录根目录的 `context.json`（即 `topics/<topic-slug>/context.json`）。所有 Skills 和 Agent 均指向这一文件，不再区分“主题目录的 context.json”和“工作目录的 context.json”。用户明确指定其他研究工作目录时，以指定位置为准，`context.json` 仍放在该工作目录根目录。
 
-根目录 `sample_topic/context.json` 是唯一模板；创建研究工作目录时复制到其根目录。不要将 `sample_topic/` 当作实际研究项目，也不要在 `topics/sample_topic/` 维护第二份模板。持续研究的每次正式运行都在 `runs/<run-id>/` 创建独立快照与 `run.json`；重跑不覆盖旧运行，最新交付由 `context.json.execution.active_run_id` 指向。写入仓库的 Deep Research 产物（包括 `topics/` 和 `.data/`）均由 Git 管理；短期临时文件放在仓库外。Copilot/Workbuddy 的认证和本机秘密放在用户目录，不得提交。唯一只读的原始材料目录是 `original/`。
+新研究工作目录的 `context.json` 由 `research:init` 内置模板生成，不维护独立的模板目录。持续研究的每次正式运行都在 `runs/<run-id>/` 创建独立快照与 `run.json`；重跑不覆盖旧运行，最新交付由 `context.json.execution.active_run_id` 指向。写入仓库的 Deep Research 产物（包括 `topics/` 和 `.data/`）均由 Git 管理；短期临时文件放在仓库外。Copilot/Workbuddy 的认证和本机秘密放在用户目录，不得提交。各研究工作目录的 `raw/original/` 是只读的原始材料目录。
 
 一次性查询不必创建 topics/<topic-slug>/ 主题档案，也不必创建 context.json；但凡实际取得搜索响应或来源内容，仍须完整保存到本次任务选定的研究工作目录。简单查询不建档案，不等于可以丢弃原始材料。
 
-持续性研究必须先初始化：先创建根 context.json，再建立 raw/search-responses/、raw/sources/、derived/、evidence/、analysis/、runs/。初始化 Gate 通过前，不得搜索、下载或创建其它研究文件；每轮运行必须先写 runs/<run-id>/run.json。历史目录若已有其它文件却没有 context.json，脚本会拒绝事后补建，避免伪造初始化顺序。
+持续性研究必须先初始化：先创建根 context.json，再建立 raw/search-responses/、raw/sources/、raw/original/、derived/、evidence/、analysis/、runs/。初始化 Gate 通过前，不得搜索、下载或创建其它研究文件；每轮运行必须先写 runs/<run-id>/run.json。历史目录若已有其它文件却没有 context.json，脚本会拒绝事后补建，避免伪造初始化顺序。
 
 ## 持续性研究启动与 Gate
 
@@ -144,8 +143,8 @@ node .scripts/analyze-visual.js ./扫描件.pdf --from-page 1 --to-page 5 --prom
 node .scripts/analyze-visual.js --manifest <manifest.json> --result <agent-result.json>
 
 # 批量预分析：导出待打标批次；当前 Agent 产出标签后导入并建立索引
-node .scripts/pre-analyze.js prepare --dir ./original
-node .scripts/pre-analyze.js index --tags-from <批次目录> --dir ./original
+node .scripts/pre-analyze.js prepare --dir ./topics/<topic-slug>
+node .scripts/pre-analyze.js index --tags-from <批次目录> --dir ./topics/<topic-slug>
 ```
 
 - Office/PDF 提取使用 `officeparser`。
@@ -163,8 +162,8 @@ node .scripts/pre-analyze.js index --tags-from <批次目录> --dir ./original
 预分析不属于 Deep Research，也不会被研究 Agent 实时触发。它在研究前由用户显式批量运行，对指定目录提取文本、生成摘要和标签、批量创建 Embedding，并建立 SQLite FTS5/BM25 全文索引。
 
 ```sh
-# 默认扫描当前仓库；也可指定原始材料目录
-npm run pre-analyze -- --dir ./original
+# 默认扫描当前仓库；也可指定研究工作目录或原始材料目录
+npm run pre-analyze -- --dir ./topics/<topic-slug>
 
 # 显式执行语义 + BM25 混合检索
 npm run pre-analyze:search -- "Snowflake micro-partition pruning"

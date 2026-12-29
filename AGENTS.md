@@ -17,7 +17,7 @@
 - 提出或修改任何设计约束前，先检查用户明确要求、现有 ADR、AGENTS、README、Skills、实际代码和相关提交历史。找不到依据时，明确标记为建议或假设，不得写成强制规则。
 - 始终区分：**用户明确要求**、**已接受的架构决策**、**代码当前实际限制**、**可调整的默认值**和**尚未验证的推测**。默认值不等于唯一方案；实现限制不自动等于产品限制。
 - 不得声称“用户要求”“项目禁止”或“必须如此”，除非能指出具体指令、文件或代码依据。尤其不得凭空增加目录、工具、模型、供应商、Agent、工作流或数据存储方面的禁令。
-- 不要把局部规则扩大成全局规则。例如，辅助脚本默认把缓存写入某个目录，不代表研究报告和证据也必须写入该目录；`original/` 只读，不代表 `topics/` 或 `.data/` 也只读；当前会话 workspace 可用，也不代表它是唯一允许的研究输出位置。
+- 不要把局部规则扩大成全局规则。例如，辅助脚本默认把缓存写入某个目录，不代表研究报告和证据也必须写入该目录；`topics/<topic-slug>/raw/original/` 只读，不代表 `topics/` 或 `.data/` 也只读；当前会话 workspace 可用，也不代表它是唯一允许的研究输出位置。
 - 讨论 ADR 时，区分“决策原则”与“某一版实现”。删除某个运行时、框架或实现，不代表其背后的研究方法、持久化要求或安全原则自动失效。不得仅因当前代码没有实现某项机制，就擅自把仍然有效的设计原则标记为废弃。
 - 修改、废弃或删除决策前，检查引用关系和当前实现，说明被替代的具体范围，并保留仍有效的部分。
 - 对用户偏好或目录用途存在实质歧义时，不要静默选择限制性最大的解释；优先沿用仓库已有结构和用户此前明确表达的意图。确实无法判断且会造成数据迁移、覆盖或丢失时，才提出一个必要的澄清问题。
@@ -28,9 +28,9 @@
 **统一术语与路径：**“研究工作目录”是本次研究资料、原始捕获、分析和交付物的统一根目录；所有 Skill 和 Agent 均使用这个术语，不再把“主题目录”和“工作目录”指向不同位置。
 - 在本仓库开展持续性研究时，默认研究工作目录为 `topics/<topic-slug>/`。
 - 共享上下文 `context.json` 只放在研究工作目录根目录；默认完整路径为 `topics/<topic-slug>/context.json`。同一研究不得另设一份“主题目录 context”或“工作目录 context”。已有文件必须读取并增量更新，不得用模板覆盖。
-- 根目录的 sample_topic/context.json 是唯一新主题模板。创建研究工作目录时，将其复制为该工作目录根目录的 context.json；不得在 topics/sample_topic/ 建立第二份模板，也不要把真实研究产物写进模板目录。
+- 根 context.json 的初始结构由 `research-workdir.js` 内置模板生成；不维护独立的模板目录，也不得用模板覆盖已有 context.json。用户提供的原始材料放入 `topics/<topic-slug>/raw/original/`。
 - 持续性研究必须先执行 npm run research:init -- <研究工作目录> [--title ...] [--question ...]，随后运行 npm run gate:research -- init <研究工作目录>。Gate 未通过前，不得创建计划、索引、来源、分析、报告或其他研究文件。
-- 初始化时先创建根 context.json，之后创建 raw/search-responses/、raw/sources/、derived/、evidence/、analysis/、runs/。已有目录若存在其他文件但缺少 context.json，脚本拒绝自动补建，不得覆盖历史文件或谎称顺序正确。
+- 初始化时先创建根 context.json，之后创建 raw/search-responses/、raw/sources/、raw/original/、derived/、evidence/、analysis/、runs/。已有目录若存在其他文件但缺少 context.json，脚本拒绝自动补建，不得覆盖历史文件或谎称顺序正确。
 - intake 完成后运行 npm run gate:research -- intake <研究工作目录>。每轮正式运行先运行 npm run research:run:init -- <研究工作目录> --run <run-id>，确认 runs/<run-id>/run.json 已建立后才能创建本轮其它文件。
 - 计划、来源、分析、报告和交付阶段分别执行 gate:research 的 plan、sources、analysis、report、delivery 单阶段命令；仓库级检查运行 npm run gate:research -- all。脚本检查不能替代语义 Gate。
 - 用户明确指定其他研究工作目录或输出位置时，以用户指定为准；此时 `context.json` 仍位于该研究工作目录根目录（除非用户明确指定其他结构）。不得擅自规定研究产物只能写入当前会话 workspace，也不得禁止写入本仓库的 `topics/` 或 `.data/`。
@@ -39,7 +39,7 @@
 - 真正短期、可随时丢弃的临时文件不要放在仓库内；使用系统临时目录或用户指定的仓库外临时目录。若临时文件确实写入仓库，结束前应清理，不能留下未版本管理的残留。
 - Copilot/Workbuddy SDK 的登录凭据、授权信息、API Key、Cookie 和含秘密的本机运行状态不属于研究产物，必须存放在仓库外的用户目录或系统凭据存储中，不能提交到 Git。
 - 默认 SDK 运行目录位于用户目录 `~/.saga-deep-research/`，不占用仓库的 `.data/`。如用户明确指定仓库内运行目录，先确认其中不含凭据或秘密。
-- `.skills/`、`.scripts/`、`.codebuddy/agents/`、`.github/agents/` 和 `docs/` 是项目实现与文档目录，不要把研究报告写入这些目录。唯一明确只读的原始材料目录是 `original/`；不得修改、移动、重命名或删除其中内容。
+- `.skills/`、`.scripts/`、`.codebuddy/agents/`、`.github/agents/` 和 `docs/` 是项目实现与文档目录，不要把研究报告写入这些目录。各研究工作目录的 `raw/original/` 是只读原始材料目录；不得修改、移动、重命名或删除其中内容。
 - 辅助脚本应允许用户通过输出参数指定目标路径；脚本的运行数据与研究交付物应按上述规则分别存放。
 
 ## 研究原则
@@ -81,7 +81,7 @@
 - Office/PDF 提取共用现有文档处理依赖；视觉分析直接使用 Vision，PDF 页面由 Poppler 渲染，不做 OCR。
 - 本地材料预分析是独立的批量工具：批量提取、打标签、生成 Embedding 和 FTS5/BM25 索引。它不属于 Deep Research，不由研究 Agent 实时触发，也不修改原始材料。
 - 凭据、授权头、API Key 和 Cookie 不得写入文件、日志或提交。
-- 辅助脚本输出写入用户指定的目标位置或适当的缓存目录，不得写入 `original/`。
+- 辅助脚本输出写入用户指定的目标位置或适当的缓存目录，不得写入 `topics/<topic-slug>/raw/original/`。
 
 ## 仓库安全
 
@@ -99,6 +99,6 @@
 
 ## 其他仓库约束
 
-- `original/` 是只读目录：不得修改、移动、重命名或删除。
+- `topics/<topic-slug>/raw/original/` 是只读目录：不得修改、移动、重命名或删除。
 - 行为变化时同步更新对应 Skill 和必要文档。
 - 不引入研究运行时、任务编排器、Provider 注册系统、任务数据库或 CLI 工作流。

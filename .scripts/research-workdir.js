@@ -2,18 +2,108 @@
 const fs=require("node:fs"),path=require("node:path");
 const{sourceIndex,validateTopic}=require("./check-topic-consistency");
 const{inspectReportQuality}=require("./check-report-quality");
-const REQUIRED_DIRECTORIES=["raw/search-responses","raw/sources","derived","evidence","analysis","runs"];
+const REQUIRED_DIRECTORIES=["raw/search-responses","raw/sources","raw/original","derived","evidence","analysis","runs"];
+const CONTEXT_TEMPLATE={
+  "schema_version": "1.0.0",
+  "context_id": "sample-topic",
+  "status": "draft",
+  "updated_at": null,
+  "language": "zh-CN",
+  "topic": {
+    "title": "在此填写研究主题",
+    "slug": "sample-topic",
+    "question": "用一到三句话描述本次研究必须回答的核心问题。",
+    "background": "说明问题产生的背景，以及已有认知。",
+    "decision_or_use": "说明研究结果将用于什么决策、设计或行动。"
+  },
+  "scope": {
+    "include": [],
+    "exclude": [],
+    "time_range": {
+      "from": null,
+      "to": null,
+      "as_of": null
+    },
+    "geography": [],
+    "domains": [],
+    "definitions": []
+  },
+  "research_plan": {
+    "questions": [],
+    "directions": [],
+    "exploration_leads": [],
+    "success_criteria": [],
+    "deliverables": [
+      {
+        "type": "report",
+        "path": "report.md",
+        "status": "pending"
+      }
+    ]
+  },
+  "constraints": {
+    "must": [],
+    "must_not": [],
+    "preferred_sources": [],
+    "source_exclusions": [],
+    "budget": {
+      "max_search_calls": null,
+      "max_parallel_agents": null,
+      "notes": null
+    }
+  },
+  "project_context": {
+    "facts": [],
+    "existing_systems": [],
+    "architecture_decisions": [],
+    "assumptions": []
+  },
+  "evidence": {
+    "important_sources": [],
+    "verified_findings": [],
+    "disputed_findings": [],
+    "evidence_gaps": []
+  },
+  "analysis": {
+    "quantitative_inputs": [],
+    "definitions_and_units": [],
+    "calculations": [],
+    "limitations": []
+  },
+  "decisions": [],
+  "artifacts": {
+    "working_files": [],
+    "final_outputs": [],
+    "external_references": []
+  },
+  "execution": {
+    "active_skill": "deep-research",
+    "loaded_skills": [],
+    "completed_steps": [],
+    "pending_steps": [],
+    "blocked_items": [],
+    "gate_reviews": [],
+    "model_routing": null,
+    "active_run_id": null,
+    "runs": []
+  },
+  "handoff": {
+    "current_summary": null,
+    "next_actions": [],
+    "open_questions": []
+  }
+};
 const ACCEPTED_GATE_DECISIONS=new Set(["PASS","PASS_WITH_ACTIONS"]);
 const RUN_STATES=new Set(["planned","in_progress","completed","blocked","failed","cancelled"]);
 const ACQUIRED_SOURCE_STATES=new Set(["已收集","已获取","已阅读","已核对","已核对原文","已复核","摘要已收集","受限"]);
 const STAGES=new Set(["init","intake","plan","sources","analysis","report","delivery"]);
 function inside(p,c){const r=path.relative(p,c);return r===""||(r!==".."&&!r.startsWith(".."+path.sep)&&!path.isAbsolute(r));}
-function resolveWorkdir(repoRoot,input){const root=path.resolve(repoRoot),dir=path.resolve(root,input);if(!inside(root,dir)||dir===root)throw new Error("研究工作目录必须位于仓库内部，且不能是仓库根目录。");if(path.basename(dir)==="sample_topic"||dir===path.join(root,"sample_topic"))throw new Error("sample_topic 仅是模板目录，不能作为实际研究工作目录。");return dir;}
+function resolveWorkdir(repoRoot,input){const root=path.resolve(repoRoot),dir=path.resolve(root,input);if(!inside(root,dir)||dir===root)throw new Error("研究工作目录必须位于仓库内部，且不能是仓库根目录。");return dir;}
 function readJson(file,label){try{return JSON.parse(fs.readFileSync(file,"utf8"));}catch(e){throw new Error(label+" JSON 无法读取或解析："+e.message);}}
 function writeNewJson(file,value){const fd=fs.openSync(file,"wx");try{fs.writeFileSync(fd,JSON.stringify(value,null,2)+"\n","utf8");}finally{fs.closeSync(fd);}}
 function writeJsonAtomic(file,value){const tmp=file+".tmp-"+process.pid;fs.writeFileSync(tmp,JSON.stringify(value,null,2)+"\n",{flag:"wx"});fs.renameSync(tmp,file);}
 function verifyBootstrap({topicDir}){const errors=[],file=path.join(topicDir,"context.json");if(!fs.existsSync(file))errors.push("研究工作目录根目录缺少 context.json");let context=null;if(fs.existsSync(file)){try{context=readJson(file,"context.json");}catch(e){errors.push(e.message);}}if(context){const slug=path.basename(topicDir);if(!context.context_id)errors.push("context.json 缺少 context_id");if(!context.topic||context.topic.slug!==slug)errors.push("context.json 的 topic.slug 必须与研究工作目录名一致："+slug);if(!context.execution||typeof context.execution!=="object")errors.push("context.json 缺少 execution 对象");}for(const rel of REQUIRED_DIRECTORIES){const d=path.join(topicDir,rel);if(!fs.existsSync(d)||!fs.statSync(d).isDirectory())errors.push("缺少必需子目录："+rel);}return{errors,context};}
-function initResearchWorkdir({repoRoot,workdir,title,question,now=new Date()}){const root=path.resolve(repoRoot),dir=resolveWorkdir(root,workdir),file=path.join(dir,"context.json");fs.mkdirSync(dir,{recursive:true});if(!fs.existsSync(file)){if(fs.readdirSync(dir).length>0)throw new Error("研究工作目录已有其他文件或子目录，但缺少 context.json。为避免事后补建并伪造初始化顺序，已停止；请显式修复历史目录。");const template=path.join(root,"sample_topic","context.json");if(!fs.existsSync(template))throw new Error("唯一模板不存在：sample_topic/context.json");const c=readJson(template,"sample_topic/context.json"),slug=path.basename(dir);c.context_id=slug;c.topic=c.topic||{};c.topic.slug=slug;if(title)c.topic.title=title;if(question)c.topic.question=question;c.status="draft";c.updated_at=now.toISOString().slice(0,10);writeNewJson(file,c);}else{const c=readJson(file,"context.json"),slug=path.basename(dir);if(!c.topic||c.topic.slug!==slug)throw new Error("context.json 的 topic.slug 必须与研究工作目录名一致；拒绝自动改写已有研究身份。");if(!c.context_id)throw new Error("context.json 缺少 context_id。");}for(const rel of REQUIRED_DIRECTORIES){const d=path.join(dir,rel);fs.mkdirSync(d,{recursive:true});if(fs.readdirSync(d).length===0){const keep=path.join(d,".gitkeep");if(!fs.existsSync(keep))fs.writeFileSync(keep,"",{flag:"wx"});}}const verification=verifyBootstrap({repoRoot:root,topicDir:dir});return{...verification,passed:verification.errors.length===0};}
+function initResearchWorkdir({repoRoot,workdir,title,question,now=new Date()}){const root=path.resolve(repoRoot),dir=resolveWorkdir(root,workdir),file=path.join(dir,"context.json");fs.mkdirSync(dir,{recursive:true});if(!fs.existsSync(file)){if(fs.readdirSync(dir).length>0)throw new Error("研究工作目录已有其他文件或子目录，但缺少 context.json。为避免事后补建并伪造初始化顺序，已停止；请显式修复历史目录。");const c=JSON.parse(JSON.stringify(CONTEXT_TEMPLATE)),slug=path.basename(dir);c.context_id=slug;c.topic=c.topic||{};c.topic.slug=slug;if(title)c.topic.title=title;if(question)c.topic.question=question;c.status="draft";c.updated_at=now.toISOString().slice(0,10);writeNewJson(file,c);}else{const c=readJson(file,"context.json"),slug=path.basename(dir);if(!c.topic||c.topic.slug!==slug)throw new Error("context.json 的 topic.slug 必须与研究工作目录名一致；拒绝自动改写已有研究身份。");if(!c.context_id)throw new Error("context.json 缺少 context_id。");}for(const rel of REQUIRED_DIRECTORIES){const d=path.join(dir,rel);fs.mkdirSync(d,{recursive:true});if(fs.readdirSync(d).length===0){const keep=path.join(d,".gitkeep");if(!fs.existsSync(keep))fs.writeFileSync(keep,"",{flag:"wx"});}}const verification=verifyBootstrap({repoRoot:root,topicDir:dir});return{...verification,passed:verification.errors.length===0};}
 
 const RUN_SUPPORT_TEMPLATES = {
   "research-journal.md": "# 研究运行日志\n\n本文件是本轮研究事实、工具调用、计算、分析、Gate、报告修订和交接的持久化日志。模型上下文只作为临时缓存；所有可复用信息必须在阶段结束前写入本文件或对应产物。\n\n",
@@ -88,7 +178,7 @@ if(run&&stage==="analysis"){for(const name of ["analysis.md","claim-evidence-mat
 if(run&&stage==="report"){for(const name of ["analysis.md","source-index.md","report.md","gate-reviews.md"])if(!fs.existsSync(path.join(run.root,name)))errors.push("运行目录缺少交付前文件："+name);requireGateDecisions(c,["Gate 5"],run.id,errors);requireCheckpoint(run.root,["report"],errors,"report");const quality=inspectReportQuality({topicDir:dir,runId:run.id});errors.push(...quality.errors.map(item=>"报告质量 Gate："+item));const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id});errors.push(...check.errors.map(x=>"跨文件一致性检查失败："+x));}
 if(run&&stage==="delivery"){if(run.run.status!=="completed")errors.push("run.json.status 必须为 completed，当前为："+run.run.status);if(c.status!=="completed")errors.push("context.json.status 必须为 completed，当前为："+c.status);if(c.execution.active_run_id!==run.id)errors.push("context.json.execution.active_run_id 必须指向本轮运行。");requireGateDecisions(c,["Gate 6"],run.id,errors);requireCheckpoint(run.root,["handoff"],errors,"delivery");const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id});errors.push(...check.errors.map(x=>"跨文件一致性检查失败："+x));}
 return{passed:errors.length===0,errors,runId:run&&run.id};}
-function verifyAllTopics(repoRoot){const root=path.join(repoRoot,"topics");if(!fs.existsSync(root))return{passed:true,errors:[]};const errors=[];for(const e of fs.readdirSync(root,{withFileTypes:true})){if(!e.isDirectory()||e.name==="sample_topic")continue;const dir=path.join(root,e.name);if(fs.readdirSync(dir).length===0)continue;for(const error of verifyBootstrap({repoRoot,topicDir:dir}).errors)errors.push(e.name+"："+error);}return{passed:errors.length===0,errors};}
+function verifyAllTopics(repoRoot){const root=path.join(repoRoot,"topics");if(!fs.existsSync(root))return{passed:true,errors:[]};const errors=[];for(const e of fs.readdirSync(root,{withFileTypes:true})){if(!e.isDirectory())continue;const dir=path.join(root,e.name);if(fs.readdirSync(dir).length===0)continue;for(const error of verifyBootstrap({repoRoot,topicDir:dir}).errors)errors.push(e.name+"："+error);}return{passed:errors.length===0,errors};}
 function parseArgs(args){const positional=[],options={};for(let i=0;i<args.length;i++){const v=args[i];if(["--title","--question","--run","--kind","--scope-mode","--type","--summary","--details","--source-id","--path"].includes(v)){if(!args[i+1])throw new Error(v+" 必须有值。");const key=v.slice(2),value=args[++i];if(["source-id","path"].includes(key)){options[key]=options[key]||[];options[key].push(value);}else options[key]=value;}else if(v==="--help"||v==="-h")options.help=true;else positional.push(v);}return{positional,options};}
 function main(){const args=process.argv.slice(2),command=args.shift(),{positional,options}=parseArgs(args),repoRoot=path.resolve(__dirname,"..");if(options.help||!command){process.stdout.write(["用法：","  node .scripts/research-workdir.js init <研究工作目录> [--title 标题] [--question 核心问题]","  node .scripts/research-workdir.js run:init <研究工作目录> --run <run-id> [--kind research|rerun] [--scope-mode new|reuse_existing]","  node .scripts/research-workdir.js gate <init|intake|plan|sources|analysis|report|delivery> <研究工作目录> [--run <run-id>]","  node .scripts/research-workdir.js gate all"].join("\n")+"\n");return;}let r;if(command==="init"){if(positional.length!==1)throw new Error("init 必须且只能指定一个研究工作目录。");r=initResearchWorkdir({repoRoot,workdir:positional[0],title:options.title,question:options.question});}else if(command==="run:init"){if(positional.length!==1)throw new Error("run:init 必须且只能指定一个研究工作目录。");r=initResearchRun({repoRoot,workdir:positional[0],runId:options.run,kind:options.kind,scopeMode:options["scope-mode"]});}else if(command==="checkpoint"){if(positional.length!==1)throw new Error("checkpoint 必须且只能指定一个研究工作目录。");r=recordCheckpoint({repoRoot,workdir:positional[0],runId:options.run,type:options.type,summary:options.summary,details:options.details,sourceIds:options["source-id"]||[],paths:options.path||[]});}else if(command==="gate"){if(positional[0]==="all"&&positional.length===1)r=verifyAllTopics(repoRoot);else{if(positional.length!==2)throw new Error("gate 必须指定阶段和研究工作目录。");r=gateResearchStage({repoRoot,stage:positional[0],workdir:positional[1],runId:options.run});}}else throw new Error("未知命令："+command);if(!r.passed&&r.errors){process.stderr.write("✗ Gate 未通过\n"+r.errors.map(x=>"  - "+x).join("\n")+"\n");process.exitCode=1;}else process.stdout.write("✓ "+command+" 通过"+(r.runId?"（run "+r.runId+"）":"")+"\n");}
 if(require.main===module){try{main();}catch(e){process.stderr.write("✗ "+e.message+"\n");process.exitCode=2;}}

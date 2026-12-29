@@ -19,7 +19,7 @@
 
 ## 影响
 
-- `research-artifacts.md` 定义状态、运行和重跑协议；`sample_topic/context.json` 提供对应字段。
+- `research-artifacts.md` 定义状态、运行和重跑协议；`research:init` 内置模板提供对应字段。
 - 主 Skill 与 Gate Skill 明确逐项 Gate 与范围沿用规则。
 - README 提供跨文件检查命令；执行日志记录工具不可用和未执行检查。
 - 旧研究材料不被静默改写；历史归档缺口单独标识。

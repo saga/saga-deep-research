@@ -9,7 +9,7 @@ description: 以声明式研究工作流组织复杂研究，协调研究设计�
 
 模型上下文/内存只能作为临时工作缓存，不是研究资料库、进度记录或交接介质。任何后续研究、复核、报告、协作或恢复会用到的信息，都必须写入研究工作目录中的文件；不得只保留在对话、隐藏思考、Agent 内存或摘要中。
 
-- 搜索响应和来源正文先完整保存到 raw/search-responses/、raw/sources/，之后才能筛选、摘要或继续下一次检索。
+- 搜索响应和来源正文先完整保存到 raw/search-responses/、raw/sources/，用户提供的原始材料放入 raw/original/（只读），之后才能筛选、摘要或继续下一次检索。
 - 来源状态、定位、缺口写入 source-index.md；有价值的提取文本和结构化数据写入 derived/。
 - 支持/反对证据、重要数字、计算过程和推断写入 claim-evidence-matrix.md、analysis.md 或相应数据文件。
 - 研究假设、范围取舍、排除理由、冲突裁决和决策写入 decision-log.md，并更新 context.json 对应字段。
@@ -65,7 +65,7 @@ objective: 对持续性研究先建立唯一共享上下文和标准目录，并
 先判断用户请求是一次性查询还是持续性/复杂研究。一次性查询直接进入轻量研究，不创建主题档案；持续性研究必须先完成本节点，不能先搜索、下载来源或创建研究计划、来源索引、分析、报告等其他文件。
 
 1. 选择唯一研究工作目录：默认 topics/<topic-slug>/，用户明确指定位置时遵循用户指定。
-2. 首次创建时执行 npm run research:init -- ./topics/<topic-slug> --title "研究主题" --question "核心研究问题"。脚本从唯一模板 sample_topic/context.json 创建根目录 context.json，随后创建 raw/search-responses/、raw/sources/、derived/、evidence/、analysis/ 和 runs/。
+2. 首次创建时执行 npm run research:init -- ./topics/<topic-slug> --title "研究主题" --question "核心研究问题"。脚本使用内置模板创建根目录 context.json，随后创建 raw/search-responses/、raw/sources/、raw/original/、derived/、evidence/、analysis/ 和 runs/。
 3. 立即执行 npm run gate:research -- init ./topics/<topic-slug>。只有 Gate 通过后才可进入 intake 和任何其他文件写入。
 4. 已有 context.json 时，初始化脚本只校验身份并补齐缺失的标准目录，不覆盖已有上下文。目录已有其他文件却没有 context.json 时，脚本拒绝事后补建；保留历史文件并显式处理，不得声称已满足先初始化要求。
 
@@ -144,7 +144,7 @@ objective: 按确认的方向扩展检索、阅读原始资料、整理来源索
 
 按方向系统检索关键词变体、不同来源类型、发布主体和时间层次，并从重要资料追踪引用、相关项目和案例。主动寻找原始依据、相反证据、替代解释、失败案例和新研究线索；搜索摘要不算已核验原文。
 
-持续性或资料较多的研究维护稳定的来源 ID 和可增量更新的来源索引。完整搜索响应保存到 raw/search-responses/，实际打开/下载的来源内容保存到 raw/sources/，清洗、抽取和格式转换结果保存到 derived/；证据卡与证据矩阵保存到 evidence/。不得先分析再补存原始材料。按需加载 `web-research`、`source-evidence-review`、`document-extraction`、`visual-analysis`、`quantitative-analysis` 等专项 Skill；批量初筛可委派 `source-screening`，但 Flash 摘要不能替代关键一手资料阅读。
+持续性或资料较多的研究维护稳定的来源 ID 和可增量更新的来源索引。完整搜索响应保存到 raw/search-responses/，实际打开/下载的来源内容保存到 raw/sources/，用户提供的原始材料保存到 raw/original/（只读），清洗、抽取和格式转换结果保存到 derived/；证据卡与证据矩阵保存到 evidence/。不得先分析再补存原始材料。按需加载 `web-research`、`source-evidence-review`、`document-extraction`、`visual-analysis`、`quantitative-analysis` 等专项 Skill；批量初筛可委派 `source-screening`，但 Flash 摘要不能替代关键一手资料阅读。
 
 阶段结束前分别执行 Gate 2 与 Gate 3。两者可以一次调用完成，但必须分别记录决策：Gate 2 审查资料搜集覆盖/访问限制，Gate 3 审查索引完整性/状态/溯源。来源覆盖不足时继续本阶段；新发现实质改变问题定义时返回研究设计。Gate 2/3 分别记录且均通过后，执行 npm run gate:research -- sources <研究工作目录> --run <run-id>；未通过不得进入证据分析。
 

@@ -2,6 +2,7 @@
 
 - 状态：已接受
 - 日期：2026-12-28
+- 修订：2026-12-29，模板内置于初始化脚本，标准目录增加 `raw/original/`（见 ADR-0025）。
 
 ## 背景
 
@@ -10,7 +11,7 @@
 ## 决策
 
 1. 持续性研究必须先初始化研究工作目录；一次性查询仍可不建立主题档案。
-2. context.json 是持续性研究初始化的第一个文件，唯一模板是 sample_topic/context.json。初始化脚本先写根 context.json，再建立标准目录：raw/search-responses/、raw/sources/、derived/、evidence/、analysis/、runs/。
+2. context.json 是持续性研究初始化的第一个文件，模板内置于 `.scripts/research-workdir.js`。初始化脚本先写根 context.json，再建立标准目录：raw/search-responses/、raw/sources/、raw/original/、derived/、evidence/、analysis/、runs/。
 3. npm run gate:research -- init 是创建其它研究文件的前置条件。若目录已有其它文件却没有 context.json，初始化脚本拒绝自动补建，以免把事后修复伪装成正确初始化。
 4. context.json 已存在时初始化具有幂等性：校验 context_id、topic.slug 和 JSON 结构，保留已有内容，并补齐缺失的标准目录。
 5. 每一轮正式研究在写入本轮其它文件之前，必须先创建 runs/<run-id>/run.json 并登记到 context.json.execution。运行 ID 唯一；重复初始化不能覆盖既有运行。
@@ -26,6 +27,7 @@ topics/<topic-slug>/
   raw/
     search-responses/
     sources/
+    original/
   derived/
   evidence/
   analysis/

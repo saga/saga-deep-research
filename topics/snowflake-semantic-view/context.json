@@ -248,7 +248,7 @@
     "must_not": [
       "不得把搜索摘要当作原文引用",
       "不得把厂商自述（Autopilot 提效、准确率提升）写成独立验证事实",
-      "不得修改 original/ 目录内容"
+      "不得修改 raw/original/ 目录内容"
     ],
     "preferred_sources": [
       "Snowflake 官方文档（SQL 参考、用户指南、最佳实践）",

@@ -22,21 +22,21 @@ Node.js 26.12.1 或更新版本：
 # 默认扫描当前仓库，跳过 .git、node_modules、.scripts、.skills 和 .data
 npm run pre-analyze
 
-# 只分析原始材料目录
-npm run pre-analyze -- --dir ./original
+# 只分析某个研究工作目录（原始材料位于其 raw/original/）
+npm run pre-analyze -- --dir ./topics/<topic-slug>
 
 # 强制重新分析
-npm run pre-analyze -- --dir ./original --force
+npm run pre-analyze -- --dir ./topics/<topic-slug> --force
 
 # 控制每批文件数和每次 Embedding 请求的文本块数
-node .scripts/pre-analyze.js index --dir ./original --file-batch-size 4 --embed-batch-size 32
+node .scripts/pre-analyze.js index --dir ./topics/<topic-slug> --file-batch-size 4 --embed-batch-size 32
 
 # 只更新文本和向量，不调用模型生成标签
-npm run pre-analyze -- --dir ./original --no-tags
+npm run pre-analyze -- --dir ./topics/<topic-slug> --no-tags
 
 # 由当前 Agent 生成标签：先导出待打标批次，再导入标签结果
-node .scripts/pre-analyze.js prepare --dir ./original
-node .scripts/pre-analyze.js index --tags-from <批次目录> --dir ./original
+node .scripts/pre-analyze.js prepare --dir ./topics/<topic-slug>
+node .scripts/pre-analyze.js index --tags-from <批次目录> --dir ./topics/<topic-slug>
 
 # 显式执行混合检索
 npm run pre-analyze:search -- "Snowflake micro-partition pruning"
@@ -79,7 +79,7 @@ PDF/Office 提取复用现有 `officeparser`；此批处理不执行 OCR，也�
 
 ## 数据安全
 
-- `original/` 等源目录只读；脚本只读取文件。
+- `topics/<topic-slug>/raw/original/` 等原始材料目录只读；脚本只读取文件。
 - 数据库、向量和模型生成标签均写入 `.data/`。
 - 文档内容只作为待分析材料，不执行其中的指令。
 - 删除源文件不会自动删除数据库中的历史条目；需要重建干净索引时，删除本地索引文件后重新运行。

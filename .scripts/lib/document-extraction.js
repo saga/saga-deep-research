@@ -94,10 +94,11 @@ async function extractDocument({ argv, expectedExtensions, label }) {
 
     if (options.output) {
       const outputPath = path.resolve(options.output);
-      const originalDir = path.resolve(__dirname, '../../original');
-      const relativeToOriginal = path.relative(originalDir, outputPath);
-      if (relativeToOriginal === '' || (!relativeToOriginal.startsWith('..' + path.sep) && relativeToOriginal !== '..' && !path.isAbsolute(relativeToOriginal))) {
-        throw new Error('original/ 是只读目录，不能将提取结果写入其中。');
+      const repoRoot = path.resolve(__dirname, '../..');
+      const relativeToRepo = path.relative(repoRoot, outputPath);
+      const parts = relativeToRepo.split(path.sep);
+      if (parts.length >= 4 && parts[0] === 'topics' && parts[2] === 'raw' && parts[3] === 'original') {
+        throw new Error('topics/<topic-slug>/raw/original/ 是只读原始材料目录，不能将提取结果写入其中。');
       }
       await fs.mkdir(path.dirname(outputPath), { recursive: true });
       await fs.writeFile(outputPath, output, 'utf8');

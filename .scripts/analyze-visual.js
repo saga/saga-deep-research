@@ -47,10 +47,10 @@ function parseArgs(argv) {
   return options;
 }
 
-function isWithinDirectory(parent, candidate) {
-  const relative = path.relative(parent, candidate);
-  return relative === '' ||
-    (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative));
+function isOriginalMaterialsPath(candidate) {
+  const repoRoot = path.resolve(__dirname, '..');
+  const parts = path.relative(repoRoot, candidate).split(path.sep);
+  return parts.length >= 4 && parts[0] === 'topics' && parts[2] === 'raw' && parts[3] === 'original';
 }
 
 async function renderPdf(pdfPath, outputDir, options) {
@@ -84,9 +84,8 @@ async function composeFromResult(options) {
     throw new Error('宿主 Agent 的分析结果必须是 JSON 对象。');
   }
   const outputPath = options.output ? path.resolve(options.output) : path.resolve(manifest.output);
-  const originalDir = path.resolve(__dirname, '../original');
-  if (isWithinDirectory(originalDir, outputPath) || isWithinDirectory(originalDir, manifestPath)) {
-    throw new Error('original/ 是只读目录，不能将视觉分析产物写入其中。');
+  if (isOriginalMaterialsPath(outputPath) || isOriginalMaterialsPath(manifestPath)) {
+    throw new Error('topics/<topic-slug>/raw/original/ 是只读原始材料目录，不能将视觉分析产物写入其中。');
   }
   if (manifest.inputs.some((item) => item.path === outputPath)) {
     throw new Error('输出文件不能覆盖任何原始输入文件。');
@@ -132,10 +131,9 @@ async function main() {
       : path.join(os.tmpdir(), 'saga-deep-research', 'visual-' + id);
   const pageDir = path.join(taskDir, 'pages');
   const outputPath = options.output ? path.resolve(options.output) : path.join(taskDir, 'analysis.json');
-  const originalDir = path.resolve(__dirname, '../original');
-  if (isWithinDirectory(originalDir, taskDir) || isWithinDirectory(originalDir, outputPath) ||
-      (manifestPath && isWithinDirectory(originalDir, manifestPath))) {
-    throw new Error('original/ 是只读目录，不能将视觉分析产物写入其中。');
+  if (isOriginalMaterialsPath(taskDir) || isOriginalMaterialsPath(outputPath) ||
+      (manifestPath && isOriginalMaterialsPath(manifestPath))) {
+    throw new Error('topics/<topic-slug>/raw/original/ 是只读原始材料目录，不能将视觉分析产物写入其中。');
   }
   await fs.mkdir(pageDir, { recursive: true });
 

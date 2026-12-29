@@ -10,9 +10,8 @@
 | `.scripts/` | Smart Function、Office/PDF 提取、视觉分析、批量预分析、引用结构与研究产物一致性检查脚本 |
 | `docs/` | 方法说明和 ADR |
 | `topics/<topic-slug>/` | 持续性研究的默认研究工作目录；`context.json` 位于其根目录 |
-| `sample_topic/context.json` | 唯一的新研究工作目录共享上下文模板 |
+| `topics/<topic-slug>/raw/original/` | 该研究的原始材料，只读 |
 | `topics/<topic-slug>/runs/<run-id>/` | 每轮研究的独立快照、运行 manifest、报告和 Gate/执行记录 |
-| `original/` | 原始材料，只读 |
 | `.data/` | 研究派生数据、批量预分析索引和需要跨会话复用的仓库数据，纳入 Git 管理 |
 
 ## Skill 组织
@@ -63,7 +62,7 @@ Workflow 采用 `common-agent-lib/packages/markdown-workflow` 的轻量 Markdown
 
 统一使用“研究工作目录”指本次研究资料、原始捕获、分析和交付物的根目录。在本仓库开展持续性研究时，默认使用 `topics/<topic-slug>/`；该目录根目录中的唯一共享上下文文件为 `context.json`，默认完整路径是 `topics/<topic-slug>/context.json`。不再区分“主题目录的 context.json”和“工作目录的 context.json”。用户明确指定其他位置时，以用户指定为准，`context.json` 仍位于指定研究工作目录根目录。
 
-根目录 `sample_topic/context.json` 是唯一模板。创建研究工作目录时复制到该目录根目录；不得在 `topics/sample_topic/` 维护第二份模板，也不要将研究输出写入模板目录。研究产物写入仓库后由 Git 管理；`.data/` 不是忽略目录，短期临时文件和 SDK 私密运行状态放在仓库外。
+新研究工作目录的 `context.json` 由 `research:init` 内置模板生成，不维护独立的模板目录；不得用模板覆盖已有上下文。研究产物写入仓库后由 Git 管理；`.data/` 不是忽略目录，短期临时文件和 SDK 私密运行状态放在仓库外。
 
 ## 辅助脚本
 
@@ -84,4 +83,4 @@ Workflow 采用 `common-agent-lib/packages/markdown-workflow` 的轻量 Markdown
 
 批量预分析是独立的离线准备工具，由用户显式运行。它只生成本地材料索引，不参与 Deep Research 调度，不会在研究请求中自动运行。Embedding、标签和全文索引写入 `.data/pre-analysis/index.sqlite`。
 
-`original/` 是只读输入。辅助脚本只读取原始文件；需跨会话复用的派生数据和索引写入 Git 管理的 `.data/`，研究产物写入 `topics/<topic-slug>/` 或用户指定的输出位置。临时文件和认证状态不放入仓库。
+`topics/<topic-slug>/raw/original/` 是只读输入。辅助脚本只读取原始文件；需跨会话复用的派生数据和索引写入 Git 管理的 `.data/`，研究产物写入 `topics/<topic-slug>/` 或用户指定的输出位置。临时文件和认证状态不放入仓库。
