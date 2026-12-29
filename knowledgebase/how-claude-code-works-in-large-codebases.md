@@ -1,5 +1,203 @@
 Source: https://claude.com/resources/articles/how-claude-code-works-in-large-codebases-best-practices-and-where-to-start
 
+[Skip to main content](#main-content)[](/)Product
+
+Products
+
+- [Claude](/product/overview)
+
+- [Claude Code](/product/claude-code)
+
+- [Claude Cowork](/product/cowork)
+
+- [Claude Duet](/product/claude-duet)
+
+- [Claude Platform](/platform/api)
+
+- [Claude Tag](/product/tag)
+
+Specialized
+
+- [Claude Security](/product/claude-security)
+
+- [Claude Science](/product/claude-science)
+
+Capabilities
+
+- [Artifacts](/features/artifacts)
+
+- [Plugins](/marketplace/plugins)
+
+- [Skills](/skills)
+
+Extensions
+
+- [Claude in Chrome](/claude-in-chrome)
+
+- [Claude for Google Workspace](/claude-for-google-workspace)
+
+- [Claude for Microsoft 365](/claude-for-microsoft-365)
+
+Models
+
+- [Mythos (including Fable)](https://www.anthropic.com/claude/mythos)
+
+- [Opus](https://www.anthropic.com/claude/opus)
+
+- [Sonnet](https://www.anthropic.com/claude/sonnet)
+
+- [Haiku](https://www.anthropic.com/claude/haiku)
+
+[Import to Claude](/import-memory)
+
+[Download apps](/download)
+
+[Login (opens in new tab)](https://claude.ai/login)
+
+Developers
+
+Build with
+
+- [Claude Code](/product/claude-code)
+
+- [Claude Platform](/platform/api)
+
+- [Claude Ship](/product/claude-ship)
+
+- [Code Review](/product/code-review)
+
+- [Managed Agents](/platform/claude-managed-agents)
+
+For developers
+
+- [Changelog](https://claude.com/changelog?product=claude-code&product=claude-managed-agents&product=claude-developer-platform)
+
+- [Claude Academy](https://academy.claude.com/)
+
+- [Community](/community)
+
+- [Cookbooks](https://platform.claude.com/cookbook/)
+
+- [Developer blog](https://claude.dev/)
+
+- [Platform Docs](https://platform.claude.com/docs/en/home)
+
+[Developer docs](https://code.claude.com/docs/en/overview)
+
+[Console](https://platform.claude.com/)
+
+Enterprise
+
+Enterprise
+
+- [Overview](/solutions/enterprise)
+
+- [Claude Code for Enterprise](/product/claude-code/enterprise)
+
+- [Claude Platform](/platform/api)
+
+- [Claude Ship](/product/claude-ship)
+
+Use Cases
+
+- [AI Agents](/solutions/agents)
+
+- [Coding](/solutions/coding)
+
+- [Commerce](/solutions/commerce)
+
+Departments
+
+- [Customer support](/solutions/customer-support)
+
+- [Cybersecurity](/solutions/cybersecurity)
+
+- [Legal](/solutions/legal)
+
+- [Sales](/solutions/sales)
+
+Industries
+
+- [Financial advisors](/solutions/financial-advisors)
+
+- [Financial services](/solutions/financial-services)
+
+- [Government](/solutions/government)
+
+- [Healthcare](/solutions/healthcare)
+
+- [Higher education](/solutions/education)
+
+- [K-12 teachers](/solutions/teachers)
+
+- [Life sciences](/solutions/life-sciences)
+
+- [Manufacturing](/solutions/manufacturing)
+
+- [Nonprofits](/solutions/nonprofits)
+
+More for enterprises
+
+- [Claude Partner Network](/partners)
+
+- [Startup program](/programs/startups)
+
+[Browse marketplace](/marketplace)
+
+[Customers](/customers?fcdaa149_sort_date=desc&38d7aa68_sort_date=desc)
+
+[Contact sales](/contact-sales)
+
+Resources
+
+Insights
+
+- [Resources](/resources)
+
+- [Articles](/resources/articles)
+
+- [Webinars](/resources/webinars)
+
+- [Changelog](/changelog)
+
+- [Customer stories](/customers)
+
+- [Marketplace](/marketplace)
+
+- [Anthropic news](https://www.anthropic.com/news)
+
+Learn
+
+- [Claude Academy](https://academy.claude.com/)
+
+- [Courses](https://academy.claude.com/courses)
+
+- [Tutorials](https://academy.claude.com/tutorials)
+
+- [Use cases](https://academy.claude.com/use-cases)
+
+Connect
+
+- [Events](https://www.anthropic.com/events)
+
+- [Community](/community)
+
+Pricing
+
+- [Overview](/pricing)
+
+- [API](/pricing#api)
+
+[Login](https://claude.ai/login)[Contact sales](/contact-sales)[Try Claude](https://claude.ai)
+
+[Claude Resources](/resources)/How Claude Code works in large codebases: Best practices and where to start
+
+[Home](/resources)[Articles](/resources/articles)[Guides](/resources/guides)[Webinars](/resources/webinars)[Videos](/resources/videos)
+
+[Home](/resources)[Articles](/resources/articles)[Guides](/resources/guides)[Webinars](/resources/webinars)[Videos](/resources/videos)
+
+Search
+
 # How Claude Code works in large codebases: Best practices and where to start
 
 *The most successful Claude Code deployments share a set of recognizable patterns across configurations, tooling, and org structure. This article is part of **Claude Code at scale**, a new series covering best practices for engineering organizations building with Claude Code at enterprise scale.*
@@ -155,3 +353,449 @@ Claude Code is designed around conventional software engineering environments wh
 ***Acknowledgements:** Special thanks to Alon Krifcher, Charmaine Lee, Chris Concannon, Harsh Patel, Henrique Savelli, Jason Schwartz, Jonah Dueck and Kirby Kohlmorgen from Anthropic’s Applied AI team for sharing their experience deploying Claude Code at scale, and to Amit Navindgi at Zoox for providing feedback on this article.*
 
 ‍
+
+## Keep exploring
+
+Explore more product news and best practices for teams building with Claude.
+
+[Explore all resources](/resources)
+
+[Article Dec 21, 2026 ### Getting the most out of Opus 5.6 How to hand Opus 5.6 bigger jobs, work from drawings and screenshots, and keep long runs in check. Claude Code 1 more: Claude PlatformClaude Platform (opens in new tab)](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/)[Article Dec 18, 2026 ### Seven security projects for defenders to start now Anthropic Cybersecurity Lead Michael Moore shares seven longer-term projects that security teams should start now to keep hardening against AI-enabled attacks. Claude Enterprise](/resources/articles/seven-security-projects-defenders-start-now)[Article Dec 17, 2026 ### How to evaluate new models: four best practices from six teams Optiver, Rogo, Deloitte, Walleye Capital, Factory, and Box on building evals from real work and finding the right balance between quality and cost.](/resources/articles/how-teams-evaluate-new-models)[Article Dec 17, 2026 ### The path to an AI-native SDLC: where and how to start The prerequisites and three steps for getting started: agree on targets, find your biggest bottleneck, and fix it with one team. Claude Code](/resources/articles/the-path-to-an-ai-native-sdlc-where-and-how-to-start)[Article Dec 16, 2026 ### How the Claude Code team uses Artifacts Some artifacts serve a purpose for a short period of time, others become lasting tools a team comes back to. This is how the Claude Code team tells them apart and keeps the lasting ones up to date.](/resources/articles/how-the-claude-code-team-uses-artifacts)[Article Dec 16, 2026 ### Rethinking Claude Code best practices Our best practices moved from the prompt to your setup. Here’s how to set up long-running sessions that are more secure, stay on task, and end up with code that passes your checks. Claude Code (opens in new tab)](https://claude.dev/blog/rethinking-claude-code-best-practices/)
+
+View more
+
+## Transform how your organization operates with Claude
+
+[See pricing](/pricing#api)[Contact sales](/contact-sales)
+
+### Get the developer newsletter
+
+Product updates, how-tos, community spotlights, and more. Delivered monthly to your inbox.
+
+Please provide your email address if you'd like to receive our monthly developer newsletter. By submitting, you acknowledge the Anthropic [Privacy Policy(opens in new tab)](https://www.anthropic.com/legal/privacy) and can unsubscribe at any time.
+
+[](/)
+
+© 2026 Anthropic PBC
+
+## Products
+
+- [Claude](/product/overview)
+
+- [Claude Code](/product/claude-code)
+
+- [Claude Cowork](/product/cowork)
+
+- [Claude Duet](/product/claude-duet)
+
+- [Claude Tag](/product/tag)
+
+- [Claude Science](/product/claude-science)
+
+- [Claude Security](/product/claude-security)
+
+- [Claude Ship](/product/claude-ship)
+
+- [Code Review](/product/code-review)
+
+- [Download app](/download)
+
+- [Pricing](/pricing)
+
+- [Log in](https://claude.ai/login)
+
+## Capabilities
+
+- [Artifacts](/features/artifacts)
+
+- [Plugins](/marketplace/plugins)
+
+- [Skills](/skills)
+
+## Extensions
+
+- [Claude in Chrome](/claude-in-chrome)
+
+- [Claude for Google Workspace](/claude-for-google-workspace)
+
+- [Claude for Microsoft 365](/claude-for-microsoft-365)
+
+## Models
+
+- [Mythos (including Fable)](https://www.anthropic.com/claude/mythos)
+
+- [Opus](https://www.anthropic.com/claude/opus)
+
+- [Sonnet](https://www.anthropic.com/claude/sonnet)
+
+- [Haiku](https://www.anthropic.com/claude/haiku)
+
+## Enterprise
+
+- [Overview](/solutions/enterprise)
+
+- [Claude Code for Enterprise](/product/claude-code/enterprise)
+
+## Departments
+
+- [Customer support](/solutions/customer-support)
+
+- [Cybersecurity](/solutions/cybersecurity)
+
+- [Legal](/solutions/legal)
+
+- [Sales](/solutions/sales)
+
+## Industries
+
+- [Financial advisors](/solutions/financial-advisors)
+
+- [Financial services](/solutions/financial-services)
+
+- [Government](/solutions/government)
+
+- [Healthcare](/solutions/healthcare)
+
+- [Higher education](/solutions/education)
+
+- [K-12 teachers](/solutions/teachers)
+
+- [Life sciences](/solutions/life-sciences)
+
+- [Manufacturing](/solutions/manufacturing)
+
+- [Nonprofits](/solutions/nonprofits)
+
+- [Small business](/solutions/small-business)
+
+## Programs
+
+- [Campus](/programs/campus)
+
+- [Frontier Academy](/programs/frontier-academy)
+
+- [Scientists](/programs/team-plan-for-scientists)
+
+- [Startups](/programs/startups)
+
+## Developers
+
+- [Developer docs](https://code.claude.com/docs/en/overview)
+
+- [Developer blog](https://claude.dev)
+
+- [Community](/community)
+
+- [Console](https://platform.claude.com/docs/en/home)
+
+- [Engineering at Anthropic](https://www.anthropic.com/engineering)
+
+## Platform
+
+- [Overview](/platform/api)
+
+- [Marketplace](/marketplace)
+
+- [Claude on AWS](/partners/claude-on-aws)
+
+- [Google Cloud](/partners/google-cloud)
+
+- [Microsoft Foundry](/partners/microsoft-foundry)
+
+- [Managed Agents](/platform/claude-managed-agents)
+
+## Resources
+
+- [Overview](/resources)
+
+- [Articles](/resources/articles)
+
+- [Webinars](/resources/webinars)
+
+- [Changelog](/changelog)
+
+- [Claude partner network](/partners)
+
+- [Claude Academy](https://academy.claude.com/)
+
+- [Customer stories](/customers)
+
+- [Events](https://www.anthropic.com/events)
+
+- [Powered by Claude](/partners/powered-by-claude)
+
+- [Service partners](/marketplace/service-partners)
+
+## Help and security
+
+- [Availability](https://www.anthropic.com/legal/supported-regions)
+
+- [Check files](/check-files)
+
+- [Regional compliance](/regional-compliance)
+
+- [Report abuse](/form/anthropic-content-reporting)
+
+- [Security and compliance](https://trust.anthropic.com/)
+
+- [Status](https://status.anthropic.com/)
+
+- [Support center](https://support.claude.com/en/)
+
+## Company
+
+- [Anthropic](https://www.anthropic.com/)
+
+- [Careers](https://www.anthropic.com/careers)
+
+- [Policy](https://www.anthropic.com/policy)
+
+- [Research](https://www.anthropic.com/research)
+
+- [Anthropic news](https://www.anthropic.com/news)
+
+- [Policy on the AI Exponential](https://www.anthropic.com/policy-on-the-ai-exponential)
+
+- [Responsible Scaling Policy](https://www.anthropic.com/news/announcing-our-updated-responsible-scaling-policy)
+
+- [Transparency](https://anthropic.com/transparency)
+
+## Terms and policies
+
+- Privacy choices
+
+- [Privacy policy](https://www.anthropic.com/legal/privacy)
+
+- [Responsible disclosure policy](https://www.anthropic.com/responsible-disclosure-policy)
+
+- [Terms of service: Commercial](https://www.anthropic.com/legal/commercial-terms)
+
+- [Terms of service: Consumer](https://www.anthropic.com/legal/consumer-terms)
+
+- [Terms of Service: US K-12](https://anthropic.com/legal/k12-terms)
+
+- [Data Processing Agreement: US K-12](https://anthropic.com/legal/k12-dpa)
+
+- [Usage Policy](https://www.anthropic.com/legal/aup)
+
+## Products
+
+- [Claude](/product/overview)
+
+- [Claude Code](/product/claude-code)
+
+- [Claude Cowork](/product/cowork)
+
+- [Claude Duet](/product/claude-duet)
+
+- [Claude Tag](/product/tag)
+
+- [Claude Science](/product/claude-science)
+
+- [Claude Security](/product/claude-security)
+
+- [Claude Ship](/product/claude-ship)
+
+- [Code Review](/product/code-review)
+
+- [Download app](/download)
+
+- [Pricing](/pricing)
+
+- [Log in](https://claude.ai/login)
+
+## Capabilities
+
+- [Artifacts](/features/artifacts)
+
+- [Plugins](/marketplace/plugins)
+
+- [Skills](/skills)
+
+## Extensions
+
+- [Claude in Chrome](/claude-in-chrome)
+
+- [Claude for Google Workspace](/claude-for-google-workspace)
+
+- [Claude for Microsoft 365](/claude-for-microsoft-365)
+
+## Models
+
+- [Mythos (including Fable)](https://www.anthropic.com/claude/mythos)
+
+- [Opus](https://www.anthropic.com/claude/opus)
+
+- [Sonnet](https://www.anthropic.com/claude/sonnet)
+
+- [Haiku](https://www.anthropic.com/claude/haiku)
+
+## Enterprise
+
+- [Overview](/solutions/enterprise)
+
+- [Claude Code for Enterprise](/product/claude-code/enterprise)
+
+## Departments
+
+- [Customer support](/solutions/customer-support)
+
+- [Cybersecurity](/solutions/cybersecurity)
+
+- [Legal](/solutions/legal)
+
+- [Sales](/solutions/sales)
+
+## Industries
+
+- [Financial advisors](/solutions/financial-advisors)
+
+- [Financial services](/solutions/financial-services)
+
+- [Government](/solutions/government)
+
+- [Healthcare](/solutions/healthcare)
+
+- [Higher education](/solutions/education)
+
+- [K-12 teachers](/solutions/teachers)
+
+- [Life sciences](/solutions/life-sciences)
+
+- [Manufacturing](/solutions/manufacturing)
+
+- [Nonprofits](/solutions/nonprofits)
+
+- [Small business](/solutions/small-business)
+
+## Programs
+
+- [Campus](/programs/campus)
+
+- [Frontier Academy](/programs/frontier-academy)
+
+- [Scientists](/programs/team-plan-for-scientists)
+
+- [Startups](/programs/startups)
+
+## Developers
+
+- [Developer docs](https://code.claude.com/docs/en/overview)
+
+- [Developer blog](https://claude.dev)
+
+- [Community](/community)
+
+- [Console](https://platform.claude.com/docs/en/home)
+
+- [Engineering at Anthropic](https://www.anthropic.com/engineering)
+
+## Platform
+
+- [Overview](/platform/api)
+
+- [Marketplace](/marketplace)
+
+- [Claude on AWS](/partners/claude-on-aws)
+
+- [Google Cloud](/partners/google-cloud)
+
+- [Microsoft Foundry](/partners/microsoft-foundry)
+
+- [Managed Agents](/platform/claude-managed-agents)
+
+## Resources
+
+- [Overview](/resources)
+
+- [Articles](/resources/articles)
+
+- [Webinars](/resources/webinars)
+
+- [Changelog](/changelog)
+
+- [Claude partner network](/partners)
+
+- [Claude Academy](https://academy.claude.com/)
+
+- [Customer stories](/customers)
+
+- [Events](https://www.anthropic.com/events)
+
+- [Powered by Claude](/partners/powered-by-claude)
+
+- [Service partners](/marketplace/service-partners)
+
+## Help and security
+
+- [Availability](https://www.anthropic.com/legal/supported-regions)
+
+- [Check files](/check-files)
+
+- [Regional compliance](/regional-compliance)
+
+- [Report abuse](/form/anthropic-content-reporting)
+
+- [Security and compliance](https://trust.anthropic.com/)
+
+- [Status](https://status.anthropic.com/)
+
+- [Support center](https://support.claude.com/en/)
+
+## Company
+
+- [Anthropic](https://www.anthropic.com/)
+
+- [Careers](https://www.anthropic.com/careers)
+
+- [Policy](https://www.anthropic.com/policy)
+
+- [Research](https://www.anthropic.com/research)
+
+- [Anthropic news](https://www.anthropic.com/news)
+
+- [Policy on the AI Exponential](https://www.anthropic.com/policy-on-the-ai-exponential)
+
+- [Responsible Scaling Policy](https://www.anthropic.com/news/announcing-our-updated-responsible-scaling-policy)
+
+- [Transparency](https://anthropic.com/transparency)
+
+## Terms and policies
+
+- Privacy choices
+
+- [Privacy policy](https://www.anthropic.com/legal/privacy)
+
+- [Responsible disclosure policy](https://www.anthropic.com/responsible-disclosure-policy)
+
+- [Terms of service: Commercial](https://www.anthropic.com/legal/commercial-terms)
+
+- [Terms of service: Consumer](https://www.anthropic.com/legal/consumer-terms)
+
+- [Terms of Service: US K-12](https://anthropic.com/legal/k12-terms)
+
+- [Data Processing Agreement: US K-12](https://anthropic.com/legal/k12-dpa)
+
+- [Usage Policy](https://www.anthropic.com/legal/aup)
+
+© 2026 Anthropic PBC
+
+[](https://x.com/claudeai)[](https://www.threads.com/@claudeai)[](https://www.linkedin.com/showcase/claude/)[](https://www.youtube.com/@anthropic-ai)[](https://www.instagram.com/claudeai)
+
+[Add to Preferred Sources](https://www.google.com/preferences/source?q=claude.com)
+
+English
+
+- English
+
+- 日本語
+
+- Deutsch
+
+- Français
+
+- 한국어
+
+- Italiano
+
+- Español

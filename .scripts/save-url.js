@@ -94,11 +94,12 @@ function readAttr(attrs, name) {
 function htmlToMarkdown(html, options, images) {
   let text = html
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style|noscript|svg|head)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|style|noscript|svg|head|template)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
     .replace(/<img\b([^>]*)>/gi, (_, attrs) => {
       const src = readAttr(attrs, 'src');
       if (!src || /^data:/i.test(src)) return '';
-      const url = src.startsWith('//') ? 'https:' + src : src;
+      let url;
+      try { url = new URL(src, options.url).href; } catch (error) { return ''; }
       if (!/^https?:\/\//i.test(url)) return '';
       const alt = readAttr(attrs, 'alt').replace(/\s+/g, ' ').trim();
       if (!options.imagesDir) return '\n\n![' + alt + '](' + url + ')\n\n';
