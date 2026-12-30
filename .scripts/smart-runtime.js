@@ -1,7 +1,7 @@
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { MODEL_TIERS } = require('./providers/workbuddy');
+const { defaultModelsFor } = require('./provider-model-catalog');
 
 const PROFILE_VERSION = 1;
 const DEFAULT_PROFILE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -48,7 +48,7 @@ function resolveModelRoute(provider, tierValue, env = process.env, explicitModel
     const globalModel = String(env.WORKBUDDY_MODEL || '').trim();
     const chosen = String(explicitModel || tierModel || globalModel || '').trim();
     const model = chosen && chosen.toLowerCase() !== 'auto' ? chosen : null;
-    const candidates = model ? [model] : (MODEL_TIERS[tier] || MODEL_TIERS.normal);
+    const candidates = model ? [model] : (defaultModelsFor(name, tier).length ? defaultModelsFor(name, tier) : defaultModelsFor(name, 'normal'));
     const defaultEffort = tier === 'power' ? 'high' : tier === 'normal' ? 'medium' : 'low';
     return {
       provider: name,
