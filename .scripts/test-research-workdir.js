@@ -134,8 +134,8 @@ test("sources Gate 接受没有原始响应、明确标记为 derived model_tran
   {gate:"Gate 3",run_id:"run-model-transcription",decision:"PASS",reviewed_at:"2026-12-30T09:01:00.000Z"}
  ];
  fs.writeFileSync(cp,JSON.stringify(ctx));
- recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-model-transcription",type:"search",summary:"搜索工具结果模型转写并落盘",paths:["derived/search-transcript.md"]});
- recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-model-transcription",type:"source",summary:"来源转写记录完成",paths:["derived/search-transcript.md"]});
+ recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-model-transcription",type:"search",summary:"搜索工具结果模型转写并落盘",paths:["derived/search-transcript.md"],now:new Date("2026-12-30T08:30:00.000Z")});
+ recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-model-transcription",type:"source",summary:"来源转写记录完成",paths:["derived/search-transcript.md"],now:new Date("2026-12-30T08:31:00.000Z")});
  const result=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"sources",runId:"run-model-transcription"});
  assert.equal(result.passed,true,JSON.stringify(result.errors));
  cleanup(f.repoRoot);
