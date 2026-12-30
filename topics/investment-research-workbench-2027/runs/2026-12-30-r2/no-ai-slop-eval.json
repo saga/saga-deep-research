@@ -1,0 +1,48 @@
+{
+  "reviewer": "Creator self-review (GPT-6); not an independent Gate review",
+  "independence": "same-model-self-review",
+  "reviewed_at": "2026-12-30T08:16:13.760Z",
+  "report_sha256": "f29e67b292560131ecc757a533d7279a564f4f4f39a6aa0c81d4eb046b0815fc",
+  "checklist": [
+    {
+      "id": "audience-purpose",
+      "verdict": "pass",
+      "evidence": "第 3–5、7–14 行说明研究对象、基准日、证据强弱和待决问题；第 165–183 行给出按机构类型选择主入口的条件及试点动作。"
+    },
+    {
+      "id": "facts-and-uncertainty",
+      "verdict": "pass",
+      "evidence": "第 5、11、14、169、171、189–193 行分别保留证据强度、未核实能力、成本数据缺口、企业租户前提和采购前核验项；主观评分和自定权重已删除。"
+    },
+    {
+      "id": "author-voice",
+      "verdict": "pass",
+      "evidence": "第 9、18–25、140、183 行保留直接纠错、明确收回上一轮判断和具体行动建议，没有将作者立场改成无条件宣传语。"
+    },
+    {
+      "id": "concrete-language",
+      "verdict": "pass",
+      "evidence": "第 145–149、157–163、177–183 行说明 Snowflake/BFF、MCP、iframe、权限审批、数据驻留和各类机构的实际验证条件。"
+    },
+    {
+      "id": "sentence-rhythm",
+      "verdict": "pass",
+      "evidence": "第 165–183 行使用解释段、不同长度的场景判断和简短核验项；第 151、153 行较长，保留来源与限制信息，没有连续同构短句。"
+    },
+    {
+      "id": "repeated-templates",
+      "verdict": "pass",
+      "evidence": "第 167–173 行分别讨论强监管、多视图、轻量检索、飞书/豆包和代码密集型场景，判断依据各不相同，没有逐段套用同一结论模板。"
+    },
+    {
+      "id": "terms-and-tables",
+      "verdict": "pass",
+      "evidence": "第 147–149 行用产品名称描述三种入口；第 157–163 行对照能力和约束。已删除评分向量、权重、排名、小数结果和 A_plus 等内部评分代号。"
+    },
+    {
+      "id": "citations-and-structure",
+      "verdict": "pass",
+      "evidence": "第 9–14、27–138、155–195 行保留结论、I01–I06 洞察主线、方案比较、未核实事项与参考来源；引用标记和洞察回指仍在。"
+    }
+  ]
+}

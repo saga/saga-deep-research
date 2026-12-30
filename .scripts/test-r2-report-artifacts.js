@@ -1,0 +1,46 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const { inspectNoAiSlop, validateSemanticReview } = require("./check-no-ai-slop");
+const { checkFile } = require("./check-citations");
+const { inspectReportQuality } = require("./check-report-quality");
+
+const repoRoot = path.resolve(__dirname, "..");
+const topicDir = path.join(repoRoot, "topics", "investment-research-workbench-2027");
+const runId = "2026-12-30-r2";
+const runDir = path.join(topicDir, "runs", runId);
+const reportPath = path.join(runDir, "report.md");
+const evalPath = path.join(runDir, "no-ai-slop-eval.json");
+const report = fs.readFileSync(reportPath, "utf8");
+const reportHash = crypto.createHash("sha256").update(report).digest("hex");
+
+test("r2 报告没有恢复主观加权评分和伪精确排名", () => {
+  assert.doesNotMatch(report, /\bA_plus\b|\bB1_pure\b|\bB2_pure\b|\bA_base\b/);
+  assert.doesNotMatch(report, /\bW[1-4]\b.{0,100}(?:4\.\d{2}|3\.\d{2})/);
+  assert.doesNotMatch(report, /加权得分|加权排名|敏感性临界值|四舍五入到两位小数/);
+});
+
+test("r2 报告的脚注定义与引用完整", () => {
+  assert.deepEqual(checkFile(reportPath), []);
+});
+
+test("r2 报告结构和解释性分析达到报告质量 Gate", () => {
+  const result = inspectReportQuality({ topicDir, runId });
+  assert.equal(result.passed, true, JSON.stringify(result.errors));
+});
+
+test("r2 报告通过确定性的 no-ai-slop 扫描", () => {
+  const result = inspectNoAiSlop(report);
+  assert.equal(result.passed, true, JSON.stringify(result.errors));
+});
+
+test("r2 八项语义自检记录完整，并绑定当前报告 SHA-256", () => {
+  const evidence = JSON.parse(fs.readFileSync(evalPath, "utf8"));
+  assert.equal(evidence.report_sha256, reportHash);
+  const result = validateSemanticReview(evidence);
+  assert.equal(result.passed, true, JSON.stringify(result.errors));
+  assert.equal(evidence.independence, "same-model-self-review");
+});
