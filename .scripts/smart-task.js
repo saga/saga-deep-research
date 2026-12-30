@@ -83,7 +83,7 @@ function validateInput(input) {
   if (typeof input.prompt !== 'string' || !input.prompt.trim() || input.prompt.length > 20000) {
     throw new Error('prompt 必须是 1 到 20000 个字符。');
   }
-  if (input.context === undefined && (!Array.isArray(input.files) || input.files.length === 0)) {
+  if ((input.context === undefined || input.context === null) && (!Array.isArray(input.files) || input.files.length === 0)) {
     throw new Error('必须提供 context 或 files。');
   }
   if (input.files !== undefined && (!Array.isArray(input.files) || input.files.some((item) => typeof item !== 'string' || !item.trim()))) {
@@ -195,15 +195,19 @@ async function runSmartTask(options, smartFuncImpl = smartFunc) {
   const files = [];
   for (const file of input.files || []) files.push(await resolveInputFile(workdir, file));
 
+  const providerName = input.provider || process.env.SMART_FUNC_PROVIDER || 'copilot';
+  const requestedModel = input.model || (
+    providerName === 'workbuddy' ? process.env.WORKBUDDY_MODEL : process.env.COPILOT_MODEL
+  ) || null;
   const base = {
     version: 1,
     task_id: input.task_id,
     task_type: input.task_type,
     execution_policy: input.execution_policy || 'preferred',
     data_policy: input.data_policy,
-    provider: input.provider || process.env.SMART_FUNC_PROVIDER || 'copilot',
-    requested_model: input.model || process.env.COPILOT_MODEL || process.env.WORKBUDDY_MODEL || null,
-    requested_tier: input.tier || process.env.WORKBUDDY_TIER || 'fast',
+    provider: providerName,
+    requested_model: requestedModel,
+    requested_tier: providerName === 'workbuddy' ? (input.tier || process.env.WORKBUDDY_TIER || 'fast') : null,
     input_file: path.relative(workdir, inputPath).split(path.sep).join('/'),
     input_sha256: sha256(inputBytes),
     source_files: (input.files || []).slice(),
