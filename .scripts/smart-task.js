@@ -204,8 +204,10 @@ async function runSmartTask(options, smartFuncImpl = smartFunc) {
       : input.data_policy === 'local-only'
         ? '资料策略为 local-only，禁止向外部模型发送。'
         : 'SMART_FUNC_ENABLED 已关闭。';
-    const record = { ...base, status: 'skipped', reason };
+    const required = input.execution_policy === 'required';
+    const record = { ...base, status: required ? 'blocked' : 'skipped', reason };
     await writeJson(outputPath, record);
+    if (required) throw Object.assign(new Error(reason), { outputPath });
     return record;
   }
 
