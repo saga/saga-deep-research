@@ -4,7 +4,7 @@ const path=require("node:path");
 const crypto=require("node:crypto");
 const {z}=require("zod");
 const {smartFunc}=require("./smart-task");
-const {normalizeProvider,resolveModelRoute,getGlobalProfilePath,loadRuntimeProfile}=require("./smart-runtime");
+const {normalizeProvider,resolveModelRoute,resolveRuntimeProfilePath,loadRuntimeProfile}=require("./smart-runtime");
 const {MODEL_TIERS}=require("./providers/workbuddy");
 const {appendExecutionEvent}=require("./lib/execution-events");
 
@@ -154,22 +154,18 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
   sources.push({source_id:"context-"+String(sources.length+1).padStart(2,"0"),path:item.path,instruction_authority:"none",content});
  }
  if(report.length>80000||chars>150000)throw new Error("Advisor 输入超过 150000 字符；不允许静默截断。");
- let profilePath=null,profileResult=null;
- if(options.runtimeProfile){
-  if(path.isAbsolute(options.runtimeProfile))throw new Error("--runtime-profile 必须是研究工作目录内的相对路径。");
-  profilePath=path.resolve(root,options.runtimeProfile);
-  if(!within(root,profilePath)||isOriginal(profilePath))throw new Error("--runtime-profile 必须位于研究工作目录内且不能位于 raw/original。");
- }else{
-  profilePath=getGlobalProfilePath(env);
- }
- profileResult=await loadRuntimeProfile(profilePath);
+ const resolvedProfile=await resolveRuntimeProfilePath(root,options.runtimeProfile||null,env);
+ const profilePath=resolvedProfile.path;
+ if(!within(root,profilePath)&&resolvedProfile.source!=="global-profile")throw new Error("--runtime-profile 必须位于研究工作目录内。");
+ if(isOriginal(profilePath))throw new Error("--runtime-profile 不能位于 raw/original。");
+ const profileResult=await loadRuntimeProfile(profilePath);
  const runtimeProfile=profileResult.available?profileResult.profile:null;
  const config=resolveConfiguration(env,runtimeProfile);
  const base={
   schema_version:"1.0.0",service:"report-advisor",architecture:"separate-session-no-business-tools",
   execution_policy:options.executionPolicy,data_policy:options.dataPolicy,
   report_file:options.report,report_sha256:hash(reportBuffer),input_manifest:manifest,input_characters:chars,
-  runtime_profile_file:profileResult.available?(options.runtimeProfile||"global-profile"):null,
+  runtime_profile_file:profileResult.available?(within(root,profilePath)?path.relative(root,profilePath).split(path.sep).join("/"):"global-profile"):null,
   runtime_profile_checked_at:profileResult.available?profileResult.profile.checked_at:null,
   worker_provider:config.workerProvider||String(env.REPORT_ADVISOR_WORKER_PROVIDER||"")||null,
   worker_model:config.workerModel||String(env.REPORT_ADVISOR_WORKER_MODEL||""),
@@ -184,11 +180,12 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
   record.completed_at=new Date().toISOString();
   if(record.duration_ms===undefined)record.duration_ms=Date.now()-startedAt;
   await saveJson(destination,record);
-  await appendExecutionEvent({workdir:root,references:[options.output,options.report],event:{event_type:"model_call",task_type:"report-advisor",task_id:"report-advisor",status:record.status,execution_policy:record.execution_policy,provider:record.advisor_provider,requested_model:record.advisor_model,requested_tier:record.advisor_tier,independence:record.independence,started_at:record.started_at,completed_at:record.completed_at,duration_ms:record.duration_ms,input_ref:record.report_file,report_sha256:record.report_sha256,output_ref:options.output,reason:record.reason||null}});
+  await appendExecutionEvent({workdir:root,references:[options.output,options.report],event:{event_type:["skipped","blocked"].includes(record.status)?"model_task":"model_call",task_type:"report-advisor",task_id:"report-advisor",status:record.status,execution_policy:record.execution_policy,provider:record.advisor_provider,requested_model:record.advisor_model,requested_tier:record.advisor_tier,independence:record.independence,started_at:record.started_at,completed_at:record.completed_at,duration_ms:record.duration_ms,input_ref:record.report_file,report_sha256:record.report_sha256,output_ref:options.output,reason:record.reason||null}});
   return record;
  }
  let reason=null;
  if(options.dataPolicy==="local-only")reason="local-only 禁止向外部模型发送报告。";
+ else if(!["public-research-material","user-approved-external-processing"].includes(options.dataPolicy))reason="未明确指定 Advisor 数据策略；为避免未经授权外发报告材料，已跳过。请配置 REPORT_ADVISOR_DATA_POLICY 或本轮 data_policy。";
  else if(disabled(env.SMART_FUNC_ENABLED))reason="SMART_FUNC_ENABLED 已关闭。";
  else if(disabled(env.REPORT_ADVISOR_ENABLED))reason="REPORT_ADVISOR_ENABLED 已关闭。";
  else if(!config.available)reason=config.reason;

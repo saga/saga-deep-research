@@ -5,6 +5,8 @@ const fs=require("node:fs/promises");
 const os=require("node:os");
 const path=require("node:path");
 const {REVIEW_SCHEMA,resolveConfiguration,runReportAdvisor}=require("./report-advisor");
+const {prepareReportAdvisorForRun}=require("./report-advisor-runner");
+const {main:researchWorkdirMain,initResearchWorkdir,initResearchRun}=require("./research-workdir");
 
 async function fixture(){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),"report-advisor-"));
@@ -44,7 +46,7 @@ test("独立 power 会话返回严格结构化的报告审阅建议",async()=>{
  assert.equal(result.independence,"different-provider-different-model");assert.equal(result.gate_decision,null);
  assert.equal(result.human_or_host_review_required,true);
  assert.match(result.report_sha256,/^[a-f0-9]{64}$/);
- const events=(await fs.readFile(path.join(root,"runs","test","execution-events.jsonl"),"utf8")).trim().split(/\\r?\\n/).map(line=>JSON.parse(line));
+ const events=(await fs.readFile(path.join(root,"runs","test","execution-events.jsonl"),"utf8")).trim().split(/\r?\n/).map(line=>JSON.parse(line));
  assert.equal(events[0].event_type,"model_call");assert.equal(events[0].task_type,"report-advisor");assert.equal(events[0].status,"completed");
 });
 
@@ -98,6 +100,108 @@ test("Report Advisor 从本轮启动检测读取 Provider，并记录 Power 路�
  assert.equal(result.advisor_tier,"power");
  assert.equal(result.routing_source,"startup-preflight");
  assert.equal(result.runtime_profile_file,profilePath);
+});
+
+test("research:checkpoint --type report 自动启动 Advisor 并将结果登记到 run",async()=>{
+ const repoRoot=await fs.mkdtemp(path.join(os.tmpdir(),"report-checkpoint-auto-"));
+ const workdir="topics/auto-advisor";
+ initResearchWorkdir({repoRoot,workdir,title:"测试",question:"检查 Advisor 自动调度？"});
+ initResearchRun({repoRoot,workdir,runId:"auto-advisor"});
+ const root=path.join(repoRoot,workdir),runRoot=path.join(root,"runs","auto-advisor");
+ await fs.writeFile(path.join(runRoot,"report.md"),"# 自动审阅测试\n\n报告正文。\n");
+ await fs.writeFile(path.join(runRoot,"smart-function-preflight.json"),JSON.stringify({
+  schema_version:1,status:"available",selected_provider:"workbuddy",
+  checked_at:new Date(Date.now()-60000).toISOString(),expires_at:new Date(Date.now()+6*60*60*1000).toISOString(),
+  attempts:[{provider:"workbuddy",status:"available"}]
+ }));
+ let called=false;
+ await researchWorkdirMain([
+  "checkpoint",workdir,"--run","auto-advisor","--type","report",
+  "--summary","报告检查完成","--path","runs/auto-advisor/report.md",
+  "--data-policy","public-research-material"
+ ],{
+  repoRoot,
+  env:env({REPORT_ADVISOR_PROVIDER:"",REPORT_ADVISOR_DATA_POLICY:"public-research-material"}),
+  smartFuncImpl:async req=>{
+   called=true;assert.equal(req.provider,"workbuddy");assert.equal(req.tier,"power");
+   return response();
+  }
+ });
+ assert.equal(called,true);
+ const review=JSON.parse(await fs.readFile(path.join(runRoot,"report-advisor-review.json"),"utf8"));
+ assert.equal(review.status,"completed");
+ const run=JSON.parse(await fs.readFile(path.join(runRoot,"run.json"),"utf8"));
+ assert.ok(run.outputs.some(item=>item.type==="report-advisor-review"));
+ assert.ok(run.outputs.some(item=>item.type==="report-advisor-disposition"));
+ await fs.rm(repoRoot,{recursive:true,force:true});
+});
+
+test("report checkpoint 调度器真实调用 Advisor、登记运行产物和事件，并生成 findings 处置模板",async()=>{
+ const root=await fixture();
+ const runRoot=path.join(root,"runs","test");
+ await fs.writeFile(path.join(runRoot,"run.json"),JSON.stringify({
+  run_id:"test",status:"in_progress",execution:{data_policy:"public-research-material"},outputs:[]
+ }));
+ await fs.writeFile(path.join(root,"context.json"),JSON.stringify({
+  execution:{active_run_id:"test",runs:[{run_id:"test",outputs:[]}]}
+ }));
+ await fs.writeFile(path.join(runRoot,"smart-function-preflight.json"),JSON.stringify({
+  schema_version:1,status:"available",selected_provider:"workbuddy",
+  checked_at:new Date(Date.now()-60000).toISOString(),expires_at:new Date(Date.now()+6*60*60*1000).toISOString(),
+  attempts:[{provider:"workbuddy",status:"available"}]
+ }));
+ for(const name of ["analysis.md","insight-map.md","claim-evidence-matrix.md","report-brief.md"])
+  await fs.writeFile(path.join(runRoot,name),"辅助研究材料");
+ await fs.writeFile(path.join(runRoot,"research-journal.md"),
+  "## "+new Date(Date.now()-30000).toISOString()+"\n- 类型：report\n- 摘要：报告 checkpoint\n");
+ await fs.writeFile(path.join(runRoot,"execution-events.jsonl"),"");
+ let called=0;
+ const result=await prepareReportAdvisorForRun({
+  workdir:root,runId:"test",
+  env:env({REPORT_ADVISOR_DATA_POLICY:"public-research-material",REPORT_ADVISOR_PROVIDER:"",
+   REPORT_ADVISOR_MODEL:"",REPORT_ADVISOR_WORKER_PROVIDER:"anthropic",
+   REPORT_ADVISOR_WORKER_MODEL:"claude-opus-5.5",WORKBUDDY_POWER_MODEL:""}),
+  smartFuncImpl:async req=>{
+   called++;
+   assert.equal(req.provider,"workbuddy");assert.equal(req.tier,"power");
+   assert.equal(req.model,"minimax-m4");
+   return response();
+  }
+ });
+ assert.equal(called,1);assert.equal(result.status,"completed");assert.equal(result.findings_count,1);
+ assert.equal(result.disposition_output,"runs/test/report-advisor-disposition.json");
+ const review=JSON.parse(await fs.readFile(path.join(runRoot,"report-advisor-review.json"),"utf8"));
+ assert.equal(review.status,"completed");assert.equal(review.advisor_tier,"power");
+ const disposition=JSON.parse(await fs.readFile(path.join(runRoot,"report-advisor-disposition.json"),"utf8"));
+ assert.equal(disposition.dispositions.length,1);assert.equal(disposition.dispositions[0].decision,"pending");
+ const events=(await fs.readFile(path.join(runRoot,"execution-events.jsonl"),"utf8")).trim().split(/\r?\n/).map(JSON.parse);
+ assert.ok(events.some(item=>item.event_type==="model_call"&&item.task_type==="report-advisor"&&item.status==="completed"));
+ const run=JSON.parse(await fs.readFile(path.join(runRoot,"run.json"),"utf8"));
+ assert.ok(run.outputs.some(item=>item.type==="report-advisor-review"));
+ assert.ok(run.outputs.some(item=>item.type==="report-advisor-disposition"));
+});
+
+test("report checkpoint 在未配置数据策略时生成 skipped 记录且不会调用模型",async()=>{
+ const root=await fixture(),runRoot=path.join(root,"runs","test");
+ await fs.writeFile(path.join(runRoot,"run.json"),JSON.stringify({run_id:"test",status:"in_progress",execution:{},outputs:[]}));
+ await fs.writeFile(path.join(root,"context.json"),JSON.stringify({execution:{active_run_id:"test",runs:[{run_id:"test",outputs:[]}]}}));
+ await fs.writeFile(path.join(runRoot,"smart-function-preflight.json"),JSON.stringify({
+  schema_version:1,status:"available",selected_provider:"workbuddy",
+  checked_at:new Date(Date.now()-60000).toISOString(),expires_at:new Date(Date.now()+3600000).toISOString(),
+  attempts:[{provider:"workbuddy",status:"available"}]
+ }));
+ let called=false;
+ const result=await prepareReportAdvisorForRun({
+  workdir:root,runId:"test",
+  env:env({REPORT_ADVISOR_DATA_POLICY:"",REPORT_ADVISOR_PROVIDER:""}),
+  smartFuncImpl:async()=>{called=true;return response();}
+ });
+ assert.equal(called,false);assert.equal(result.status,"skipped");
+ assert.match(result.reason,/未明确指定 Advisor 数据策略/);
+ await fs.access(path.join(runRoot,"report-advisor-review.json"));
+ const events=(await fs.readFile(path.join(runRoot,"execution-events.jsonl"),"utf8")).trim().split(/\r?\n/).map(JSON.parse);
+ assert.ok(events.some(item=>item.event_type==="model_task"&&item.task_type==="report-advisor"&&item.status==="skipped"));
+ assert.ok(!events.some(item=>item.event_type==="model_call"&&item.task_type==="report-advisor"));
 });
 
 test("Copilot Advisor 不允许 auto",()=>{

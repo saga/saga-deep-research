@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { z } = require('zod');
 const { smartFunc } = require('./smart-task');
+const { appendExecutionEvent } = require('./lib/execution-events');
 const {
   PROFILE_VERSION,
   DEFAULT_PROFILE_TTL_MS,
@@ -98,6 +99,8 @@ async function runSmartPreflight({
   outputPath = null,
   localOnly = false,
   globalProfilePath = getGlobalProfilePath(env),
+  eventWorkdir = null,
+  eventReference = null,
   now = new Date(),
 } = {}) {
   const enabled = !['0', 'false', 'off', 'no'].includes(String(env.SMART_FUNC_ENABLED || '').trim().toLowerCase());
@@ -175,6 +178,25 @@ async function runSmartPreflight({
 
   if (globalProfilePath && !localOnly) await writeJson(globalProfilePath, profile);
   if (outputPath && (localOnly || path.resolve(outputPath) !== path.resolve(globalProfilePath))) await writeJson(outputPath, profile);
+  if (eventWorkdir && outputPath) {
+    const reference = eventReference || path.relative(eventWorkdir, outputPath).split(path.sep).join('/');
+    await appendExecutionEvent({
+      workdir: eventWorkdir,
+      references: [reference],
+      event: {
+        event_type: 'client_preflight',
+        task_type: 'smart-preflight',
+        status: profile.status,
+        provider: profile.selected_provider,
+        requested_tier: 'fast',
+        requested_model: selected ? selected.requested_model : null,
+        attempts: profile.attempts,
+        checked_at: profile.checked_at,
+        expires_at: profile.expires_at,
+        reason: profile.reason,
+      },
+    });
+  }
   return profile;
 }
 
@@ -199,6 +221,8 @@ async function main(argv = process.argv.slice(2)) {
     ttlMs: options.ttlMs,
     outputPath,
     localOnly: options.localOnly,
+    eventWorkdir: workdir,
+    eventReference: relativeOutput,
   });
   process.stdout.write(JSON.stringify({
     status: profile.status,

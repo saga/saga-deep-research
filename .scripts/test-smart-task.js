@@ -111,7 +111,7 @@ test('没有预检结果且 Provider 为 auto 时，preferred 不允许假装已
     output: 'analysis/no-runtime.json',
     workdir: root,
   }, async () => { called = true; throw new Error('不应调用'); }, {
-    SMART_FUNC_PROVIDER: 'auto',
+    SMART_FUNC_PROVIDER: 'workbuddy',
     SMART_FUNC_ENABLED: 'true',
     SMART_FUNC_PROFILE_PATH: path.join(root, 'missing-profile.json'),
   });

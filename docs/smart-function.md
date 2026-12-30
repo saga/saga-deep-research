@@ -21,7 +21,7 @@ Smart Function 可以提出研究设计和综合建议，但主 Agent 必须核�
 
 ## 调用条件
 
-持续性研究在 `research:run:init` 成功后、开始研究计划前，先执行一次 `npm run smart:preflight -- --workdir <研究目录> --run <run-id>`。检测会用固定短提示实际测试 CodeBuddy CLI / WorkBuddy Agent SDK 与 Microsoft Copilot SDK；不发送研究主题、来源或用户材料。默认先试 CodeBuddy，失败后再试 Copilot。之后 `smart:task` 与 Report Advisor 读取同一检测结果，自动选择已验证的客户端。
+`research:run:init` 会在创建 run.json 后自动执行一次 `smart:preflight`，通过固定短请求实际测试 CodeBuddy CLI / WorkBuddy Agent SDK 与 Microsoft Copilot SDK；不发送研究主题、来源或用户材料。默认先试 CodeBuddy，失败后再试 Copilot。结果写入本轮 run 目录、`run.json.outputs` 和 `execution-events.jsonl`。`smart:task` 与 Report Advisor 默认读取当前 active run 的检测结果，不再优先读取其他 run 的全局记录。
 
 单次轻量研究不必为了形式执行检测。`local-only` 运行使用 `--local-only` 跳过外部检测。检测记录默认有效六小时，并分别保存到用户目录和本轮 run 目录。单独在 prompt 里提及 Smart Function 并不会触发调用；真正的调用动作是执行 `smart:task` 或 `report:advisor` 命令。
 
@@ -174,9 +174,13 @@ requested_model 表示请求配置，不保证是实际完成调用的模型；W
 
 ## 报告顾问（Report Advisor）
 
-正式研究报告在进入最终 Gate 5 前，默认尝试一次独立报告顾问审阅（Smart Function 的 preferred 策略）。这不是最终报告生成，也不是 Gate：顾问只返回结构化 finding 和修改建议，由 Creator 判断是否采纳；独立 Gate 仍需自行审查原始资料和修订后的报告。
+正式研究报告在 `report` checkpoint 时自动触发一次独立报告顾问审阅（Smart Function 的 preferred 策略）。`research:checkpoint --type report` 会先落盘报告 checkpoint，再读取本轮 preflight 记录并调用 Advisor；结果、事件和输出清单自动写入当前 run。只有报告 SHA 未变化且 Advisor 已在最后一次 report checkpoint 后完成时才复用上次 completed 记录。这不是最终报告生成，也不是 Gate：顾问只返回结构化 finding 和修改建议，由 Creator 判断是否采纳；独立 Gate 仍需自行审查原始资料和修订后的报告。
 
-执行示例：
+自动触发入口：
+
+    npm run research:checkpoint -- topics/<topic-slug> --run <run-id> --type report --summary 完成报告检查 --path runs/<run-id>/report.md
+
+`report` checkpoint 会自动执行 Advisor。手动命令仍可用于调试或显式重审：
 
     npm run report:advisor -- --workdir topics/<topic-slug> --runtime-profile runs/<run-id>/smart-function-preflight.json --report runs/<run-id>/report.md --context runs/<run-id>/analysis.md --context runs/<run-id>/insight-map.md --context runs/<run-id>/claim-evidence-matrix.md --output runs/<run-id>/report-advisor-review.json --data-policy public-research-material --policy preferred
 
@@ -189,13 +193,13 @@ requested_model 表示请求配置，不保证是实际完成调用的模型；W
 - 如果 Worker 与 Advisor 属于同一供应商，应选择同一供应商的另一模型；代码会拒绝完全相同的供应商/模型组合。若该供应商没有可用的其他 power/strong 模型，可显式切换到另一供应商的强模型。
 - WorkBuddy 的调用只允许 StructuredOutput 工具，其他工具通过 canUseTool 明确拒绝；Copilot 会话设置 tools.availableTools=[]。两者均使用独立会话，不继承 Creator 的对话上下文。
 
-数据策略必须通过 --data-policy 显式指定：
+自动调度的数据策略从 `REPORT_ADVISOR_DATA_POLICY`、`run.json.execution.data_policy` 或 `context.json` 的 data_policy 字段读取。若没有明确配置，自动调用仍会生成 `status=skipped` 的记录，但绝不发送报告材料。推荐仅在报告和输入均可公开处理时设置 `REPORT_ADVISOR_DATA_POLICY=public-research-material`。手动命令的数据策略仍必须通过 --data-policy 显式指定：
 - public-research-material：仅用于可公开处理的研究材料。
 - user-approved-external-processing：用户已明确批准本次向外部模型发送的材料。
 - local-only：绝不调用外部模型；preferred 记录 skipped，required 标记 blocked。
 
 preferred 调用失败或配置不可用时，输出文件保留 skipped/failed 及原因，由 Creator 回退；required 失败标记 BLOCKED。 Smart Function 与 Advisor 脚本会把实际执行的模型任务追加到本轮 `execution-events.jsonl`；来源批次清单位于 `runs/<run-id>/` 时，抓取脚本也会追加来源捕获事件。记录只包含调用元数据、输入/输出引用与哈希、状态和耗时，不记录提示词、资料正文或凭据。Advisor 输出经过 Zod 严格结构校验，包含 recommendation、strengths、findings、alternatives、assumptions、unresolvedQuestions 和 confidence。confidence 只是顾问的自我评估，不是通过分数。
 
-Creator 必须逐项处理 findings，并记录采纳/拒绝原因；顾问不能自行修改报告、调用业务工具或签发 Gate 决定。报告发生修改后，必须重新运行 no-ai-slop、引用/结构检查，并重新执行 Gate 5。
+Advisor 返回 findings 时，runner 会生成 `report-advisor-disposition.json` 模板。Creator 必须逐项填写 `reviewer`、UTC `reviewed_at`，并将每项 decision 改为 `accepted` 或 `rejected`，附上具体理由。Gate 5 会检查模板是否完整、Advisor review SHA 与报告 SHA 是否匹配，以及处置是否早于 Gate 5。报告发生修改后，必须重新运行 no-ai-slop、引用/结构检查，并重新执行 report checkpoint，让 Advisor 审阅新版本。顾问不能自行修改报告、调用业务工具或签发 Gate 决定。
 
 Advisor 输出固定保存为 `runs/<run-id>/report-advisor-review.json`。新生命周期运行在报告阶段 Gate 与最终交付前都必须存在该记录；Gate 5 的审查时间必须晚于 Advisor 记录的完成时间，否则报告阶段 Gate 不通过。`completed` 需绑定当前报告 SHA-256；`skipped` 或 `failed` 仅在 `preferred` 策略下允许继续，并必须记录原因；`blocked` 不得交付。

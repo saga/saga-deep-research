@@ -84,6 +84,34 @@ function getGlobalProfilePath(env = process.env) {
   return configured ? path.resolve(configured) : path.join(os.homedir(), '.saga-deep-research', 'smart-function-profile.json');
 }
 
+async function resolveRuntimeProfilePath(workdir, explicitRelativePath = null, env = process.env) {
+  const root = path.resolve(workdir);
+  if (explicitRelativePath) {
+    if (path.isAbsolute(explicitRelativePath)) throw new Error("runtime profile 必须使用研究工作目录内的相对路径。");
+    const candidate = path.resolve(root, explicitRelativePath);
+    const relative = path.relative(root, candidate);
+    if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) {
+      throw new Error("runtime profile 路径越出研究工作目录。");
+    }
+    return { path: candidate, source: "explicit-run-profile" };
+  }
+
+  try {
+    const context = JSON.parse(await fs.readFile(path.join(root, "context.json"), "utf8"));
+    const runId = context && context.execution && context.execution.active_run_id;
+    if (typeof runId === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(runId)) {
+      return {
+        path: path.join(root, "runs", runId, "smart-function-preflight.json"),
+        source: "active-run-profile",
+        runId,
+      };
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  return { path: getGlobalProfilePath(env), source: "global-profile" };
+}
+
 async function loadRuntimeProfile(filePath, now = Date.now()) {
   let raw;
   try {
@@ -121,5 +149,6 @@ module.exports = {
   resolveProviderOrder,
   resolveModelRoute,
   getGlobalProfilePath,
+  resolveRuntimeProfilePath,
   loadRuntimeProfile,
 };

@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),os=require("node:os"),path=require("node:path");
-const{REQUIRED_DIRECTORIES,assertSupportedNode,initResearchWorkdir,gateResearchStage,verifyAllTopics,initResearchRun,recordCheckpoint}=require("./research-workdir");
+const{REQUIRED_DIRECTORIES,assertSupportedNode,initResearchWorkdir,gateResearchStage,verifyAllTopics,initResearchRun,initializeSmartRuntimeForRun,recordCheckpoint,main}=require("./research-workdir");
 const{recordNoAiSlopReview,SEMANTIC_REVIEW_CRITERIA}=require("./check-no-ai-slop");
 function fixture(){const repoRoot=fs.mkdtempSync(path.join(os.tmpdir(),"research-workdir-"));fs.mkdirSync(path.join(repoRoot,".scripts","lib"),{recursive:true});for(const name of ["check-topic-consistency.js","check-report-quality.js","check-no-ai-slop.js"])fs.copyFileSync(path.join(__dirname,name),path.join(repoRoot,".scripts",name));fs.cpSync(path.join(__dirname,"lib"),path.join(repoRoot,".scripts","lib"),{recursive:true});return{repoRoot,workdir:"topics/test-topic",topicDir:path.join(repoRoot,"topics","test-topic")};}
 function cleanup(root){fs.rmSync(root,{recursive:true,force:true});}
@@ -16,6 +16,56 @@ test("路径越界不能初始化",()=>{const f=fixture();assert.throws(()=>init
 test("intake Gate 拒绝未填写的模板占位内容",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});let r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"intake"});assert.equal(r.passed,false);assert.ok(r.errors.some(x=>x.includes("topic.question")));const p=path.join(f.topicDir,"context.json"),c=JSON.parse(fs.readFileSync(p,"utf8"));c.topic.title="研究标题";c.topic.question="需要回答的核心问题？";c.topic.decision_or_use="用于实际方案设计。";fs.writeFileSync(p,JSON.stringify(c));r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"intake"});assert.equal(r.passed,true);cleanup(f.repoRoot);});
 test("plan Gate 要求先保存计划，再由 Gate 0、Gate 1 放行",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});const p=path.join(f.topicDir,"context.json"),c=JSON.parse(fs.readFileSync(p,"utf8"));c.topic.title="研究标题";c.topic.question="核心问题？";c.topic.decision_or_use="用于决策。";c.research_plan={questions:["Q1"],directions:[{id:"d1"}],success_criteria:["能回答 Q1"],deliverables:[{type:"report",path:"runs/test-run/report.md"}]};fs.writeFileSync(p,JSON.stringify(c));initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"test-run"});let r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"plan",runId:"test-run"});assert.equal(r.passed,false);const plan=path.join(f.topicDir,"runs","test-run","research-plan.md");fs.writeFileSync(plan,"研究问题、方向和成功标准");recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"test-run",type:"plan",summary:"研究计划已落盘",paths:["runs/test-run/research-plan.md"],now:new Date("2026-12-28T09:00:00.000Z")});c.execution.gate_reviews=[{gate:"Gate 0",run_id:"test-run",decision:"PASS",reviewed_at:"2026-12-28T09:01:00.000Z"},{gate:"Gate 1",run_id:"test-run",decision:"PASS_WITH_ACTIONS",reviewed_at:"2026-12-28T09:02:00.000Z"}];fs.writeFileSync(p,JSON.stringify(c));r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"plan",runId:"test-run"});assert.equal(r.passed,true,JSON.stringify(r.errors));cleanup(f.repoRoot);});
 test("run:init 创建运行清单、研究日志和执行事件文件",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});const r=initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"2026-12-28-test"});assert.equal(r.passed,true);const root=path.join(f.topicDir,"runs","2026-12-28-test");assert.deepEqual(fs.readdirSync(root),["claim-evidence-matrix.md","decision-log.md","execution-events.jsonl","insight-map.md","research-journal.md","run.json"]);const run=JSON.parse(fs.readFileSync(path.join(root,"run.json"),"utf8"));assert.equal(run.run_id,"2026-12-28-test");assert.equal(run.status,"planned");const c=JSON.parse(fs.readFileSync(path.join(f.topicDir,"context.json"),"utf8"));assert.equal(c.execution.active_run_id,"2026-12-28-test");assert.equal(c.execution.runs.length,1);assert.equal(c.status,"in_progress");cleanup(f.repoRoot);});
+test("research:run:init CLI 自动调用 Smart Function 启动检测",async()=>{
+ const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});
+ const calls=[];
+ await main(["run:init",f.workdir,"--run","run-cli-preflight"],{
+  repoRoot:f.repoRoot,
+  env:{SMART_FUNC_ENABLED:"true",SMART_FUNC_PROVIDER:"auto",SMART_FUNC_PROVIDER_ORDER:"workbuddy,copilot",SMART_FUNC_PROFILE_PATH:path.join(f.repoRoot,"global-profile.json")},
+  smartFuncImpl:async request=>{calls.push(request.provider);return{status:"ready",provider:request.provider};}
+ });
+ assert.deepEqual(calls,["workbuddy"]);
+ assert.ok(fs.existsSync(path.join(f.topicDir,"runs","run-cli-preflight","smart-function-preflight.json")));
+ const run=JSON.parse(fs.readFileSync(path.join(f.topicDir,"runs","run-cli-preflight","run.json"),"utf8"));
+ assert.ok(run.outputs.some(item=>item.type==="smart-function-preflight"));
+ cleanup(f.repoRoot);
+});
+
+test("run:init 启动检测写入本轮能力记录、输出清单和 execution events，并复用未过期记录",async()=>{
+ const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-preflight"});
+ const globalProfile=path.join(f.repoRoot,"global-profile.json"),calls=[];
+ const env={SMART_FUNC_ENABLED:"true",SMART_FUNC_PROVIDER:"auto",SMART_FUNC_PROVIDER_ORDER:"workbuddy,copilot",SMART_FUNC_PROFILE_PATH:globalProfile};
+ const smartFuncImpl=async request=>{calls.push(request.provider);return{status:"ready",provider:request.provider};};
+ const first=await initializeSmartRuntimeForRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-preflight",env,smartFuncImpl});
+ assert.equal(first.profile.status,"available");assert.equal(first.profile.selected_provider,"workbuddy");assert.equal(first.reused,false);
+ assert.deepEqual(calls,["workbuddy"]);
+ const runRoot=path.join(f.topicDir,"runs","run-preflight");
+ assert.ok(fs.existsSync(path.join(runRoot,"smart-function-preflight.json")));
+ const events=fs.readFileSync(path.join(runRoot,"execution-events.jsonl"),"utf8").trim().split(/\r?\n/).map(JSON.parse);
+ assert.equal(events[0].event_type,"client_preflight");assert.equal(events[0].selected_provider,undefined);assert.equal(events[0].provider,"workbuddy");
+ const run=JSON.parse(fs.readFileSync(path.join(runRoot,"run.json"),"utf8"));
+ assert.ok(run.outputs.some(item=>item.type==="smart-function-preflight"));
+ const second=await initializeSmartRuntimeForRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-preflight",env,smartFuncImpl});
+ assert.equal(second.reused,true);assert.deepEqual(calls,["workbuddy"]);
+ cleanup(f.repoRoot);
+});
+
+test("local-only 的 run:init 探测跳过外部客户端且不覆盖全局能力记录",async()=>{
+ const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-local-preflight"});
+ const globalProfile=path.join(f.repoRoot,"global-profile.json");
+ fs.writeFileSync(globalProfile,JSON.stringify({marker:"keep"}));
+ let called=false;
+ const result=await initializeSmartRuntimeForRun({
+  repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-local-preflight",localOnly:true,
+  env:{SMART_FUNC_ENABLED:"true",SMART_FUNC_PROFILE_PATH:globalProfile},
+  smartFuncImpl:async()=>{called=true;throw new Error("不应调用");}
+ });
+ assert.equal(called,false);assert.equal(result.profile.status,"disabled");
+ assert.match(result.profile.reason,/local-only/);
+ assert.deepEqual(JSON.parse(fs.readFileSync(globalProfile,"utf8")),{marker:"keep"});
+ cleanup(f.repoRoot);
+});
+
 test("仓库级 Gate 检查所有非模板研究工作目录",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});assert.equal(verifyAllTopics(f.repoRoot).passed,true);fs.mkdirSync(path.join(f.repoRoot,"topics","broken"),{recursive:true});fs.writeFileSync(path.join(f.repoRoot,"topics","broken","report.md"),"缺上下文");const r=verifyAllTopics(f.repoRoot);assert.equal(r.passed,false);assert.ok(r.errors.some(x=>x.includes("broken")&&x.includes("context.json")));cleanup(f.repoRoot);});
 
 
@@ -119,8 +169,10 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  ctx.handoff={current_summary:"本轮研究完成，报告已交付。",current_run_id:"run-complete",current_run_status:"in_progress",next_actions:[],open_questions:[]};fs.writeFileSync(ctxPath,JSON.stringify(ctx));
  ctx.artifacts.final_outputs=[{type:"report",path:"runs/run-complete/report.md"}];
  fs.writeFileSync(ctxPath,JSON.stringify(ctx));
- fs.writeFileSync(path.join(root,"report-advisor-review.json"),JSON.stringify({schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",report_sha256:reportHash,created_at:"2026-12-30T10:00:00.000Z",reason:"测试环境未配置独立 Advisor，按 preferred 策略跳过"}));
+ fs.writeFileSync(path.join(root,"report-advisor-review.json"),JSON.stringify({schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",report_sha256:reportHash,created_at:"2026-12-30T10:05:00.000Z",completed_at:"2026-12-30T10:05:00.000Z",reason:"测试环境未配置独立 Advisor，按 preferred 策略跳过"}));
  fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_call",task_type:"research-question-challenge",status:"completed",requested_tier:"power",provider:"workbuddy",requested_model:"minimax-m4"})+"\n");
+ fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_task",task_type:"report-advisor",status:"skipped",execution_policy:"preferred",provider:"unknown",requested_model:null,requested_tier:null,report_sha256:reportHash,output_ref:"runs/run-complete/report-advisor-review.json",completed_at:"2026-12-30T10:05:00.000Z"})+"\n");
+ fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_call",task_type:"source-screening",status:"completed",provider:"copilot",requested_model:"copilot-fast-model",requested_tier:"fast"})+"\n");
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"handoff",summary:"交接完成",paths:["context.json"],now:new Date("2026-12-30T12:00:00.000Z")});
  let latestContext=JSON.parse(fs.readFileSync(ctxPath,"utf8"));
  latestContext.artifacts.final_outputs=[{type:"report",path:"runs/run-complete/report.md"}];
@@ -135,7 +187,7 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  assert.equal(completedRun.status,"completed");assert.equal(completedRun.execution.model_tiers.power.call_count,1);
  assert.deepEqual(completedRun.execution.model_tiers.power.providers,["workbuddy"]);
  assert.deepEqual(completedRun.execution.model_tiers.power.requested_models,["minimax-m4"]);
- assert.deepEqual(completedRun.execution.model_tiers.flash,null);
+ assert.equal(completedRun.execution.model_tiers.flash.call_count,1);assert.deepEqual(completedRun.execution.model_tiers.flash.providers,["copilot"]);assert.deepEqual(completedRun.execution.model_tiers.flash.requested_models,["copilot-fast-model"]);
  cleanup(f.repoRoot);
 });
 
@@ -161,6 +213,50 @@ test("sources Gate 接受没有原始响应、明确标记为 derived model_tran
  const result=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"sources",runId:"run-model-transcription"});
  assert.equal(result.passed,true,JSON.stringify(result.errors));
  cleanup(f.repoRoot);
+});
+
+
+test("报告 Gate 核验 Advisor 的真实调用事件、当前报告哈希和 Creator findings 处置",()=>{
+ const crypto=require("node:crypto");
+ const {validateReportAdvisorReview}=require("./lib/research-contract");
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),"advisor-contract-"));
+ const runRoot=path.join(root,"runs","run-advisor");fs.mkdirSync(runRoot,{recursive:true});
+ const reportFile=path.join(runRoot,"report.md");fs.writeFileSync(reportFile,"# 报告\n\n最终结论。\n");
+ fs.writeFileSync(path.join(runRoot,"research-journal.md"),"## 2026-12-30T09:58:00.000Z\n- 类型：report\n- 摘要：报告检查完成\n");
+ const reportHash=crypto.createHash("sha256").update(fs.readFileSync(reportFile)).digest("hex");
+ const review={
+  schema_version:"1.0.0",status:"completed",execution_policy:"preferred",
+  report_sha256:reportHash,completed_at:"2026-12-30T10:00:00.000Z",reviewed_at:"2026-12-30T09:59:59.000Z",
+  advisor_provider:"workbuddy",advisor_model:"minimax-m4",advisor_tier:"power",
+  model_pair:{workerProvider:"openai",workerModel:"gpt-6",advisorProvider:"workbuddy",advisorModel:"minimax-m4"},
+  result:{findings:[{severity:"high",location:"结论章节",issue:"证据范围需要说明"}]}
+ };
+ const reviewFile=path.join(runRoot,"report-advisor-review.json");fs.writeFileSync(reviewFile,JSON.stringify(review,null,2));
+ const reviewHash=crypto.createHash("sha256").update(fs.readFileSync(reviewFile)).digest("hex");
+ fs.writeFileSync(path.join(runRoot,"execution-events.jsonl"),JSON.stringify({
+  event_type:"model_call",task_type:"report-advisor",status:"completed",provider:"workbuddy",
+  requested_model:"minimax-m4",requested_tier:"power",report_sha256:reportHash,
+  output_ref:"runs/run-advisor/report-advisor-review.json",completed_at:review.completed_at
+ })+"\n");
+ const run={run_id:"run-advisor",lifecycle_contract:"2.1.0"};
+ const context={execution:{gate_reviews:[{gate:"Gate 5",run_id:"run-advisor",decision:"PASS",reviewed_at:"2026-12-30T10:30:00.000Z"}]}};
+ let errors=validateReportAdvisorReview({topicDir:root,runRoot,run,context});
+ assert.ok(errors.some(item=>item.includes("report-advisor-disposition.json")));
+ const disposition={
+  schema_version:"1.0.0",reviewer:"Creator",reviewed_at:"2026-12-30T10:15:00.000Z",
+  advisor_review_file:"runs/run-advisor/report-advisor-review.json",advisor_review_sha256:reviewHash,
+  report_sha256:reportHash,dispositions:[{finding_index:0,decision:"rejected",reason:"该建议已由正文中的适用边界说明覆盖。"}]
+ };
+ fs.writeFileSync(path.join(runRoot,"report-advisor-disposition.json"),JSON.stringify(disposition,null,2));
+ errors=validateReportAdvisorReview({topicDir:root,runRoot,run,context});
+ assert.deepEqual(errors,[]);
+ context.execution.gate_reviews[0].reviewed_at="2026-12-30T09:50:00.000Z";
+ errors=validateReportAdvisorReview({topicDir:root,runRoot,run,context});
+ assert.ok(errors.some(item=>item.includes("必须在 Gate 5 审查前完成")));
+ fs.writeFileSync(reportFile,"# 修改后的报告\n");
+ errors=validateReportAdvisorReview({topicDir:root,runRoot,run,context});
+ assert.ok(errors.some(item=>item.includes("哈希不一致")));
+ cleanup(root);
 });
 
 

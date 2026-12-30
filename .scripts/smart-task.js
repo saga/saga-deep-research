@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const { z } = require('zod');
 const { CopilotProvider } = require('./providers/copilot');
 const { WorkbuddyProvider, parseJsonValue } = require('./providers/workbuddy');
-const { normalizeProvider, normalizeTier, resolveModelRoute, getGlobalProfilePath, loadRuntimeProfile } = require('./smart-runtime');
+const { normalizeProvider, normalizeTier, resolveModelRoute, resolveRuntimeProfilePath, loadRuntimeProfile } = require('./smart-runtime');
 const { appendExecutionEvent } = require('./lib/execution-events');
 
 const IMAGE_TYPES = new Map([
@@ -281,32 +281,23 @@ async function resolveTaskRoute(workdir, options, input, env = process.env) {
   let profileResult = null;
 
   if (provider === 'auto') {
-    if (options.runtimeProfile) {
-      if (path.isAbsolute(options.runtimeProfile)) throw new Error('--runtime-profile 必须是研究工作目录内的相对路径。');
-      profilePath = path.resolve(workdir, options.runtimeProfile);
-      if (!isWithin(workdir, profilePath) || isRawOriginalPath(profilePath)) {
-        throw new Error('--runtime-profile 必须位于研究工作目录内且不能位于 raw/original。');
-      }
-    } else {
-      profilePath = getGlobalProfilePath(env);
+    const resolvedProfile = await resolveRuntimeProfilePath(workdir, options.runtimeProfile, env);
+    profilePath = resolvedProfile.path;
+    if (!isWithin(workdir, profilePath) && resolvedProfile.source !== 'global-profile') {
+      throw new Error('--runtime-profile 必须位于研究工作目录内。');
     }
+    if (isRawOriginalPath(profilePath)) throw new Error('--runtime-profile 不能位于 raw/original。');
     profileResult = await loadRuntimeProfile(profilePath);
     if (profileResult.available) {
       provider = profileResult.provider;
       routeSource = 'startup-preflight';
     } else {
-      const configured = normalizeProvider(env.SMART_FUNC_PROVIDER || 'auto');
-      if (configured !== 'auto') {
-        provider = configured;
-        routeSource = 'explicit-environment-unverified';
-      } else {
-        return {
-          available: false,
-          tier,
-          reason: (profileResult.reason || '未找到可用 Smart Function 客户端。') + ' 请先执行 npm run smart:preflight。',
-          profilePath,
-        };
-      }
+      return {
+        available: false,
+        tier,
+        reason: (profileResult.reason || '未找到可用 Smart Function 客户端。') + ' 请先执行 npm run smart:preflight，或在该任务中显式指定 provider。',
+        profilePath,
+      };
     }
   }
 
@@ -437,7 +428,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
     record.completed_at = new Date().toISOString();
     record.duration_ms = Date.now() - startedAt;
     await writeJson(outputPath, record);
-    await appendExecutionEvent({workdir,references:[options.output,options.input],event:{event_type:"model_call",task_type:record.task_type,task_id:record.task_id,status:record.status,execution_policy:record.execution_policy,provider:record.provider,requested_model:record.requested_model,requested_tier:record.requested_tier,routing_source:record.routing_source,started_at:record.started_at,completed_at:record.completed_at,duration_ms:record.duration_ms,input_ref:record.input_file,output_ref:path.relative(workdir,outputPath).split(path.sep).join("/"),input_sha256:record.input_sha256,result_sha256:record.result_sha256||null,reason:record.reason||record.error?.message||null}});
+    await appendExecutionEvent({workdir,references:[options.output,options.input],event:{event_type:["skipped","blocked"].includes(record.status)?"model_task":"model_call",task_type:record.task_type,task_id:record.task_id,status:record.status,execution_policy:record.execution_policy,provider:record.provider,requested_model:record.requested_model,requested_tier:record.requested_tier,routing_source:record.routing_source,started_at:record.started_at,completed_at:record.completed_at,duration_ms:record.duration_ms,input_ref:record.input_file,output_ref:path.relative(workdir,outputPath).split(path.sep).join("/"),input_sha256:record.input_sha256,result_sha256:record.result_sha256||null,reason:record.reason||record.error?.message||null}});
     return record;
   }
 

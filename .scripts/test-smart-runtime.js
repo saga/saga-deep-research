@@ -116,6 +116,15 @@ test('损坏的启动检测 JSON 被安全视为不可用，而不是误判为�
   assert.match(loaded.reason, /JSON 已损坏/);
 });
 
+test('active run context JSON 损坏时拒绝回退到其他 run 的全局检测记录', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'smart-profile-context-corrupt-'));
+  await fs.writeFile(path.join(root, 'context.json'), '{not-json');
+  await assert.rejects(
+    require('./smart-runtime').resolveRuntimeProfilePath(root, null, { SMART_FUNC_PROFILE_PATH: path.join(root, 'global.json') }),
+    SyntaxError
+  );
+});
+
 test('启动检测配置过期后不会继续作为可用客户端使用', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'smart-profile-expired-'));
   const file = path.join(root, 'profile.json');

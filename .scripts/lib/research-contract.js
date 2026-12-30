@@ -42,28 +42,133 @@ function validateReportAdvisorReview({ topicDir, runRoot, run, context }) {
   const errors = [];
   const reportFile = path.join(runRoot, "report.md");
   const advisorFile = path.join(runRoot, "report-advisor-review.json");
+  const eventFile = path.join(runRoot, "execution-events.jsonl");
   if (!fs.existsSync(reportFile) || !fs.statSync(reportFile).isFile()) return errors;
   if (!fs.existsSync(advisorFile) || !fs.statSync(advisorFile).isFile()) {
-    errors.push("缺少 report-advisor-review.json；必须实际审阅或留下明确的跳过/失败记录。");
+    errors.push("缺少 report-advisor-review.json；report checkpoint 必须自动触发 Advisor 并留下 completed/skipped/failed/blocked 记录。");
     return errors;
   }
+  const advisorRelativePath = path.relative(topicDir, advisorFile).split(path.sep).join("/");
+  if (!(Array.isArray(run.outputs) ? run.outputs : []).some(item =>
+    item && item.type === "report-advisor-review" && item.path === advisorRelativePath
+  )) errors.push("run.json.outputs 必须登记当前 Report Advisor 审阅记录：" + advisorRelativePath);
 
   try {
     const advisor = readJson(advisorFile, "report-advisor-review.json");
-    if (advisor.report_sha256 !== sha256File(reportFile)) errors.push("Report Advisor 记录与当前 report.md 哈希不一致，必须重新审阅或重新记录跳过原因。");
+    const currentReportHash = sha256File(reportFile);
+    const advisorHash = sha256File(advisorFile);
+    if (advisor.report_sha256 !== currentReportHash) {
+      errors.push("Report Advisor 记录与当前 report.md 哈希不一致；报告修改后必须重新执行 report checkpoint，让 Advisor 审阅新版本。");
+    }
+    if (!isUtcIsoTimestamp(advisor.completed_at)) {
+      errors.push("Report Advisor 记录缺少有效的 completed_at（UTC ISO 8601）。");
+    }
+    const journalFile = path.join(runRoot, "research-journal.md");
+    if (fs.existsSync(journalFile)) {
+      const reportCheckpointEntries = fs.readFileSync(journalFile, "utf8").split(/^## /m).slice(1)
+        .filter(entry => entry.split(/\r?\n/).some(line => line.trim() === "- 类型：report"));
+      if (reportCheckpointEntries.length) {
+        const lastReportCheckpointAt = Date.parse(reportCheckpointEntries[reportCheckpointEntries.length - 1].split(/\r?\n/)[0]);
+        const advisorCompletedAt = Date.parse(advisor.completed_at || "");
+        if (Number.isFinite(lastReportCheckpointAt) && Number.isFinite(advisorCompletedAt)
+          && advisorCompletedAt <= lastReportCheckpointAt) {
+          errors.push("Report Advisor 必须在本轮最后一个 report checkpoint 后完成；旧报告审阅不能用于当前报告。");
+        }
+      }
+    } else {
+      errors.push("缺少 research-journal.md，无法核验 Advisor 是否晚于 report checkpoint。");
+    }
     if (advisor.status === "completed") {
-      if (!advisor.reviewed_at) errors.push("Report Advisor completed 记录缺少 reviewed_at。");
+      if (!isUtcIsoTimestamp(advisor.reviewed_at)) errors.push("Report Advisor completed 记录缺少有效的 reviewed_at。");
+      if (!["copilot", "workbuddy"].includes(advisor.advisor_provider)) errors.push("Advisor completed 记录缺少实际 Provider。");
+      if (!advisor.advisor_model || typeof advisor.advisor_model !== "string") errors.push("Advisor completed 记录缺少实际模型名称。");
+      if (advisor.advisor_tier !== "power") errors.push("Report Advisor 必须使用 power 档位。");
+      if (!advisor.model_pair || !advisor.model_pair.workerProvider || !advisor.model_pair.workerModel) {
+        errors.push("Advisor completed 记录缺少 Creator Worker 与 Advisor 的模型配对信息。");
+      }
+      if (!advisor.result || !Array.isArray(advisor.result.findings)) {
+        errors.push("Advisor completed 记录缺少结构化 findings。");
+      }
     } else if (advisor.status === "skipped" || advisor.status === "failed") {
-      if (advisor.execution_policy !== "preferred") errors.push("Advisor skipped/failed 只有在 preferred 策略下才允许继续交付。");
+      if (advisor.execution_policy !== "preferred") errors.push("Advisor skipped/failed 只有在 preferred 策略下才允许继续。");
       if (!advisor.reason || !String(advisor.reason).trim()) errors.push("Advisor skipped/failed 必须填写原因。");
     } else {
       errors.push("Report Advisor 状态不能交付：" + String(advisor.status || "missing"));
     }
 
+    if (!fs.existsSync(eventFile)) {
+      errors.push("缺少 execution-events.jsonl，无法证明 Report Advisor 调用已被记录。");
+    } else {
+      const events = fs.readFileSync(eventFile, "utf8").split(/\r?\n/).filter(Boolean).map((line, index) => {
+        try { return JSON.parse(line); }
+        catch (error) { throw new Error("execution-events.jsonl 第 " + (index + 1) + " 行无效：" + error.message); }
+      });
+      const event = events.slice().reverse().find(item =>
+        item.event_type === (["skipped", "blocked"].includes(advisor.status) ? "model_task" : "model_call")
+        && item.task_type === "report-advisor"
+        && item.status === advisor.status
+        && item.report_sha256 === advisor.report_sha256
+        && item.output_ref === "runs/" + run.run_id + "/report-advisor-review.json"
+      );
+      if (!event) errors.push("execution-events.jsonl 中找不到与当前 Advisor 记录、报告 SHA 和状态匹配的模型调用事件。");
+      else {
+        if (advisor.status === "completed") {
+          if (event.provider !== advisor.advisor_provider) errors.push("Advisor 事件 Provider 与审阅记录不一致。");
+          if (event.requested_model !== advisor.advisor_model) errors.push("Advisor 事件模型与审阅记录不一致。");
+          if (event.requested_tier !== "power") errors.push("Advisor 事件未记录 power 档位。");
+        }
+        if (event.completed_at && advisor.completed_at && event.completed_at !== advisor.completed_at) {
+          errors.push("Advisor execution event 的完成时间与审阅记录不一致。");
+        }
+      }
+    }
+
+    const findings = advisor.status === "completed" && advisor.result && Array.isArray(advisor.result.findings)
+      ? advisor.result.findings : [];
+    const dispositionFile = path.join(runRoot, "report-advisor-disposition.json");
+    if (findings.length > 0) {
+      if (!fs.existsSync(dispositionFile) || !fs.statSync(dispositionFile).isFile()) {
+        errors.push("Advisor 有 findings，缺少 report-advisor-disposition.json；Creator 必须逐条记录 accepted/rejected 和理由后才能执行 Gate 5。");
+      } else {
+        const disposition = readJson(dispositionFile, "report-advisor-disposition.json");
+        const dispositionRelativePath = path.relative(topicDir, dispositionFile).split(path.sep).join("/");
+        if (!(Array.isArray(run.outputs) ? run.outputs : []).some(item =>
+          item && item.type === "report-advisor-disposition" && item.path === dispositionRelativePath
+        )) errors.push("run.json.outputs 必须登记 Advisor findings 处置记录：" + dispositionRelativePath);
+        if (disposition.schema_version !== "1.0.0") errors.push("Advisor disposition schema_version 必须为 1.0.0。");
+        if (!disposition.reviewer || !String(disposition.reviewer).trim()) errors.push("Advisor disposition 必须填写 reviewer。");
+        if (!isUtcIsoTimestamp(disposition.reviewed_at)) errors.push("Advisor disposition 必须填写有效 UTC reviewed_at。");
+        if (disposition.advisor_review_sha256 !== advisorHash) errors.push("Advisor disposition 绑定的审阅记录 SHA 不匹配；Advisor 更新后必须重新处理 findings。");
+        if (disposition.report_sha256 !== currentReportHash) errors.push("Advisor disposition 绑定的报告 SHA 不匹配。");
+        const items = Array.isArray(disposition.dispositions) ? disposition.dispositions : [];
+        if (items.length !== findings.length) errors.push("Advisor disposition 必须逐项处理全部 findings。");
+        const seen = new Set();
+        for (const item of items) {
+          if (!Number.isInteger(item.finding_index) || item.finding_index < 0 || item.finding_index >= findings.length) {
+            errors.push("Advisor disposition 含无效 finding_index。");
+            continue;
+          }
+          if (seen.has(item.finding_index)) errors.push("Advisor disposition 存在重复 finding_index：" + item.finding_index);
+          seen.add(item.finding_index);
+          if (!["accepted", "rejected"].includes(item.decision)) errors.push("Finding " + item.finding_index + " 必须标记 accepted 或 rejected。");
+          if (typeof item.reason !== "string" || item.reason.trim().length < 10) errors.push("Finding " + item.finding_index + " 必须填写至少 10 个字符的处理理由。");
+        }
+        if (seen.size !== findings.length) errors.push("Advisor disposition 未覆盖全部 findings。");
+        const gate5 = ((context && context.execution && context.execution.gate_reviews) || [])
+          .filter(item => item && item.gate === "Gate 5" && item.run_id === run.run_id).slice(-1)[0];
+        if (gate5) {
+          const gate5At = Date.parse(gate5.reviewed_at || "");
+          const dispositionAt = Date.parse(disposition.reviewed_at || "");
+          if (!Number.isFinite(gate5At) || !Number.isFinite(dispositionAt)) errors.push("Advisor disposition 与 Gate 5 缺少可核验时间。");
+          else if (dispositionAt >= gate5At) errors.push("Creator 处理 Advisor findings 必须早于 Gate 5。");
+        }
+      }
+    }
+
     const gate5 = ((context && context.execution && context.execution.gate_reviews) || [])
       .filter(item => item && item.gate === "Gate 5" && item.run_id === run.run_id).slice(-1)[0];
     if (gate5) {
-      const advisorAt = Date.parse(advisor.completed_at || advisor.reviewed_at || advisor.created_at || "");
+      const advisorAt = Date.parse(advisor.completed_at || "");
       const gate5At = Date.parse(gate5.reviewed_at || "");
       if (!Number.isFinite(advisorAt) || !Number.isFinite(gate5At)) errors.push("Report Advisor 与 Gate 5 缺少可核验时间，无法证明审阅顺序。");
       else if (advisorAt >= gate5At) errors.push("Report Advisor 必须在 Gate 5 审查前完成或明确跳过。");

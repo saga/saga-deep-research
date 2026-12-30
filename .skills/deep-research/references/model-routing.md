@@ -28,12 +28,12 @@ Smart Function 是主 Agent 调用的受限子任务执行器，不负责整个�
 
 ## 启动检测与 Provider 选择
 
-持续性研究在创建本轮 run.json 后、开始研究计划前，执行 `npm run smart:preflight -- --workdir <研究目录> --run <run-id>`。
+持续性研究的 `research:run:init` CLI 会在创建本轮 run.json 后自动执行 preflight；正常流程不要再手动重复调用 `smart:preflight`。只有需要刷新过期记录或排障时才单独执行。`local-only` 运行必须在 `run:init` 上追加 `--local-only`。
 
 - 检测只发送固定短提示和固定 JSON 输出要求，不发送主题、研究文件、来源或用户材料。它通过实际模型请求验证 SDK 能否启动、账号登录、模型请求和响应解析，而不只检查 npm 包是否安装。
 - 默认先检测 CodeBuddy CLI / WorkBuddy Agent SDK，再检测 Microsoft Copilot SDK；可通过 `SMART_FUNC_PROVIDER_ORDER` 调整顺序，通过 `SMART_FUNC_PROVIDER` 指定首选客户端。
 - 首选客户端失败时，在 `SMART_FUNC_PROVIDER_FALLBACK=true` 的情况下尝试另一个客户端。每次尝试及失败原因写入记录；不会假称不可用的客户端可用。
-- 成功后，将选择结果写入用户目录 `~/.saga-deep-research/smart-function-profile.json`，并写入本轮 `runs/<run-id>/smart-function-preflight.json`。默认有效期六小时；过期后应重新检测。
+- 成功后，将选择结果写入用户目录 `~/.saga-deep-research/smart-function-profile.json`，并写入本轮 `runs/<run-id>/smart-function-preflight.json`、`run.json.outputs` 和 `execution-events.jsonl`。默认有效期六小时；过期后 `run:init` 会重新检测。
 - 当前研究使用 `local-only` 时，执行 `--local-only`。该选项不调用外部模型，也不会覆盖用户目录中的全局检测记录。
 - 两个客户端均不可用时，Smart Function 记为 unavailable；主 Agent 继续按原流程执行，不会因为辅助模型不可用而阻断普通研究。只有用户明确要求某子任务必须走 Smart Function（required）时才阻断该子任务。
 
@@ -53,9 +53,9 @@ Smart Function 调用必须带明确的 `execution_policy`、`data_policy` 和 J
 
 ## 正式报告 Advisor
 
-正式报告在 Gate 5 前默认尝试一次独立 Power Advisor。它使用启动检测选择的 Smart Function 客户端，但必须指定与 Creator 实际 Worker 不同的模型（同一 Provider 时必须是不同模型）。宿主需提供真实的 `REPORT_ADVISOR_WORKER_PROVIDER` 和 `REPORT_ADVISOR_WORKER_MODEL`；不允许用 `auto` 或猜测当前模型。
+正式报告在 `report` checkpoint 后自动触发一次独立 Power Advisor。它使用启动检测选择的 Smart Function 客户端，但必须指定与 Creator 实际 Worker 不同的模型（同一 Provider 时必须是不同模型）。宿主需提供真实的 `REPORT_ADVISOR_WORKER_PROVIDER` 和 `REPORT_ADVISOR_WORKER_MODEL`；不允许用 `auto` 或猜测当前模型。自动触发时还必须配置 `REPORT_ADVISOR_DATA_POLICY`；未配置时只记录 skipped，不发送报告材料。
 
-Advisor 只返回带位置和依据的 findings，不改报告、不调用业务工具、不签发 Gate。Creator 逐项回到证据核实并记录采纳/拒绝理由；报告修改后重新执行 no-ai-slop、引用和结构检查，再交独立 Gate 5。
+Advisor 只返回带位置和依据的 findings，不改报告、不调用业务工具、不签发 Gate。Creator 必须将 findings 逐项处置到 `report-advisor-disposition.json`，记录 accepted/rejected、理由和时间；报告修改后重新执行 no-ai-slop、引用和结构检查，再次 report checkpoint，Advisor 自动审阅新 SHA，最后交独立 Gate 5。Gate 会校验调用事件、报告哈希、模型档位和处置记录。
 
 ## 动态升级条件
 
