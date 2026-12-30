@@ -17,6 +17,8 @@ jobs:
           node-version: 26.12.1
       - name: 安装依赖
         run: npm ci
+      - name: 测试 Smart Function 任务策略
+        run: npm run test:smart-task
       - name: 测试 Markdown 结构解析
         run: npm run test:markdown
       - name: 测试研究指标
