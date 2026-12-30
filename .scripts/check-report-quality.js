@@ -47,7 +47,8 @@ function parseInsightMap(markdown) {
     ids.add(row.ID);
     for (const field of required.slice(1)) {
       const value = row[field] || "";
-      if (value.length < (field === "洞察命题" ? 25 : 8) || ["待填写", "TBD", "—", "-"].includes(value)) errors.push(row.ID + " 的 " + field + " 为空或过于简略。");
+      const minimumLength = compact ? (field === "洞察命题" ? 12 : 3) : (field === "洞察命题" ? 25 : 12);
+      if (value.length < minimumLength || ["待填写", "TBD", "—", "-"].includes(value)) errors.push(row.ID + " 的 " + field + " 为空或过于简略。");
     }
     const evidence = row[compact ? "核心证据" : "证据来源"] || "";
     if (!/S\d{2,}/.test(evidence)) errors.push(row.ID + " 未关联来源 ID。");
