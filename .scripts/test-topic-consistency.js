@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const { validateTopic, auditTopicRuns } = require("./check-topic-consistency");
 const { validateReportAdvisorReview } = require("./lib/research-contract");
 const { recordNoAiSlopReview, SEMANTIC_REVIEW_CRITERIA } = require("./check-no-ai-slop");
@@ -12,11 +13,14 @@ function fixture() {
   const topicDir = path.join(repoRoot, "topic");
   fs.mkdirSync(topicDir, { recursive: true });
   for (const relativeDir of ["raw/search-responses", "raw/sources", "raw/original", "derived", "evidence", "analysis", "runs"]) fs.mkdirSync(path.join(topicDir, relativeDir), { recursive: true });
-  fs.writeFileSync(path.join(topicDir, "raw.html"), "<html>source</html>");
+  const rawContent = "<html>source</html>";
+  fs.writeFileSync(path.join(topicDir, "raw.html"), rawContent);
+  const rawBytes = Buffer.byteLength(rawContent, "utf8");
+  const rawSha256 = crypto.createHash("sha256").update(rawContent, "utf8").digest("hex");
   fs.writeFileSync(path.join(topicDir, "source-index.md"), [
     "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 |",
     "|---|---|---|---|---|---|",
-    "| S01 | 官方资料 | 已复核（页面） | raw.html | 2026-12-28；web；sha256:test | complete |"
+    "| S01 | 官方资料 | 已复核（页面） | raw.html | 2026-12-28；" + rawBytes + " B；sha256:" + rawSha256 + " | complete |"
   ].join("\n"));
   fs.writeFileSync(path.join(topicDir, "report.md"), "结论[^S01]。\n\n[^S01]: 官方资料 https://example.com\n");
   fs.writeFileSync(path.join(topicDir, "context.json"), JSON.stringify({
@@ -50,6 +54,15 @@ test("Report Advisor 必须在 Gate 5 前完成，按完成时间而非创建时
   errors=validateReportAdvisorReview({topicDir,runRoot,run,context});
   assert.deepEqual(errors,[]);
   fs.rmSync(repoRoot,{recursive:true,force:true});
+});
+
+test("来源原始文件字节数和 SHA-256 与捕获元数据不一致时失败", () => {
+  const d = fixture();
+  const rawPath = path.join(d.topicDir, "raw.html");
+  fs.writeFileSync(rawPath, "<html>tampered!!</html>");
+  const result = validateTopic(d);
+  assert.ok(result.errors.some(message => message.includes("SHA-256 与捕获元数据不一致")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
 });
 
 test("有效主题通过交叉文件检查", () => {

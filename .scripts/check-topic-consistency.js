@@ -288,6 +288,7 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
   const idCol = head.indexOf("ID");
   const stateCol = head.findIndex(value => /状态/.test(value) && !/归档状态/.test(value));
   const rawCol = head.indexOf("原始内容路径");
+  const metadataCol = head.indexOf("捕获元数据");
   const archiveCol = head.indexOf("归档状态");
   const representationCol = head.indexOf("内容表示");
   const derivedPathCol = head.indexOf("派生内容路径");
@@ -321,6 +322,17 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
         errors.push("来源 " + id + " 的原始内容路径越出研究工作目录：" + raw);
       } else if (!fs.existsSync(absoluteRawPath)) {
         errors.push("来源 " + id + " 的原始内容文件不存在：" + raw);
+      } else if (metadataCol >= 0) {
+        const metadata = (cells[metadataCol] || "").trim();
+        const expectedBytes = metadata.match(/(?:^|[；;]\s*)(\d+)\s*B\b/i);
+        const expectedSha256 = metadata.match(/sha256:([a-f0-9]{64})\b/i);
+        const actualBytes = fs.statSync(absoluteRawPath).size;
+        if (expectedBytes && Number(expectedBytes[1]) !== actualBytes) {
+          errors.push("来源 " + id + " 的原始文件字节数与捕获元数据不一致：" + raw);
+        }
+        if (expectedSha256 && expectedSha256[1].toLowerCase() !== fileSha256(absoluteRawPath)) {
+          errors.push("来源 " + id + " 的原始文件 SHA-256 与捕获元数据不一致：" + raw);
+        }
       }
     }
 
