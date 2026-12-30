@@ -23,7 +23,7 @@ Smart Function 可以提出研究设计和综合建议，但主 Agent 必须核�
 
 `research:run:init` 会在创建 run.json 后自动执行一次 `smart:preflight`，通过固定短请求实际测试 CodeBuddy CLI / WorkBuddy Agent SDK 与 Microsoft Copilot SDK；不发送研究主题、来源或用户材料。默认先试 CodeBuddy，失败后再试 Copilot。结果写入本轮 run 目录、`run.json.outputs` 和 `execution-events.jsonl`。`smart:task` 与 Report Advisor 默认读取当前 active run 的检测结果，不再优先读取其他 run 的全局记录。
 
-单次轻量研究不必为了形式执行检测。`local-only` 运行使用 `--local-only` 跳过外部检测。检测记录默认有效六小时，并分别保存到用户目录和本轮 run 目录。单独在 prompt 里提及 Smart Function 并不会触发调用；真正的调用动作是执行 `smart:task` 或 `report:advisor` 命令。
+单次轻量研究不必为了形式执行检测。`local-only` 运行使用 `--local-only` 跳过外部检测。检测记录默认有效六小时，并分别保存到用户目录和本轮 run 目录。单独在 prompt 里提及 Smart Function 并不会触发调用；真正的调用动作是执行 `smart:task`，或在 `plan` / `report` checkpoint 时触发相应 Advisor。
 
 ### 执行策略
 
@@ -176,6 +176,26 @@ requested_model 表示请求配置，不保证是实际完成调用的模型；W
 - Gate Agent 不使用 Smart Function 作为独立审查者或 Gate 签发者；synthesis 可把跨来源综合草案、反证寻找和结论挑战委派给 Power Smart Function，但最终证据裁决和报告定稿由主 Agent 负责。
 
 
+## 研究设计 Advisor（课题发散与收敛）
+
+持续性研究在 `plan` checkpoint 自动运行一次独立 Research Design Advisor。它不是普通的研究问题扩展子任务，也不是 Gate；它借鉴 Claude Advisor Tool 的关键模式：由较轻量的 Creator 推进长流程，在非显而易见的战略决策点咨询更强的独立模型，获得计划或纠偏建议，然后由 Creator 继续执行。这里采用跨 Provider 的独立调用和持久化记录，而不是 Anthropic 专有的服务端 Advisor Tool API。
+
+Advisor 对同一份已落盘的 `research-plan.md` 和 `context.json` 执行两段式审查：
+
+1. 发散：挑战核心问题、参与者/系统层次、时间与利益关系、替代假设、反例、失败案例和遗漏方向。
+2. 收敛：把方向分为 core / supporting / exploratory / defer，指出重叠与应删减范围，并提出证据策略、可行性、成功标准和停止条件。
+
+自动触发入口：
+
+    npm run research:checkpoint -- topics/<topic-slug> --run <run-id> --type plan --summary 完成研究设计初稿 --path runs/<run-id>/smart-function-preflight.json --path runs/<run-id>/research-plan.md
+
+Advisor 输出写入 `runs/<run-id>/research-design-advisor-review.json`；若有 findings，再生成 `research-design-advisor-disposition.json`。Creator 必须逐条核实并填写 reviewer、UTC reviewed_at、accepted/rejected 和理由。采纳建议修改计划后重新执行 plan checkpoint；计划 SHA 发生变化时自动按新版本复核。相同 SHA 的 completed 记录会复用，不重复付费。Gate 0/1 只有在 Advisor 完成、findings 处置完毕后才能放行；脚本会核验 SHA、调用事件、输出清单和时间顺序。
+
+Advisor 不替 Creator 确认用户范围，也不自动扩张已确认边界。建议实质改变核心问题、范围或交付目标时，Creator 必须回到 scope confirmation 让用户确认。Advisor 的 skipped/failed 只允许在 preferred 策略下继续，并保留原因；required 策略失败会阻断计划阶段。`local-only` 或未配置数据策略时绝不外发输入。
+
+配置方面，Research Design Advisor 优先读取 `RESEARCH_ADVISOR_*`；未设置时复用 `REPORT_ADVISOR_*` 的 Provider、Worker/Advisor 模型配对、Power 档位和推理强度。`RESEARCH_ADVISOR_DATA_POLICY` 优先，其次复用 `REPORT_ADVISOR_DATA_POLICY` 和本轮 `run.json` / `context.json` 数据策略。Worker 的真实供应商和模型必须显式设置，不能猜测宿主当前模型。Advisor 必须是 Power，并且不能与 Worker 使用同一供应商的同一模型。
+
+不要把 Advisor 用成每个搜索、抽取或常规分析步骤的固定第二模型。低风险、机械性、可确定性检查继续交给脚本或 Fast/Normal 子任务；只有研究问题框架、方向取舍、实质改题/转向和正式报告等战略节点才值得使用 Power Advisor。现有 `research-question-challenge` 与 `research-direction-expansion` 普通任务可用于局部专项挑战，但不能与同一轮自动 Research Design Advisor 做重复的同义调用。
 ## 报告顾问（Report Advisor）
 
 正式研究报告在 `report` checkpoint 时自动触发一次独立报告顾问审阅（Smart Function 的 preferred 策略）。`research:checkpoint --type report` 会先落盘报告 checkpoint，再读取本轮 preflight 记录并调用 Advisor；结果、事件和输出清单自动写入当前 run。只有报告 SHA 未变化且 Advisor 已在最后一次 report checkpoint 后完成时才复用上次 completed 记录。这不是最终报告生成，也不是 Gate：顾问只返回结构化 finding 和修改建议，由 Creator 判断是否采纳；独立 Gate 仍需自行审查原始资料和修订后的报告。
