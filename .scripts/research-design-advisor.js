@@ -203,10 +203,10 @@ async function runResearchDesignAdvisor({
 
   let reason = null;
   if (dataPolicy === "local-only") reason = "local-only 禁止向外部模型发送研究计划和上下文。";
-  else if (!["public-research-material", "user-approved-external-processing"].includes(dataPolicy)) reason = "未明确指定 Advisor 数据策略；为避免未经授权外发研究材料，已跳过。";
-  else if (["0", "false", "off", "no"].includes(String(env.SMART_FUNC_ENABLED || "").trim().toLowerCase())) reason = "SMART_FUNC_ENABLED 已关闭。";
-  else if (["0", "false", "off", "no"].includes(String(env.RESEARCH_ADVISOR_ENABLED || env.REPORT_ADVISOR_ENABLED || "").trim().toLowerCase())) reason = "Research Advisor 已关闭。";
-  else if (!config.available) reason = config.reason;
+  else if (!reason && !["public-research-material", "user-approved-external-processing"].includes(dataPolicy)) reason = "未明确指定 Advisor 数据策略；为避免未经授权外发研究材料，已跳过。";
+  else if (!reason && ["0", "false", "off", "no"].includes(String(env.SMART_FUNC_ENABLED || "").trim().toLowerCase())) reason = "SMART_FUNC_ENABLED 已关闭。";
+  else if (!reason && ["0", "false", "off", "no"].includes(String(env.RESEARCH_ADVISOR_ENABLED || env.REPORT_ADVISOR_ENABLED || "").trim().toLowerCase())) reason = "Research Advisor 已关闭。";
+  else if (!reason && !config.available) reason = config.reason;
 
   if (reason) {
     return persist({
