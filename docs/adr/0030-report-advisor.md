@@ -13,12 +13,12 @@ common-agent-lib 的 advisor-service 提供了合适的隔离模式：Advisor �
 ## 决策
 
 1. 正式报告在 Gate 5 前默认尝试一次 Report Advisor；Smart Function 全局启用且数据策略允许时使用 preferred。
-2. Advisor 使用 WorkBuddy power/strong 或显式配置的 Copilot 模型。要求 high effort/reasoning，并显式记录 Worker 与 Advisor 模型配对。
+2. Advisor 使用 WorkBuddy power/strong 或显式配置的 Copilot 模型。要求 high effort/reasoning，并显式记录 Worker 与 Advisor 模型配对。调用方必须提供 Worker 的真实供应商与模型；若同供应商，Advisor 必须选择另一个模型，脚本拒绝同供应商同模型。
 3. Advisor 会话不继承 Creator 的对话历史，不加载业务工具。WorkBuddy 仅允许 StructuredOutput；Copilot 使用 tools.availableTools=[]。
 4. 输入只包含已获准的报告和辅助研究文件，记录每个输入文件的 SHA-256。路径限定在研究工作目录内，禁止 raw/original 和静默截断。
 5. 输出使用 Zod 严格校验，包含结论、优势、按严重程度排序的 findings、证据定位、影响、建议、替代方案和未解决问题。
 6. Advisor 只提供建议，Creator 逐项核实并记录采纳/拒绝原因；独立 Gate 仍须自己审查原始资料和最终报告。Advisor 没有 Gate 放行权限。
-7. local-only 永不外发；没有显式模型配对、配置不可用或 Smart Function 关闭时，preferred 记录原因后回退。用户明确要求必须调用时才使用 required，失败标记 BLOCKED。
+7. local-only 永不外发；宿主模型不能由仓库脚本直接读取，必须通过环境变量显式提供实际 Worker 供应商与模型。缺少配对、同一供应商的同一模型、配置不可用或 Smart Function 关闭时，preferred 记录原因后回退。用户明确要求必须调用时才使用 required，失败标记 BLOCKED。
 8. 没有可观测数据、可靠评分依据和经验证权重时，报告禁止用主观 1–5 分加权排名制造伪精度；先采用条件式定性决策矩阵。TCO 使用实际工时、费用和任务质量数据。
 
 ## 后果

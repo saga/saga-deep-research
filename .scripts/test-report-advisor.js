@@ -15,7 +15,7 @@ async function fixture(){
 }
 function env(extra={}){
  return {SMART_FUNC_ENABLED:"true",REPORT_ADVISOR_ENABLED:"true",REPORT_ADVISOR_PROVIDER:"workbuddy",
-  REPORT_ADVISOR_WORKER_PROVIDER:"host-agent",REPORT_ADVISOR_WORKER_MODEL:"claude-opus-5.5",
+  REPORT_ADVISOR_WORKER_PROVIDER:"anthropic",REPORT_ADVISOR_WORKER_MODEL:"claude-opus-5.5",
   REPORT_ADVISOR_TIER:"power",REPORT_ADVISOR_EFFORT:"high",...extra};
 }
 function response(){
@@ -41,7 +41,7 @@ test("独立 power 会话返回严格结构化的报告审阅建议",async()=>{
   assert.equal(req.schema,REVIEW_SCHEMA);return response();
  },env());
  assert.equal(called,true);assert.equal(result.status,"completed");
- assert.equal(result.independence,"independent-model");assert.equal(result.gate_decision,null);
+ assert.equal(result.independence,"different-provider-different-model");assert.equal(result.gate_decision,null);
  assert.equal(result.human_or_host_review_required,true);
  assert.match(result.report_sha256,/^[a-f0-9]{64}$/);
 });
@@ -54,10 +54,21 @@ test("local-only 不调用外部模型；required 将其标记为 blocked",async
  assert.equal(blocked.status,"blocked");
 });
 
-test("没有 Worker 模型配对时不猜测模型并记录 skipped",async()=>{
+test("缺少 Worker 供应商或模型时不猜测并记录 skipped",async()=>{
  const root=await fixture();
- const result=await runReportAdvisor(options(root),async()=>response(),env({REPORT_ADVISOR_WORKER_MODEL:""}));
- assert.equal(result.status,"skipped");assert.match(result.reason,/REPORT_ADVISOR_WORKER_MODEL/);
+ const noProvider=await runReportAdvisor(options(root),async()=>response(),env({REPORT_ADVISOR_WORKER_PROVIDER:""}));
+ assert.equal(noProvider.status,"skipped");assert.match(noProvider.reason,/REPORT_ADVISOR_WORKER_PROVIDER/);
+ const noModel=await runReportAdvisor(options(root,{output:"runs/test/no-model.json"}),async()=>response(),env({REPORT_ADVISOR_WORKER_MODEL:""}));
+ assert.equal(noModel.status,"skipped");assert.match(noModel.reason,/REPORT_ADVISOR_WORKER_MODEL/);
+});
+
+test("同一供应商可以选择不同模型，但绝不允许同一模型重复审阅",()=>{
+ const sameProvider=resolveConfiguration(env({REPORT_ADVISOR_WORKER_PROVIDER:"workbuddy",REPORT_ADVISOR_WORKER_MODEL:"kimi-k3.2-flash"}));
+ assert.equal(sameProvider.available,true);
+ assert.equal(sameProvider.independence,"same-provider-different-model");
+ const sameModel=resolveConfiguration(env({REPORT_ADVISOR_WORKER_PROVIDER:"workbuddy",REPORT_ADVISOR_WORKER_MODEL:"minimax-m4"}));
+ assert.equal(sameModel.available,false);
+ assert.match(sameModel.reason,/不能使用同一供应商的同一模型/);
 });
 
 test("Copilot Advisor 不允许 auto",()=>{

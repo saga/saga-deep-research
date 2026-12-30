@@ -61,13 +61,14 @@ function parseArgs(argv){
 }
 function resolveConfiguration(env=process.env){
  const provider=String(env.REPORT_ADVISOR_PROVIDER||"workbuddy").trim().toLowerCase();
- const workerProvider=String(env.REPORT_ADVISOR_WORKER_PROVIDER||"host-agent").trim();
+ const workerProvider=String(env.REPORT_ADVISOR_WORKER_PROVIDER||"").trim().toLowerCase();
  const workerModel=String(env.REPORT_ADVISOR_WORKER_MODEL||"").trim();
  const tier=String(env.REPORT_ADVISOR_TIER||"power").trim().toLowerCase();
  const effort=String(env.REPORT_ADVISOR_EFFORT||"high").trim().toLowerCase();
  const reasoningEffort=String(env.REPORT_ADVISOR_REASONING_EFFORT||"high").trim().toLowerCase();
  let advisorModel=String(env.REPORT_ADVISOR_MODEL||"").trim();
  if(!["copilot","workbuddy"].includes(provider))return{available:false,reason:"REPORT_ADVISOR_PROVIDER 只支持 copilot 或 workbuddy。"};
+ if(!workerProvider)return{available:false,reason:"必须配置 REPORT_ADVISOR_WORKER_PROVIDER，填写 Creator 当前实际模型的供应商，不能默认猜测。"};
  if(!workerModel||workerModel.toLowerCase()==="auto")return{available:false,reason:"必须配置 REPORT_ADVISOR_WORKER_MODEL，明确 Creator 的实际模型。"};
  if(!["medium","high","xhigh","max"].includes(effort)||!["medium","high","xhigh","max"].includes(reasoningEffort))return{available:false,reason:"报告顾问必须使用 medium 或更高的推理强度。"};
  if(provider==="workbuddy"){
@@ -75,9 +76,12 @@ function resolveConfiguration(env=process.env){
   if(!advisorModel)advisorModel=MODEL_TIERS.power[0];
   if(!MODEL_TIERS.power.includes(advisorModel))return{available:false,reason:"WorkBuddy Advisor 模型不在已配置的 power/strong 模型列表中。"};
  }else if(!advisorModel||advisorModel.toLowerCase()==="auto")return{available:false,reason:"Copilot 顾问必须显式配置 REPORT_ADVISOR_MODEL，不能使用 auto。"};
+ const sameProvider=workerProvider===provider;
+ const sameModel=sameProvider&&workerModel.toLowerCase()===advisorModel.toLowerCase();
+ if(sameModel)return{available:false,reason:"Worker 与 Advisor 不能使用同一供应商的同一模型；请选择该供应商的另一 power/strong 模型，或显式改用另一供应商。"};
  return{
   available:true,provider,workerProvider,workerModel,advisorModel,tier,effort,reasoningEffort,
-  independence:workerProvider===provider&&workerModel===advisorModel?"same-model-independent-context":"independent-model",
+  independence:sameProvider?"same-provider-different-model":"different-provider-different-model",
   modelPair:{workerProvider,workerModel,advisorProvider:provider,advisorModel}
  };
 }
@@ -134,7 +138,7 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
   schema_version:"1.0.0",service:"report-advisor",architecture:"separate-session-no-business-tools",
   execution_policy:options.executionPolicy,data_policy:options.dataPolicy,
   report_file:options.report,report_sha256:hash(reportBuffer),input_manifest:manifest,input_characters:chars,
-  worker_provider:config.workerProvider||String(env.REPORT_ADVISOR_WORKER_PROVIDER||"host-agent"),
+  worker_provider:config.workerProvider||String(env.REPORT_ADVISOR_WORKER_PROVIDER||"")||null,
   worker_model:config.workerModel||String(env.REPORT_ADVISOR_WORKER_MODEL||""),
   advisor_provider:config.provider||String(env.REPORT_ADVISOR_PROVIDER||"workbuddy"),
   advisor_model:config.advisorModel||null,model_pair:config.modelPair||null,

@@ -158,7 +158,8 @@ requested_model 表示请求配置，不保证是实际完成调用的模型；W
 默认模型路由：
 - WorkBuddy 使用 power/strong 档位（当前档位模型为 minimax-m4）、high effort 和启用的 thinking。
 - Copilot 必须显式指定 REPORT_ADVISOR_MODEL，不接受 auto，并使用 high reasoning effort。
-- 必须提供 REPORT_ADVISOR_WORKER_MODEL 和 REPORT_ADVISOR_WORKER_PROVIDER，明确 Creator 的实际模型，以便记录 Worker/Advisor 配对和审查独立性。不能从环境读取实际 Worker 模型时，不猜模型名；preferred 记录 skipped，由 Creator 回退。
+- 必须由宿主或调用方显式提供 REPORT_ADVISOR_WORKER_MODEL 和 REPORT_ADVISOR_WORKER_PROVIDER，分别填写 Creator 的真实模型名与真实供应商（例如 openai/gpt-6、anthropic/claude-opus-5.5、workbuddy/minimax-m4）。仓库脚本无法读取宿主会话的运行时模型信息；字段未提供时不猜测，preferred 记录 skipped，由 Creator 回退。
+- 如果 Worker 与 Advisor 属于同一供应商，应选择同一供应商的另一模型；代码会拒绝完全相同的供应商/模型组合。若该供应商没有可用的其他 power/strong 模型，可显式切换到另一供应商的强模型。
 - WorkBuddy 的调用只允许 StructuredOutput 工具，其他工具通过 canUseTool 明确拒绝；Copilot 会话设置 tools.availableTools=[]。两者均使用独立会话，不继承 Creator 的对话上下文。
 
 数据策略必须通过 --data-policy 显式指定：
