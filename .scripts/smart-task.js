@@ -196,6 +196,9 @@ async function runSmartTask(options, smartFuncImpl = smartFunc) {
   const sourceFileManifest = [];
   for (const relativeFile of input.files || []) {
     const file = await resolveInputFile(workdir, relativeFile);
+    if (path.extname(file).toLowerCase() === '.pdf') {
+      throw new Error('Smart Function 不直接处理 PDF；请先使用文档提取或 analyze:visual 将其转换为文本/页面图片。');
+    }
     const stat = await fs.stat(file);
     const buffer = await fs.readFile(file);
     const digest = sha256(buffer);
