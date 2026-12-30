@@ -115,7 +115,9 @@ objective: 将宽泛主题转化为可调查的问题、边界、互补方向和
 
 形成简明研究简报，至少明确核心问题、研究用途、研究范围、时间/地域边界、关键定义、用户约束和预期交付物。围绕问题探索不同参与者、系统层次、时间、利益关系、替代方案、失败案例和反面视角，再收敛为核心问题、支持问题和暂存线索。
 
-按需读取 `references/research-design.md`。进入 research_design 后，先执行 npm run research:run:init -- <研究工作目录> --run <run-id>；该命令先创建 runs/<run-id>/run.json，并登记 context.json.execution.active_run_id 和运行历史。只有运行初始化成功后，才能创建本轮研究计划等其他文件。将研究简报和方向写入 context.json 与本轮研究计划。对复杂研究执行 Gate 0 与 Gate 1。两者可以在同一次审查中完成，但必须分别作出决策并在 gate-reviews.md 和 context.json.execution.gate_reviews 独立记录，记录中包含当前 run_id；具体审核标准只读取 research-gate Skill。计划字段和 Gate 0/1 均完成后执行 npm run gate:research -- plan <研究工作目录> --run <run-id>，未通过不得进入资料搜集。
+按需读取 `references/research-design.md`。研究计划必须显式解释参照对象的含义：分别判断用户是在参考其产品形态/交互/工作流、把它作为实际运行外壳，还是复用其协议/API/资产；同一个产品可以对应多个层次，但不得未经说明将“参考产品形态”替换成“必须由该产品原生承载”。对产品能力作否定判断前，先检查本地 knowledgebase、产品自身官网/帮助中心/开发者文档及可用的官方文档目录（如 `llms.txt`、`.well-known/search`）；渠道伙伴文档只能证明其自身渠道或集成能力，不能代表产品整体能力。涉及核心选择的关键来源，必须同时记录其支持能力和限制/前提，或明确标记尚未查证的另一面。
+
+进入 research_design 后，先执行 npm run research:run:init -- <研究工作目录> --run <run-id>；该命令先创建 runs/<run-id>/run.json，并登记 context.json.execution.active_run_id 和运行历史。只有运行初始化成功后，才能创建本轮研究计划等其他文件。将研究简报和方向写入 context.json 与本轮研究计划。对复杂研究执行 Gate 0 与 Gate 1。两者可以在同一次审查中完成，但必须分别作出决策并在 gate-reviews.md 和 context.json.execution.gate_reviews 独立记录，记录中包含当前 run_id；具体审核标准只读取 research-gate Skill。计划字段和 Gate 0/1 均完成后执行 npm run gate:research -- plan <研究工作目录> --run <run-id>，未通过不得进入资料搜集。
 
 - ready -> scope_confirmation
 - revise -> research_design
@@ -147,7 +149,7 @@ objective: 按确认的方向扩展检索、阅读原始资料、整理来源索
 
 持续性或资料较多的研究维护稳定的来源 ID 和可增量更新的来源索引。完整搜索响应保存到 raw/search-responses/，实际打开/下载的来源内容保存到 raw/sources/，用户提供的原始材料保存到 raw/original/（只读），清洗、抽取和格式转换结果保存到 derived/；证据卡与证据矩阵保存到 evidence/。不得先分析再补存原始材料。按需加载 `web-research`、`source-evidence-review`、`document-extraction`、`visual-analysis`、`quantitative-analysis` 等专项 Skill；批量初筛可委派 `source-screening`，但 Flash 摘要不能替代关键一手资料阅读。
 
-阶段结束前分别执行 Gate 2 与 Gate 3。两者可以一次调用完成，但必须分别记录决策：Gate 2 审查资料搜集覆盖/访问限制，Gate 3 审查索引完整性/状态/溯源。来源覆盖不足时继续本阶段；新发现实质改变问题定义时返回研究设计。Gate 2/3 分别记录且均通过后，执行 npm run gate:research -- sources <研究工作目录> --run <run-id>；未通过不得进入证据分析。
+阶段结束前分别执行 Gate 2 与 Gate 3。两者可以一次调用完成，但必须分别记录决策：Gate 2 审查资料搜集覆盖/访问限制，Gate 3 审查索引完整性/状态/溯源。来源覆盖不足时继续本阶段；新发现实质改变问题定义时返回研究设计。Gate 2/3 分别记录且均通过后，执行 npm run gate:research -- sources <研究工作目录> --run <run-id>；未通过不得进入证据分析。Gate Agent 尚未返回、审查仍在后台运行或结果尚未写入 `context.json` 与 `gate-reviews.md`，均视为未通过；不得先写 `analysis.md` 再补 Gate。
 
 - analysis_ready -> research_analysis
 - continue -> research_discovery
@@ -163,7 +165,7 @@ objective: 综合原始资料和数据，形成可检验、可追溯并包含反
 
 围绕研究问题比较资料、核对定义和统计口径、分析时间线/机制/系统关系/案例，并审查重要数字和关键主张。记录支持证据、反面证据、来源局限、假设、置信边界及未解决问题。
 
-明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。阶段结束前执行 Gate 4；证据不足时返回搜集阶段，不要用流畅的推理补齐缺失事实。将关键主张、支持/反对证据与推理连接写入 claim-evidence-matrix.md；把真正回答问题的洞察写入 insight-map.md，再将完整推理写入 analysis.md。完成后 checkpoint 并执行 Gate 4；未通过不得进入报告。报告前运行 npm run check:topic -- <研究工作目录> --run <run-id>，检查跨文件引用、来源索引、上下文产物路径和运行登记。
+明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。阶段结束前执行 Gate 4；证据不足时返回搜集阶段，不要用流畅的推理补齐缺失事实。将关键主张、支持/反对证据与推理连接写入 claim-evidence-matrix.md；把真正回答问题的洞察写入 insight-map.md，再将完整推理写入 analysis.md。先把 `analysis.md`、主张—证据矩阵和洞察图写入文件并 checkpoint，再等待 Gate 4 的最终审查结果；Gate 4 返回且放行后，才可创建或写入 `report.md`。不得以“后台已启动审查”代替审查完成。报告前运行 npm run check:topic -- <研究工作目录> --run <run-id>，检查跨文件引用、来源索引、上下文产物路径和运行登记。
 
 - synthesis_ready -> research_synthesis
 - evidence_gap -> research_discovery
@@ -185,7 +187,7 @@ objective: 围绕研究问题组织发现，形成报告，并从报告中提取
 1. 读取 `.skills/no-ai-slop/SKILL.md` 与 `.skills/no-ai-slop/eval.md`，在保住引用、洞察 ID 和证据强度的前提下做最小有效修改并写回 `report.md`。
 2. 完成 `eval.md` 自检后运行 `npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --record <研究工作目录>/runs/<run-id>/no-ai-slop-review.json --eval-passed`，生成与当前报告哈希绑定的审查记录。
 3. 运行 `npm run check:citations -- <研究工作目录>/runs/<run-id>/report.md` 和 `npm run check:topic -- <研究工作目录> --run <run-id>`，执行 `npm run research:checkpoint -- <研究工作目录> --run <run-id> --type report --summary 完成报告与去AI腔修订 --path runs/<run-id>/report.md --path runs/<run-id>/no-ai-slop-review.json`。
-4. 执行 Gate 5。Gate 5 给出 `REVISE` 或后续任何环节再改报告（哪怕只改一句话）后，旧审查记录哈希即失效，必须重做第 1–4 步并重新取得 Gate 5 放行。
+4. 执行 Gate 5。Gate 5 必须在报告文件写入并完成确定性检查后审查最终版本；Gate 5 返回且放行后方可进入收敛与交付。Gate 5 给出 `REVISE` 或后续任何环节再改报告（哪怕只改一句话）后，旧审查记录哈希即失效，必须重做第 1–4 步并重新取得 Gate 5 放行。
 
 Gate 5 放行后执行 `npm run gate:research -- report <研究工作目录> --run <run-id>`；任一失败都不得进入交付。
 
@@ -203,7 +205,7 @@ objective: 根据核心问题覆盖、未解决缺口和新增信息价值决定
 
 执行 Gate 6，检查是否仍有影响核心结论的缺口、新证据是否改变原有判断、下一轮调查是否可能带来有意义的信息增益，以及是否存在过早停止或无效扩张。
 
-可以补充资料、重开/调整方向、暂存线索、修订报告、交由用户决定或结束研究。若结束，分别记录 Gate 6，并在复核后将 run.json.status 与 context.json.status 更新为 completed，然后执行 npm run gate:research -- delivery <研究工作目录> --run <run-id>；只有通过后才算完成交付。delivery Gate 会再次核对 `no-ai-slop-review.json` 与当前 `report.md` 的哈希一致；若 Gate 6 之后改过报告，先回到 research_synthesis 重跑 `no-ai-slop` 和受影响 Gate。不能以来源数量、搜索次数或报告长度单独决定完成。
+可以补充资料、重开/调整方向、暂存线索、修订报告、交由用户决定或结束研究。若结束，分别记录 Gate 6。先完成 handoff checkpoint，再执行 `npm run research:run:complete -- <研究工作目录> --run <run-id>` 更新 run/context 为 completed；随后执行 npm run gate:research -- delivery <研究工作目录> --run <run-id>；只有通过后才算完成交付。delivery Gate 会再次核对 `no-ai-slop-review.json` 与当前 `report.md` 的哈希一致；若 Gate 6 之后改过报告，先回到 research_synthesis 重跑 `no-ai-slop` 和受影响 Gate。不能以来源数量、搜索次数或报告长度单独决定完成。
 
 - complete -> final_delivery
 - further_research -> research_discovery
