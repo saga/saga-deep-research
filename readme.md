@@ -39,7 +39,7 @@ npm run gate:research -- intake ./topics/<topic-slug>
 npm run research:run:init -- ./topics/<topic-slug> --run <run-id>
 ```
 
-各阶段的确定性 Gate：plan 检查研究计划和 Gate 0/1；sources 检查来源索引、原始内容路径和 Gate 2/3；analysis 检查分析产物和 Gate 4；report 检查报告、`no-ai-slop-review.json`、跨文件一致性和 Gate 5；delivery 复核 `no-ai-slop-review.json` 并检查 Gate 6 与运行完成状态。gate all 检查全部研究工作目录的初始化结构。
+各阶段的确定性 Gate：plan 检查研究计划和 Gate 0/1；sources 检查来源索引、原始内容路径和 Gate 2/3；analysis 检查分析产物和 Gate 4；report 检查报告、`no-ai-slop-review.json`、跨文件一致性和 Gate 5；delivery 复核 `no-ai-slop-review.json` 并检查 Gate 6 与运行完成状态。`gate:research -- all` 会审计所有研究工作目录及其运行记录，包括 context/run 登记、状态、checkpoint、文件路径、Gate 证据和报告哈希；旧运行的历史证据缺口会作为 warning，不会伪造补齐。
 
 每个阶段由 Agent 完成语义审核并将 Gate 结果写入 context.json.execution.gate_reviews；脚本只核对确定性条件，不替代语义审查。完整测试：
 
@@ -48,10 +48,10 @@ npm run test:topic-consistency
 npm run test:research-workdir
 npm run test:report-quality
 npm run test:no-ai-slop
+npm run test:save-url
+npm run test:scenario-sensitivity
 npm run gate:research -- all
 ```
-
-## 研究流程
 
 ## 持久化与报告质量
 
@@ -63,7 +63,7 @@ npm run gate:research -- all
 
 ```sh
 # 持续性研究报告：写入与当前报告 sha256 绑定的审查记录
-npm run check:no-ai-slop -- ./topics/<slug>/runs/<run-id>/report.md --record ./topics/<slug>/runs/<run-id>/no-ai-slop-review.json --eval-passed
+npm run check:no-ai-slop -- ./topics/<slug>/runs/<run-id>/report.md --record ./topics/<slug>/runs/<run-id>/no-ai-slop-review.json --eval-evidence ./topics/<slug>/runs/<run-id>/no-ai-slop-eval.json
 
 # 普通报告文件：只做确定性扫描
 npm run check:no-ai-slop -- <报告.md>
@@ -72,7 +72,7 @@ npm run check:no-ai-slop -- <报告.md>
 npm run check:no-ai-slop -- ./topics/<slug>/runs/<run-id>/report.md --verify ./topics/<slug>/runs/<run-id>/no-ai-slop-review.json
 ```
 
-`--eval-passed` 只在 Agent 确实按 `eval.md` 做完语义自检后使用；脚本不会替代语义判断。报告在写记录后只要再被修改，哈希就对不上，`gate report` 和 `gate delivery` 都会要求重新过一遍 `no-ai-slop`。去 AI 腔不能改动证据强度、删丢脚注引用或编造数字/来源。
+新运行必须通过 `--eval-evidence` 提交八项逐条审查及其依据；`--eval-passed` 仅为旧运行兼容入口，不能满足生命周期契约 2.0.0 的语义证据要求。脚本只核验记录格式和报告哈希，不替代语义判断。报告在写记录后只要再被修改，哈希就对不上，`gate report` 和 `gate delivery` 都会要求重新审查。去 AI 腔不能改动证据强度、删丢脚注引用或编造数字/来源。
 
 
 主机无法自动发现 `.skills/` 时，按项目文件路径直接读取：先读 `.skills/deep-research/SKILL.md`，再按需读取其中引用的 Reference 与专项 Skill；不要因 `Skill("deep-research")` 不可用而跳过仓库方法。
