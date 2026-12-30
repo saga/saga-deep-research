@@ -55,6 +55,8 @@ test("批量捕获写入逐项状态、最终 URL 和 SHA-256 manifest", async (
   assert.equal(record.results[0].response_sha256, crypto.createHash("sha256").update(saved).digest("hex"));
   assert.equal(record.results[0].output_sha256, crypto.createHash("sha256").update(saved).digest("hex"));
   assert.equal(record.results[1].status, "failed");
+  assert.equal(record.results[1].http_status, 503);
+  assert.equal(record.results[1].final_url, base + "/unavailable");
   assert.match(record.results[1].error, /HTTP 503/);
 });
 
