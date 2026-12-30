@@ -206,6 +206,14 @@ npm run research:metrics -- ./topics/<topic-slug> --run <run-id> --format json -
 
 统计来源类型/方向/日期分布、来源发布者集中度、Claim 的证据/反证/推理/决策字段覆盖、洞察详情覆盖，以及报告脚注和洞察 ID 的对应关系。指标只描述可从现有文件确定的信息，不计算研究质量总分，也不替代来源核对或 Gate 语义审查。仓库使用 `marked` 解析 GFM Markdown，避免用简单字符串切分误读带竖线的表格单元格。
 
+## Smart Function 辅助任务
+
+Deep Research 可在批量来源初筛、结构化提取、元数据抽取和证据关系初筛等限定子任务中调用 Smart Function；是否调用由 Skill 条件判断和输入文件策略控制，不会无条件参与 Gate 或最终报告综合。调用格式、数据策略、失败回退和示例见 [Smart Function 使用说明](docs/smart-function.md)。
+
+全局关闭方式：
+
+    SMART_FUNC_ENABLED=false
+
 ## 引用检查
 
 重要结论建议在正文就近引用来源。较长的研究报告可用 Markdown 脚注保存来源标题、链接和原文位置；不要求每个普通回答都建立来源清单。
