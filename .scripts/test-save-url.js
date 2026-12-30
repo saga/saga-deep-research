@@ -1,0 +1,70 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const http = require("node:http");
+const { spawn } = require("node:child_process");
+const crypto = require("node:crypto");
+
+function run(command, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "", stderr = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk) => { stdout += chunk; });
+    child.stderr.setEncoding("utf8").on("data", (chunk) => { stderr += chunk; });
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code, stdout, stderr }));
+  });
+}
+
+test("批量捕获写入逐项状态、最终 URL 和 SHA-256 manifest", async (t) => {
+  const server = http.createServer((req, res) => {
+    if (req.url === "/ok") {
+      res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+      res.end("batch capture works");
+      return;
+    }
+    res.writeHead(503, { "content-type": "text/plain" });
+    res.end("temporarily unavailable");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const address = server.address();
+  const base = "http://127.0.0.1:" + address.port;
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "save-url-batch-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const batch = path.join(dir, "requests.json");
+  const manifest = path.join(dir, "manifest.json");
+  const output = path.join(dir, "ok.txt");
+  await fs.writeFile(batch, JSON.stringify([
+    { url: base + "/ok", output: "ok.txt" },
+    { url: base + "/unavailable", output: "unavailable.txt" }
+  ]));
+  const script = path.join(__dirname, "save-url.js");
+  const result = await run(process.execPath, [script, "--batch", batch, "--manifest", manifest, "--concurrency", "2"]);
+  assert.equal(result.code, 1, result.stdout + result.stderr);
+  const saved = await fs.readFile(output);
+  assert.equal(saved.toString("utf8"), "batch capture works");
+  const record = JSON.parse(await fs.readFile(manifest, "utf8"));
+  assert.equal(record.request_count, 2);
+  assert.equal(record.success_count, 1);
+  assert.equal(record.failure_count, 1);
+  assert.equal(record.results[0].status, "captured");
+  assert.equal(record.results[0].final_url, base + "/ok");
+  assert.equal(record.results[0].response_sha256, crypto.createHash("sha256").update(saved).digest("hex"));
+  assert.equal(record.results[0].output_sha256, crypto.createHash("sha256").update(saved).digest("hex"));
+  assert.equal(record.results[1].status, "failed");
+  assert.match(record.results[1].error, /HTTP 503/);
+});
+
+test("批量清单拒绝无效 URL 或缺少输出路径", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "save-url-invalid-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const batch = path.join(dir, "requests.json");
+  await fs.writeFile(batch, JSON.stringify([{ url: "file:///etc/passwd", output: "unsafe.txt" }]));
+  const script = path.join(__dirname, "save-url.js");
+  const result = await run(process.execPath, [script, "--batch", batch]);
+  assert.notEqual(result.code, 0);
+  assert.match(result.stderr, /有效的 http\(s\) url/);
+});
