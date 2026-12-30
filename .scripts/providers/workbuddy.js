@@ -20,7 +20,7 @@ const IMAGE_MEDIA_TYPES = new Map([
 // 模型链：flash/fast 首选 hy4.1-flash，normal 首选 kimi-k3.2-flash，power/strong 对应 minimax-m4；
 // 首模型传给 model，链中下一个不同模型作为 fallbackModel 交给 SDK 单次 query 处理。
 // 显式指定 model（或 WORKBUDDY_MODEL）时以该模型为主模型。
-const MODEL_TIERS = Object.freeze({
+const MODEL_CHAINS = Object.freeze({
   flash: defaultModelsFor('workbuddy', 'fast'),
   fast: defaultModelsFor('workbuddy', 'fast'),
   normal: defaultModelsFor('workbuddy', 'normal'),
@@ -106,10 +106,10 @@ function resolveModelChain(options = {}) {
     return [...new Set([explicit, ...extra])];
   }
   const tierName = String(options.tier || process.env.WORKBUDDY_TIER || 'fast').trim().toLowerCase();
-  if (!MODEL_TIERS[tierName]) {
+  if (!MODEL_CHAINS[tierName]) {
     throw new Error('不支持的 Workbuddy 模型档位：' + tierName + '（支持 flash、normal、power（或兼容名 fast、strong），或显式指定 model）');
   }
-  return [...new Set([...MODEL_TIERS[tierName], ...extra])];
+  return [...new Set([...MODEL_CHAINS[tierName], ...extra])];
 }
 
 /** 与 vocal-saga / common-agent-lib 一致：透传请求的 effort，默认 low（不思考时的初译/辅助默认档位）。 */
@@ -537,5 +537,4 @@ module.exports = {
   wrapStructuredSchema,
   unwrapStructuredOutput,
   normalizeBaseUrl,
-  MODEL_TIERS,
 };
