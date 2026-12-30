@@ -2,7 +2,7 @@
 
 - 状态：已接受
 - 日期：2026-12-30
-- 依据：用户明确要求“报告生成或者修改，一定要 go through 去 AI slop 臭味”，来源 Skill 为 [petergyang/no-ai-slop](https://github.com/petergyang/no-ai-slop) 提交 `000650b156983f5159695b441477f4e63b25dc85`（MIT 许可）。本 ADR 扩展 ADR-0024 的报告 Gate，不替代其洞察与论证要求。
+- 依据：用户明确要求“报告生成或者修改，一定要 go through 去 AI slop 臭味”，并要求参考 [shenxianpeng/no-ai-slop-zh](https://github.com/shenxianpeng/no-ai-slop-zh) 补充中文规则。来源 Skill 为 [petergyang/no-ai-slop](https://github.com/petergyang/no-ai-slop) 提交 `000650b156983f5159695b441477f4e63b25dc85` 与 [shenxianpeng/no-ai-slop-zh](https://github.com/shenxianpeng/no-ai-slop-zh) 提交 `89d6fab9079bb249c25a254924c418885e964d34`（均为 MIT 许可，署名见 `.skills/no-ai-slop/LICENSE` 与 `NOTICE`）。本 ADR 扩展 ADR-0024 的报告 Gate，不替代其洞察与论证要求。
 
 ## 背景
 
@@ -12,10 +12,11 @@
 
 ## 决策
 
-1. 引入 `.skills/no-ai-slop/`，包含 `SKILL.md`、`eval.md` 和上游 MIT `LICENSE`。保留上游全部英文禁用词与 18 类模式，补充中文 AI 腔清单、20 类句式检查项和研究报告硬边界：不编数字/来源、不改证据强度、不丢脚注引用与洞察 ID，What changed 不写入报告正文。
+1. 引入 `.skills/no-ai-slop/`，包含 `SKILL.md`、`eval.md`、上游 MIT `LICENSE` 和双来源署名 `NOTICE`。保留上游全部英文禁用词与 18 类模式，并合并 `no-ai-slop-zh` 的中文词表（公文/互联网黑话如“底层逻辑、拉通、颗粒度、组合拳”，绝对化垫话如“毫无疑问、不言而喻、毋庸置疑”，补充伪洞察铺垫、假分析尾巴、重要性吹捧和模糊归因说法）和 20 类句式检查项，以及研究报告硬边界：不编数字/来源、不改证据强度、不丢脚注引用与洞察 ID，What changed 不写入报告正文。
+   - 不照搬 `no-ai-slop-zh` 的“一刀切禁用词表”：`护城河、壁垒、闭环、对齐、链路、赛道、沉淀、范式、第一性原理` 等是投研或工程正常术语（如“对齐 `CREATE` 语法”“反馈闭环”“转换成本构成护城河”），只在语义自检 `eval.md` 中检查是否有具体机制支撑，不进确定性阻断正则；`全链路、生态位、飞轮效应、说到底、其实、事实上、坦白讲` 仅作 warning 提示。
 2. 本仓库任何报告生成、重写、润色、局部修改和 Gate 返工改稿，交付和 Gate 前都必须完整加载 `no-ai-slop` Skill 做最小有效修改，并完成 `eval.md` 语义自检。普通独立报告再运行 `npm run check:no-ai-slop -- <报告.md>`。
 3. 新增 `.scripts/check-no-ai-slop.js`：
-   - 确定性扫描只把高置信套话、禁用词、emoji 标题等列为阻断项；代码块、行内代码、URL、引用块和参考来源脚注区不扫描，减少误伤。
+   - 确定性扫描只把高置信套话、公文黑话、绝对化垫话、禁用词、夸饰搭配（如“彰显了……承诺/追求”）、emoji 标题等列为阻断项；代码块、行内代码、URL、引用块和参考来源脚注区不扫描，减少误伤。
    - 语义检查无法由正则可靠完成，脚本要求显式传 `--eval-passed` 才允许写审查记录，不在脚本里冒充模型自检。
    - `--record` 写 `runs/<run-id>/no-ai-slop-review.json` 时记录报告的 `sha256`、自检标记、检查结果与 warning；`--verify` 只读核对哈希并重扫当前正文，防止手改记录文件蒙混过关。
 4. `research-workdir.js` 的 `report` 和 `delivery` 阶段 Gate 都调用 `verifyNoAiSlopReview`。报告在写记录后只要再改动一个字节，哈希不一致即失败，迫使 Creator 重新执行 `no-ai-slop` 编辑、自检和记录更新。Gate 5 语义审查同样把明显 AI slop 列为 `REVISE` 条件，并保持只读、不代写审查记录。

@@ -4,19 +4,23 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 
 const UPSTREAM_COMMIT = "000650b156983f5159695b441477f4e63b25dc85";
+const UPSTREAM_ZH_COMMIT = "89d6fab9079bb249c25a254924c418885e964d34";
 const RECORD_FILENAME = "no-ai-slop-review.json";
 const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
-// 只把高置信、少歧义的 AI 腔放进 error 级；其余交给语义自检（eval.md）和 warning 提示。
+// 只把高置信、少歧义的 AI 腔放进 error 级；语境依赖词（护城河、闭环、对齐、链路等）不硬禁，交给语义自检（eval.md）或 warning。
 const HARD_RULES = [
-  { id: "cn-noteworthy", re: /(?:值得注意|值得一提)的是/g, suggestion: "删掉预告式提醒，直接给事实或判断" },
-  { id: "cn-essence-gloss", re: /本质上|换言之/g, suggestion: "删掉套话；有具体判断就直接写，后句重复前句就删一句" },
+  { id: "cn-noteworthy", re: /(?:值得注意|值得一提)的是|需要指出的是/g, suggestion: "删掉预告式提醒，直接给事实或判断" },
+  { id: "cn-essence-gloss", re: /本质上|换言之|从某种意义上说/g, suggestion: "删掉套话；有具体判断就直接写，后句重复前句就删一句" },
   { id: "cn-recap-cliche", re: /综上所述|总而言之|In conclusion\b/gi, suggestion: "不要用复读式总结收尾，停在具体判断、建议或未解决条件上" },
   { id: "cn-buzzword", re: /赋能|抓手|范式转移|打造闭环|形成闭环|生态闭环|商业闭环|注入新动能|注入强劲动力|厚植[\u4e00-\u9fa5]{0,6}优势|谱写新篇章|开启新篇章|开辟新赛道/g, suggestion: "换成具体机制、动作或结果，不用空泛大词" },
-  { id: "cn-puffery", re: /具有里程碑意义|标志着[^。！？\n]{0,20}(?:新时代|新篇章)|彰显着|浓墨重彩的一笔|至关重要的一环/g, suggestion: "删掉重要性吹嘘，直接写发生了什么及其后果" },
-  { id: "cn-weasel", re: /众所周知|业内人士普遍认为|有专家指出|专家表示|被广泛认为是|众多学者认为/g, suggestion: "写明具体来源名称并引用，或删除无依据的笼统归因" },
-  { id: "cn-faux-insight", re: /大多数人(?:都)?不知道|很多人都忽略了|没人告诉你的真相|内行才知道的|不为人知的关键/g, suggestion: "删掉伪洞察铺垫，让论点本身成立" },
-  { id: "cn-throat-clearing", re: /话不多说|让我们直奔主题|接下来我们将深入探讨|在这个瞬息万变的时代/g, suggestion: "删掉开场套话，直接说正事" },
+  { id: "cn-corporate-jargon", re: /底层逻辑|顶层设计|拉通|颗粒度|组合拳|降维打击|长期主义|深耕/g, suggestion: "把公文/互联网黑话换成具体的动作、机制或环节" },
+  { id: "cn-puffery", re: /具有里程碑意义|里程碑式的时刻|标志着[^。！？\n]{0,20}(?:新时代|新篇章)|彰显着|浓墨重彩的一笔|至关重要的一环|扮演(?:了|着)?至关重要的角色|扮演(?:了|着)?关键角色|具有深远的意义|巩固了其行业地位/g, suggestion: "删掉重要性吹嘘，直接写发生了什么及其后果" },
+  { id: "cn-superficial-praise", re: /彰显了[^。！？\n]{0,24}(?:承诺|追求|决心|初心|担当)|体现了[^。！？\n]{0,16}(?:重视|关怀|温度)/g, suggestion: "把夸饰尾巴换成用户或业务能感知的具体结果；写不出结果就删掉尾巴" },
+  { id: "cn-weasel", re: /众所周知|业内人士普遍认为|业内人士指出|有专家指出|专家表示|有观点认为|被广泛认为是|众多学者认为/g, suggestion: "写明具体来源名称并引用，或删除无依据的笼统归因" },
+  { id: "cn-faux-insight", re: /大多数人(?:都)?不知道|很多人不知道的是|很多人都忽略了|很少有人意识到|真正的关键在于|没人告诉你的真相|内行才知道的|不为人知的关键/g, suggestion: "删掉伪洞察铺垫，让论点本身成立" },
+  { id: "cn-throat-clearing", re: /话不多说|让我们直奔主题|接下来我们将深入探讨|让我们来看看|在当今时代|在这个时代|在这个瞬息万变的时代/g, suggestion: "删掉开场套话，直接说正事" },
+  { id: "cn-empty-adverb-hard", re: /毫无疑问|不言而喻|毋庸置疑|不得不说|有一说一|不可否认的是/g, suggestion: "删掉绝对化垫话或清嗓子开场；判断若有依据，让事实自己说话" },
   {
     id: "en-banned-word",
     re: /\b(?:delve|foster|fostering|leverage|leveraging|utilize|utilizing|facilitate|facilitating|empower|empowering|streamline|streamlining|robust|cutting-edge|paradigm shift|game changer|this is huge|this changes everything|tapestry|realm|beacon|multifaceted|meticulous|intricate|paramount|transformative|elevate|embark|supercharge|harness|ever-evolving)\b/gi,
@@ -28,6 +32,9 @@ const HARD_RULES = [
 
 const SOFT_RULES = [
   { id: "en-empty-adverb", re: /\b(?:literally|fundamentally|crucially|inherently|inevitably)\b/gi, suggestion: "确认是否有强调或不确定性含义；没有就删" },
+  { id: "cn-soft-adverb", re: /其实|事实上|坦白讲/g, suggestion: "确认是否表达真实转折、纠正或口语节奏；没有就删" },
+  { id: "cn-context-buzz", re: /全链路|生态位|飞轮效应|说到底/g, suggestion: "确认是否给出具体环节或因果回路（技术链路可写清起止环节）；空泛包装换成具体事实" },
+  { id: "cn-then-chain", re: /[^。！？\n]{1,30}。然后[^。！？\n]{1,30}。然后/g, suggestion: "拆掉“X。然后 Y。然后 Z。”碎句链，合并成完整句子" },
   { id: "em-dash-cluster", re: /(?:—[^—\n]{1,60}){3,}|(?:——[^—\n]{1,60}){3,}/g, suggestion: "减少连续破折号，改用句号、逗号或括号断句" }
 ];
 
@@ -141,6 +148,7 @@ function recordNoAiSlopReview({ reportPath, recordPath, evalPassed }) {
     schema_version: "1.0.0",
     skill: "no-ai-slop",
     upstream_commit: UPSTREAM_COMMIT,
+    upstream_zh_commit: UPSTREAM_ZH_COMMIT,
     report_file: path.relative(path.dirname(absRecord), path.resolve(reportPath)).split(path.sep).join("/"),
     report_sha256: sha256(text),
     checked_at: new Date().toISOString(),
@@ -229,4 +237,4 @@ if (require.main === module) {
   try { main(); } catch (e) { process.stderr.write("✗ " + e.message + "\n"); process.exitCode = 2; }
 }
 
-module.exports = { UPSTREAM_COMMIT, RECORD_FILENAME, inspectNoAiSlop, recordNoAiSlopReview, verifyNoAiSlopReview };
+module.exports = { UPSTREAM_COMMIT, UPSTREAM_ZH_COMMIT, RECORD_FILENAME, inspectNoAiSlop, recordNoAiSlopReview, verifyNoAiSlopReview };

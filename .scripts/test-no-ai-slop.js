@@ -87,6 +87,52 @@ test("审查记录绑定报告哈希：缺 --eval-passed 拒写，报告再改�
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test("no-ai-slop-zh 补充的中文公文黑话、绝对化垫话和伪洞察阻断，语境依赖词不误伤", () => {
+  const bad = [
+    "## 核心结论",
+    "",
+    "这套打法的底层逻辑是顶层设计加颗粒度管理，能打出一套组合拳。",
+    "",
+    "毫无疑问，这是毋庸置疑的长期主义深耕。",
+    "",
+    "很多人不知道的是，真正的关键在于拉通全链路。",
+    "",
+    "本次发布扮演了至关重要的角色，彰显了团队对效率的承诺。",
+    "",
+    "业内人士表示，该应用有观点认为具备壁垒，业内人士指出需求明确。"
+  ].join("\n");
+  const r = inspectNoAiSlop(bad);
+  assert.equal(r.passed, false);
+  for (const id of ["cn-corporate-jargon", "cn-empty-adverb-hard", "cn-faux-insight", "cn-puffery", "cn-superficial-praise", "cn-weasel"]) {
+    assert.ok(r.findings.some(f => f.rule === id && f.level === "error"), "应命中阻断规则 " + id);
+  }
+
+  // 投研与工程正常术语：不一刀切阻断
+  const good = [
+    "## 核心结论",
+    "",
+    "报表严格对齐 `CREATE SEMANTIC VIEW` 语法，时间戳对齐误差小于 10ms。[^S01]",
+    "",
+    "公司的护城河来自转换成本与数据网络效应，壁垒可通过留存率验证。",
+    "",
+    "反馈闭环包含评估、标注和再训练三个环节；数据调用链路覆盖采集到入库。",
+    "",
+    "后者其实属于方案 A 的加强版（真实口语转折），这一点事实上成立。[^S01]",
+    "",
+    "## 参考来源",
+    "",
+    "[^S01]: 官方语法文档。"
+  ].join("\n");
+  const g = inspectNoAiSlop(good);
+  assert.equal(g.passed, true, JSON.stringify(g.errors));
+
+  // 语境黑话与软转折只给 warning，不阻断
+  const warn = inspectNoAiSlop("授权信息随内容进入全链路，后者其实属于方案 A 的加强版。\n");
+  assert.equal(warn.passed, true);
+  assert.ok(warn.warnings.some(w => w.rule === "cn-context-buzz"));
+  assert.ok(warn.warnings.some(w => w.rule === "cn-soft-adverb"));
+});
+
 test("脏文本即使手改记录为通过也无法过 verify（verify 会重扫正文）", () => {
   const dir = tempDir("no-slop-forge-");
   const report = path.join(dir, "report.md"), record = path.join(dir, "no-ai-slop-review.json");

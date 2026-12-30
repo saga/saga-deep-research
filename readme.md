@@ -108,7 +108,7 @@ npm run check:no-ai-slop -- ./topics/<slug>/runs/<run-id>/report.md --verify ./t
 | `source-evidence-review` | 判断来源适用性，核对重要结论 |
 | `quantitative-analysis` | 数据口径、计算和指标复核 |
 | `synthesis` | 形成研究结论和报告（报告交付前必接 `no-ai-slop`） |
-| `no-ai-slop` | 去 AI 腔编辑与检测；本仓库报告生成或修改必过。改编自 [petergyang/no-ai-slop](https://github.com/petergyang/no-ai-slop) 提交 `000650b`（MIT 许可），保留英文规则并补中文 AI 腔与研究报告约束 |
+| `no-ai-slop` | 去 AI 腔编辑与检测；本仓库报告生成或修改必过。合并 [petergyang/no-ai-slop](https://github.com/petergyang/no-ai-slop)（`000650b`）与 [shenxianpeng/no-ai-slop-zh](https://github.com/shenxianpeng/no-ai-slop-zh)（`89d6fab`）的中文规则（均 MIT 许可，见 Skill 目录 `LICENSE`/`NOTICE`），区分语境依赖词并保护研究报告证据与引用 |
 | `document-extraction` | Office/PDF 文档提取 |
 | `visual-analysis` | 图片、图表和扫描页面分析 |
 | `diagram-design` | 生成 HTML/SVG 图表与导入现有图表；整套引入自 [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design) 提交 `917cb1c`，MIT 许可，正文与随附脚本保持上游原样 |

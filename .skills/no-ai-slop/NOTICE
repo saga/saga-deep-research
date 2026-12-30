@@ -1,0 +1,15 @@
+no-ai-slop Skill 来源与署名说明
+
+1. 英文原版
+- 仓库：https://github.com/petergyang/no-ai-slop
+- 参考提交：000650b156983f5159695b441477f4e63b25dc85
+- 文件：skills/no-ai-slop/SKILL.md、skills/no-ai-slop/eval.md
+- 许可：MIT License（Copyright (c) 2026 Peter Yang，全文见同目录 LICENSE）
+
+2. 中文改写版
+- 仓库：https://github.com/shenxianpeng/no-ai-slop-zh
+- 参考提交：89d6fab9079bb249c25a254924c418885e964d34
+- 维护者：shenxianpeng（基于 Peter Yang 的原版改写中文规则）
+- 许可：MIT License（仓库 LICENSE 标注 Copyright (c) 2026 Peter Yang）
+
+本目录在保留上述许可声明的前提下合并了英文规则、中文词表与句式模式，并额外加入语境依赖词区分（避免误伤投研与工程术语）以及研究报告证据与引用保护约束。
