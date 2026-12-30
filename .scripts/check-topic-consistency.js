@@ -71,7 +71,7 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
           errors.push("来源 " + id + " 的原始内容文件不存在：" + raw);
         }
       }
-      if (representationCol >= 0) {
+      if (representationCol >= 0 && hasPath) {
         const representation = (c[representationCol] || "").trim().toLowerCase();
         if (!allowedRepresentations.has(representation)) errors.push("来源 " + id + " 的内容表示无效或为空：" + representation);
         const derivedRepresentation = ["model_transcription","extracted_or_converted","model_summary","ocr_vision"].includes(representation);
