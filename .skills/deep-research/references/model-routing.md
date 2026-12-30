@@ -44,7 +44,8 @@ Smart Function 是独立于宿主 Agent 模型档位的辅助执行通道。先�
 - 调用前必须同时确定 task_type、execution_policy、data_policy 和 JSON 输出契约；单独在 prompt 中写“可使用 Smart Function”不构成真正的调用动作。
 - preferred 表示尝试调用，失败后主 Agent 可以回退；required 仅用于用户明确要求必须通过该通道的任务，失败则阻塞；disabled 表示禁止调用。
 - Smart Function 的模型路由由 SMART_FUNC_PROVIDER、COPILOT_*、WORKBUDDY_* 配置决定，不改变宿主 Agent 的 Flash / Normal / Power 路由。
-- 当没有经评估的 Smart Function 结果时，主 Agent 继续使用宿主自身能力；不得为了使用工具而增加无价值调用。
+- 对符合条件且存在批量/重复处理收益的任务，默认先尝试 Smart Function（preferred）；只有样本很少、数据策略不允许、成本不划算或运行环境不可用时才跳过，并记录原因。
+- 没有经评估的 Smart Function 结果时，主 Agent 继续使用宿主自身能力；不得为了使用工具而增加无价值调用。
 
 ## 动态升级条件
 
