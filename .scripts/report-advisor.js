@@ -158,7 +158,7 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
  try{
   const raw=await smartFuncImpl({
    prompt:REVIEW_PROMPT+"\n\nWorker/Advisor 配对："+JSON.stringify(config.modelPair),
-   context,schema:REVIEW_SCHEMA,provider:config.provider,model:config.advisorModel,
+   context,schema:REVIEW_SCHEMA,provider:config.provider,model:config.advisorModel,systemPrompt:SYSTEM_PROMPT,
    tier:config.tier,effort:config.effort,
    thinking:config.provider==="workbuddy"?{type:"enabled"}:undefined,
    reasoningEffort:config.reasoningEffort,timeoutMs:Number(env.REPORT_ADVISOR_TIMEOUT_MS||300000)
