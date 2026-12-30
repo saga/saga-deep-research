@@ -49,8 +49,8 @@ function isWithin(root, candidate) {
 
 function isRawOriginalPath(candidate) {
   const parts = path.resolve(candidate).split(path.sep).filter(Boolean);
-  for (let i = 0; i < parts.length - 3; i += 1) {
-    if (parts[i] === 'topics' && parts[i + 2] === 'raw' && parts[i + 3] === 'original') return true;
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    if (parts[i] === 'raw' && parts[i + 1] === 'original') return true;
   }
   return false;
 }
