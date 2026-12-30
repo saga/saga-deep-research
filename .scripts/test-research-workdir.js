@@ -69,3 +69,27 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  assert.equal(result.passed,true);assert.equal(JSON.parse(fs.readFileSync(runPath,"utf8")).status,"completed");
  cleanup(f.repoRoot);
 });
+
+
+test("sources Gate 接受没有原始响应、明确标记为 derived model_transcription 的搜索记录",()=>{
+ const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-model-transcription"});
+ const runDir=path.join(f.topicDir,"runs","run-model-transcription");
+ fs.mkdirSync(path.join(f.topicDir,"derived"),{recursive:true});
+ fs.writeFileSync(path.join(f.topicDir,"derived","search-transcript.md"),"模型转写结果；非逐字节原始返回。");
+ fs.writeFileSync(path.join(runDir,"source-index.md"),[
+  "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 |",
+  "|---|---|---|---|---|---|---|---|",
+  "| S01 | 搜索结果转写 | 已收集 | — | 模型转写；非逐字节原始返回 | not_captured | model_transcription | derived/search-transcript.md |"
+ ].join("\n"));
+ const cp=path.join(f.topicDir,"context.json"),ctx=JSON.parse(fs.readFileSync(cp,"utf8"));
+ ctx.execution.gate_reviews=[
+  {gate:"Gate 2",run_id:"run-model-transcription",decision:"PASS",reviewed_at:"2026-12-30T09:00:00.000Z"},
+  {gate:"Gate 3",run_id:"run-model-transcription",decision:"PASS",reviewed_at:"2026-12-30T09:01:00.000Z"}
+ ];
+ fs.writeFileSync(cp,JSON.stringify(ctx));
+ recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-model-transcription",type:"search",summary:"搜索工具结果模型转写并落盘",paths:["derived/search-transcript.md"]});
+ recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-model-transcription",type:"source",summary:"来源转写记录完成",paths:["derived/search-transcript.md"]});
+ const result=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"sources",runId:"run-model-transcription"});
+ assert.equal(result.passed,true,JSON.stringify(result.errors));
+ cleanup(f.repoRoot);
+});
