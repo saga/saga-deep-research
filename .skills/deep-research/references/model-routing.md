@@ -27,6 +27,25 @@
 | 阶段报告 | Normal | 跨方向综合、权衡分析和最终建议由 Power 处理 |
 | Gate | 确定性项用代码；语义项用独立 Agent | 关键计划、重大争议和最终 Gate 优先 Power；Flash 不负责语义放行 |
 
+## Smart Function 与宿主 Agent 的分工
+
+Smart Function 是独立于宿主 Agent 模型档位的辅助执行通道。先由主 Agent 判断任务是否符合受限子任务条件：
+
+| 任务 | Smart Function 策略 | 主 Agent 职责 |
+|---|---|---|
+| 批量来源相关性初筛 | preferred | 定义标签口径、复核低置信度和重要来源 |
+| 标题/作者/日期/材料类型等元数据抽取 | preferred | 核查原文与缺失字段 |
+| 结构化字段抽取 | preferred | 定义字段和校验结果 |
+| Claim-Evidence 关系初筛 | 仅低风险、明确片段时 preferred | 回到来源判断是否真正支持/反驳 |
+| 潜在覆盖缺口分类 | preferred | 判断是否确为研究缺口 |
+| 研究设计、复杂推理、跨方向综合 | 不调用 | 由 Normal/Power 宿主 Agent 执行 |
+| Gate 和正式报告最终判断 | 不调用 | 保持独立语义审核与报告责任 |
+
+- 调用前必须同时确定 task_type、execution_policy、data_policy 和 JSON 输出契约；单独在 prompt 中写“可使用 Smart Function”不构成真正的调用动作。
+- preferred 表示尝试调用，失败后主 Agent 可以回退；required 仅用于用户明确要求必须通过该通道的任务，失败则阻塞；disabled 表示禁止调用。
+- Smart Function 的模型路由由 SMART_FUNC_PROVIDER、COPILOT_*、WORKBUDDY_* 配置决定，不改变宿主 Agent 的 Flash / Normal / Power 路由。
+- 当没有经评估的 Smart Function 结果时，主 Agent 继续使用宿主自身能力；不得为了使用工具而增加无价值调用。
+
 ## 动态升级条件
 
 遇到以下情况时，从 Flash 升级 Normal，或从 Normal 升级 Power：
