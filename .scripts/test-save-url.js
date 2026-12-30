@@ -7,9 +7,9 @@ const http = require("node:http");
 const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
 
-function run(command, args) {
+function run(command, args, env = process.env) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"], env });
     let stdout = "", stderr = "";
     child.stdout.setEncoding("utf8").on("data", (chunk) => { stdout += chunk; });
     child.stderr.setEncoding("utf8").on("data", (chunk) => { stderr += chunk; });
@@ -98,4 +98,30 @@ test("批量清单拒绝重复输出路径和 manifest 路径冲突", async (t) 
   result = await run(process.execPath, [script, "--batch", batch, "--manifest", path.join(dir, "manifest.json")]);
   assert.notEqual(result.code, 0);
   assert.match(result.stderr, /路径与某个下载输出路径冲突/);
+});
+
+
+test("显式 --proxy 通过 Node 环境代理转发内置 fetch", async (t) => {
+  const requests = [];
+  const proxy = http.createServer((req, res) => {
+    requests.push({ url: req.url, host: req.headers.host });
+    res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+    res.end("served by local proxy");
+  });
+  await new Promise((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+  t.after(() => proxy.close());
+  const address = proxy.address();
+  const proxyUrl = "http://127.0.0.1:" + address.port;
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "save-url-proxy-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const output = path.join(dir, "proxied.txt");
+  const script = path.join(__dirname, "save-url.js");
+  const env = { ...process.env, NO_PROXY: "", no_proxy: "" };
+  const result = await run(process.execPath, [
+    script, "--proxy", proxyUrl, "http://example.test/proxy-check", output
+  ], env);
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  assert.equal(await fs.readFile(output, "utf8"), "served by local proxy");
+  assert.equal(requests.length, 1);
+  assert.match(String(requests[0].url), /example\\.test\\/proxy-check/);
 });
