@@ -34,6 +34,8 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
   const stateCol = head.findIndex((v) => /状态/.test(v) && !/归档状态/.test(v));
   const rawCol = head.findIndex((v) => v === "原始内容路径");
   const archiveCol = head.findIndex((v) => v === "归档状态");
+  const representationCol = head.indexOf("内容表示");
+  const derivedPathCol = head.indexOf("派生内容路径");
   if (rawCol < 0 || archiveCol < 0) errors.push("source-index.md 必须有 原始内容路径 和 归档状态 列");
   const ids = new Set();
   let count = 0;
@@ -66,6 +68,25 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
           errors.push("来源 " + id + " 的原始内容路径越出研究工作目录：" + raw);
         } else if (!fs.existsSync(absoluteRawPath)) {
           errors.push("来源 " + id + " 的原始内容文件不存在：" + raw);
+        }
+      }
+      if (representationCol >= 0) {
+        const representation = (c[representationCol] || "").trim().toLowerCase();
+        const derivedRepresentation = /model[_ -]?transcription|model[_ -]?summary|extracted|converted|ocr|vision|抽取|提取|转换|转写|清洗|摘要/i.test(representation);
+        if (derivedRepresentation && hasPath && raw.startsWith("raw/")) {
+          errors.push("来源 " + id + " 的内容表示属于派生文本，却登记在 raw/ 路径；请将派生文件登记到 derived/。");
+        }
+      }
+      if (derivedPathCol >= 0) {
+        const derivedPath = (c[derivedPathCol] || "").trim();
+        if (derivedPath && derivedPath !== "—" && derivedPath !== "-") {
+          const absoluteDerivedPath = path.resolve(topicDir, derivedPath);
+          const relativeDerivedPath = path.relative(topicDir, absoluteDerivedPath);
+          if (relativeDerivedPath === ".." || relativeDerivedPath.startsWith(".." + path.sep) || path.isAbsolute(relativeDerivedPath) || !relativeDerivedPath.startsWith("derived" + path.sep)) {
+            errors.push("来源 " + id + " 的派生内容路径必须位于 derived/：" + derivedPath);
+          } else if (!fs.existsSync(absoluteDerivedPath)) {
+            errors.push("来源 " + id + " 的派生内容文件不存在：" + derivedPath);
+          }
         }
       }
       if (archive === "missing_legacy") warnings.push("历史原始内容缺失：" + id);
