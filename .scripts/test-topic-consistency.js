@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { validateTopic, auditTopicRuns } = require("./check-topic-consistency");
+const { validateReportAdvisorReview } = require("./lib/research-contract");
 const { recordNoAiSlopReview, SEMANTIC_REVIEW_CRITERIA } = require("./check-no-ai-slop");
 
 function fixture() {
@@ -29,6 +30,27 @@ function fixture() {
   }));
   return { repoRoot, topicDir };
 }
+
+test("Report Advisor 必须在 Gate 5 前完成，按完成时间而非创建时间判断",()=>{
+  const repoRoot=fs.mkdtempSync(path.join(os.tmpdir(),"advisor-order-"));
+  const topicDir=path.join(repoRoot,"topic"),runRoot=path.join(topicDir,"runs","run-a");
+  fs.mkdirSync(runRoot,{recursive:true});
+  const reportFile=path.join(runRoot,"report.md");
+  fs.writeFileSync(reportFile,"# 报告\n");
+  const reportHash=require("node:crypto").createHash("sha256").update(fs.readFileSync(reportFile)).digest("hex");
+  const advisorFile=path.join(runRoot,"report-advisor-review.json");
+  const run={run_id:"run-a",lifecycle_contract:"2.1.0"};
+  const context={execution:{gate_reviews:[{gate:"Gate 5",run_id:"run-a",reviewed_at:"2026-12-30T10:01:00.000Z"}]}};
+  const advisor={status:"skipped",execution_policy:"preferred",reason:"测试环境没有配置独立 Advisor",report_sha256:reportHash,created_at:"2026-12-30T10:00:00.000Z",completed_at:"2026-12-30T10:02:00.000Z"};
+  fs.writeFileSync(advisorFile,JSON.stringify(advisor));
+  let errors=validateReportAdvisorReview({topicDir,runRoot,run,context});
+  assert.ok(errors.some(message=>message.includes("必须在 Gate 5 审查前")));
+  advisor.completed_at="2026-12-30T10:00:30.000Z";
+  fs.writeFileSync(advisorFile,JSON.stringify(advisor));
+  errors=validateReportAdvisorReview({topicDir,runRoot,run,context});
+  assert.deepEqual(errors,[]);
+  fs.rmSync(repoRoot,{recursive:true,force:true});
+});
 
 test("有效主题通过交叉文件检查", () => {
   const d = fixture();

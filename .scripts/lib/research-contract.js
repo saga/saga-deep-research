@@ -37,6 +37,43 @@ function readJson(file, label = path.basename(file)) {
   }
 }
 
+function validateReportAdvisorReview({ topicDir, runRoot, run, context }) {
+  if (!run || run.lifecycle_contract !== LIFECYCLE_CONTRACT_VERSION) return [];
+  const errors = [];
+  const reportFile = path.join(runRoot, "report.md");
+  const advisorFile = path.join(runRoot, "report-advisor-review.json");
+  if (!fs.existsSync(reportFile) || !fs.statSync(reportFile).isFile()) return errors;
+  if (!fs.existsSync(advisorFile) || !fs.statSync(advisorFile).isFile()) {
+    errors.push("缺少 report-advisor-review.json；必须实际审阅或留下明确的跳过/失败记录。");
+    return errors;
+  }
+
+  try {
+    const advisor = readJson(advisorFile, "report-advisor-review.json");
+    if (advisor.report_sha256 !== sha256File(reportFile)) errors.push("Report Advisor 记录与当前 report.md 哈希不一致，必须重新审阅或重新记录跳过原因。");
+    if (advisor.status === "completed") {
+      if (!advisor.reviewed_at) errors.push("Report Advisor completed 记录缺少 reviewed_at。");
+    } else if (advisor.status === "skipped" || advisor.status === "failed") {
+      if (advisor.execution_policy !== "preferred") errors.push("Advisor skipped/failed 只有在 preferred 策略下才允许继续交付。");
+      if (!advisor.reason || !String(advisor.reason).trim()) errors.push("Advisor skipped/failed 必须填写原因。");
+    } else {
+      errors.push("Report Advisor 状态不能交付：" + String(advisor.status || "missing"));
+    }
+
+    const gate5 = ((context && context.execution && context.execution.gate_reviews) || [])
+      .filter(item => item && item.gate === "Gate 5" && item.run_id === run.run_id).slice(-1)[0];
+    if (gate5) {
+      const advisorAt = Date.parse(advisor.completed_at || advisor.reviewed_at || advisor.created_at || "");
+      const gate5At = Date.parse(gate5.reviewed_at || "");
+      if (!Number.isFinite(advisorAt) || !Number.isFinite(gate5At)) errors.push("Report Advisor 与 Gate 5 缺少可核验时间，无法证明审阅顺序。");
+      else if (advisorAt >= gate5At) errors.push("Report Advisor 必须在 Gate 5 审查前完成或明确跳过。");
+    }
+  } catch (error) {
+    errors.push("report-advisor-review.json 无法校验：" + error.message);
+  }
+  return errors;
+}
+
 function validateDeliveryArtifacts({ topicDir, runRoot, run, context }) {
   if (!run || run.lifecycle_contract !== LIFECYCLE_CONTRACT_VERSION) return [];
   const errors = [];
@@ -60,32 +97,7 @@ function validateDeliveryArtifacts({ topicDir, runRoot, run, context }) {
   if (!finalOutputs.length) errors.push("context.artifacts.final_outputs 不能为空；必须登记最终交付物。");
   if (!finalOutputs.some(item => item && item.type === "report" && item.path === reportPath)) errors.push("context.artifacts.final_outputs 必须登记当前运行的 report.md：" + reportPath);
 
-  const advisorFile = path.join(runRoot, "report-advisor-review.json");
-  if (!fs.existsSync(advisorFile) || !fs.statSync(advisorFile).isFile()) {
-    errors.push("缺少 report-advisor-review.json；必须实际审阅或留下明确的跳过/失败记录。");
-  } else {
-    try {
-      const advisor = readJson(advisorFile, "report-advisor-review.json");
-      if (advisor.report_sha256 !== sha256File(reportFile)) errors.push("Report Advisor 记录与当前 report.md 哈希不一致，必须重新审阅或重新记录跳过原因。");
-      if (advisor.status === "completed") {
-        if (!advisor.reviewed_at) errors.push("Report Advisor completed 记录缺少 reviewed_at。");
-      } else if (advisor.status === "skipped" || advisor.status === "failed") {
-        if (advisor.execution_policy !== "preferred") errors.push("Advisor skipped/failed 只有在 preferred 策略下才允许继续交付。");
-        if (!advisor.reason || !String(advisor.reason).trim()) errors.push("Advisor skipped/failed 必须填写原因。");
-      } else {
-        errors.push("Report Advisor 状态不能交付：" + String(advisor.status || "missing"));
-      }
-      const gate5 = ((context && context.execution && context.execution.gate_reviews) || []).filter(item => item && item.gate === "Gate 5" && item.run_id === run.run_id).slice(-1)[0];
-      if (gate5) {
-        const advisorAt = Date.parse(advisor.reviewed_at || advisor.created_at || "");
-        const gate5At = Date.parse(gate5.reviewed_at || "");
-        if (!Number.isFinite(advisorAt) || !Number.isFinite(gate5At)) errors.push("Report Advisor 与 Gate 5 缺少可核验时间，无法证明审阅顺序。");
-        else if (advisorAt >= gate5At) errors.push("Report Advisor 必须在 Gate 5 审查前完成或明确跳过。");
-      }
-    } catch (error) {
-      errors.push("report-advisor-review.json 无法校验：" + error.message);
-    }
-  }
+  errors.push(...validateReportAdvisorReview({ topicDir, runRoot, run, context }));
   return errors;
 }
 
@@ -104,5 +116,6 @@ module.exports = {
   isUtcIsoTimestamp,
   sha256File,
   readJson,
+  validateReportAdvisorReview,
   validateDeliveryArtifacts
 };

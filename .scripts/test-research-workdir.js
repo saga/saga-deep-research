@@ -1,8 +1,14 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),os=require("node:os"),path=require("node:path");
-const{REQUIRED_DIRECTORIES,initResearchWorkdir,gateResearchStage,verifyAllTopics,initResearchRun,recordCheckpoint}=require("./research-workdir");
+const{REQUIRED_DIRECTORIES,assertSupportedNode,initResearchWorkdir,gateResearchStage,verifyAllTopics,initResearchRun,recordCheckpoint}=require("./research-workdir");
 const{recordNoAiSlopReview,SEMANTIC_REVIEW_CRITERIA}=require("./check-no-ai-slop");
 function fixture(){const repoRoot=fs.mkdtempSync(path.join(os.tmpdir(),"research-workdir-"));fs.mkdirSync(path.join(repoRoot,".scripts","lib"),{recursive:true});for(const name of ["check-topic-consistency.js","check-report-quality.js","check-no-ai-slop.js"])fs.copyFileSync(path.join(__dirname,name),path.join(repoRoot,".scripts",name));fs.cpSync(path.join(__dirname,"lib"),path.join(repoRoot,".scripts","lib"),{recursive:true});return{repoRoot,workdir:"topics/test-topic",topicDir:path.join(repoRoot,"topics","test-topic")};}
 function cleanup(root){fs.rmSync(root,{recursive:true,force:true});}
+test("研究运行拒绝低于项目要求的 Node.js 版本",()=>{
+ assert.doesNotThrow(()=>assertSupportedNode("26.12.1"));
+ assert.doesNotThrow(()=>assertSupportedNode("27.0.0"));
+ assert.throws(()=>assertSupportedNode("26.12.0"),/要求 Node.js >=26.12.1/);
+ assert.throws(()=>assertSupportedNode("22.23.4"),/要求 Node.js >=26.12.1/);
+});
 test("首次初始化先创建 context.json，再建立全部标准子目录",()=>{const f=fixture(),r=initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir,title:"测试主题",question:"测试问题？"});assert.deepEqual(r.errors,[]);assert.equal(r.passed,true);const c=JSON.parse(fs.readFileSync(path.join(f.topicDir,"context.json"),"utf8"));assert.equal(c.context_id,"test-topic");assert.equal(c.topic.slug,"test-topic");assert.equal(c.topic.title,"测试主题");assert.equal(c.topic.question,"测试问题？");for(const d of REQUIRED_DIRECTORIES){assert.ok(fs.statSync(path.join(f.topicDir,d)).isDirectory());assert.ok(fs.existsSync(path.join(f.topicDir,d,".gitkeep")));}cleanup(f.repoRoot);});
 test("初始化可重复执行，但不会覆盖已有 context 内容",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});const p=path.join(f.topicDir,"context.json"),c=JSON.parse(fs.readFileSync(p,"utf8"));c.topic.title="已填写的主题";fs.writeFileSync(p,JSON.stringify(c));fs.rmSync(path.join(f.topicDir,"evidence"),{recursive:true});initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});assert.equal(JSON.parse(fs.readFileSync(p,"utf8")).topic.title,"已填写的主题");assert.ok(fs.existsSync(path.join(f.topicDir,"evidence",".gitkeep")));cleanup(f.repoRoot);});
 test("已有其他文件但没有 context.json 时拒绝事后补建",()=>{const f=fixture();fs.mkdirSync(f.topicDir,{recursive:true});fs.writeFileSync(path.join(f.topicDir,"report.md"),"先写的报告");assert.throws(()=>initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir}),/缺少 context.json/);assert.ok(!fs.existsSync(path.join(f.topicDir,"context.json")));cleanup(f.repoRoot);});

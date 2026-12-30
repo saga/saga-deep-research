@@ -76,6 +76,7 @@ test("HTML 默认保留原始字节；PDF 不经 UTF-8 转码；--markdown 才�
   const image = Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00,0xff]);
   const server = http.createServer((req, res) => {
     if (req.url === "/html") { res.writeHead(200, {"content-type":"text/html; charset=utf-8"}); res.end(html); return; }
+    if (req.url === "/html-no-type") { res.writeHead(200, {"content-type":"text/plain; charset=utf-8"}); res.end(" \n" + html.toString("utf8")); return; }
     if (req.url === "/pdf") { res.writeHead(200, {"content-type":"application/pdf"}); res.end(pdf); return; }
     if (req.url === "/html-image") { res.writeHead(200, {"content-type":"text/html; charset=utf-8"}); res.end('<html><body><img src="/pixel.png" alt="logo"></body></html>'); return; }
     if (req.url === "/pixel.png") { res.writeHead(200, {"content-type":"image/png"}); res.end(image); return; }
@@ -98,6 +99,11 @@ test("HTML 默认保留原始字节；PDF 不经 UTF-8 转码；--markdown 才�
   assert.equal(result.code, 0, result.stdout + result.stderr);
   assert.match(await fs.readFile(markdownPath, "utf8"), /# 原始标题/);
   assert.doesNotMatch(await fs.readFile(markdownPath, "utf8"), /<html>/);
+
+  const fallbackMarkdownPath = path.join(dir, "page-no-content-type.md");
+  result = await run(process.execPath, [script, base + "/html-no-type", fallbackMarkdownPath, "--markdown"]);
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  assert.match(await fs.readFile(fallbackMarkdownPath, "utf8"), /# 原始标题/);
 
   const pdfPath = path.join(dir, "paper.pdf");
   result = await run(process.execPath, [script, base + "/pdf", pdfPath]);

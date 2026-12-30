@@ -230,15 +230,15 @@ async function captureOne(options) {
     try { await fs.access(options.output); throw new Error('目标文件已存在，使用 --force 覆盖：' + options.output); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
-  const capturedAt = new Date().toISOString();
+  const startedAt = Date.now();
+  const capturedAt = new Date(startedAt).toISOString();
   const response = await fetch(options.url, { signal: AbortSignal.timeout(options.timeout) });
   const contentType = String(response.headers.get('content-type') || '').toLowerCase();
   const raw = Buffer.from(await response.arrayBuffer());
   if (!response.ok) { const error = new Error('请求失败：HTTP ' + response.status + ' ' + response.statusText); error.http_status = response.status; error.final_url = response.url; error.content_type = contentType; throw error; }
   if (raw.length > options.maxBytes) throw new Error('响应超过 --max-bytes 限制：' + raw.length + ' 字节');
-  const isHtml = contentType.includes('text/html') || /^\\s*(?:<!doctype html|<html\\b)/i.test(raw.toString('utf8', 0, 512));
+  const isHtml = contentType.includes('text/html') || /^\s*(?:<!doctype html|<html\b)/i.test(raw.toString('utf8', 0, 512));
   if (options.sourceHeader && isHtml && !options.markdown) throw new Error('--source-header 用于派生文本；保存原始 HTML 时请省略该参数或添加 --markdown。');
-  const startedAt = Date.now();
   let bytes = raw;
   let representation = 'response_body';
   let imageCount = 0;
