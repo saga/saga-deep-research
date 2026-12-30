@@ -3,6 +3,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const { query } = require('@tencent-ai/agent-sdk');
+const { defaultModelsFor } = require('../provider-model-catalog');
 const { jsonrepair } = require('jsonrepair');
 
 const STRUCTURED_OUTPUT_TOOL = 'StructuredOutput';
@@ -20,11 +21,11 @@ const IMAGE_MEDIA_TYPES = new Map([
 // 首模型传给 model，链中下一个不同模型作为 fallbackModel 交给 SDK 单次 query 处理。
 // 显式指定 model（或 WORKBUDDY_MODEL）时以该模型为主模型。
 const MODEL_TIERS = Object.freeze({
-  flash: ['hy4.1-flash', 'kimi-k3.2-flash', 'deepseek-v4.1-flash'],
-  fast: ['hy4.1-flash', 'kimi-k3.2-flash', 'deepseek-v4.1-flash'],
-  normal: ['kimi-k3.2-flash', 'hy4.1-flash', 'deepseek-v4.1-flash'],
-  power: ['minimax-m4'],
-  strong: ['minimax-m4'],
+  flash: defaultModelsFor('workbuddy', 'fast'),
+  fast: defaultModelsFor('workbuddy', 'fast'),
+  normal: defaultModelsFor('workbuddy', 'normal'),
+  power: defaultModelsFor('workbuddy', 'power'),
+  strong: defaultModelsFor('workbuddy', 'power'),
 });
 
 // effort 与 vocal-saga / common-agent-lib 一致直接透传给 SDK；这里只校验 SDK 支持的枚举值，
