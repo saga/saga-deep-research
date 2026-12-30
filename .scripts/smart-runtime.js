@@ -108,9 +108,9 @@ function resolveAdvisorConfiguration(prefix, env = process.env, runtimeProfile =
   if (!["copilot", "workbuddy"].includes(provider)) {
     return { available: false, reason: "Advisor Provider 只支持已接入的 Copilot 或 WorkBuddy。" };
   }
-  if (!workerProvider) return { available: false, reason: "必须配置 Advisor Worker Provider，不能猜测 Creator 当前模型供应商。" };
+  if (!workerProvider) return { available: false, reason: "必须配置 " + key("WORKER_PROVIDER") + "，不能猜测 Creator 当前模型供应商。" };
   if (!workerModel || workerModel.toLowerCase() === "auto") {
-    return { available: false, reason: "必须配置 Advisor Worker Model，明确 Creator 当前实际模型。" };
+    return { available: false, reason: "必须配置 " + key("WORKER_MODEL") + "，明确 Creator 当前实际模型。" };
   }
   if (tier !== "power") return { available: false, reason: "Advisor 必须使用 Power 档位。" };
   if (!["medium", "high", "xhigh", "max"].includes(effort)
@@ -121,7 +121,7 @@ function resolveAdvisorConfiguration(prefix, env = process.env, runtimeProfile =
   const defaultRoute = resolveModelRoute(provider, tier, env);
   if (!advisorModel) advisorModel = defaultRoute.requestedModel;
   if (provider === "workbuddy" && !defaultRoute.modelCandidates.includes(advisorModel)) {
-    return { available: false, reason: "Advisor 模型不在 WorkBuddy Power 候选列表中；请设置 WORKBUDDY_POWER_MODEL 或选择当前配置的 Power 模型。" };
+    return { available: false, reason: "Advisor 模型不在 WorkBuddy Power 模型配置候选列表中；请设置 WORKBUDDY_POWER_MODEL 或选择当前配置的 Power 模型。" };
   }
   const modelRoute = resolveModelRoute(provider, tier, env, advisorModel);
   if (!advisorModel || advisorModel.toLowerCase() === "auto") {
