@@ -43,6 +43,44 @@ test('执行 Smart Function 并校验必需顶层字段', async () => {
   assert.equal(saved.human_or_host_review_required, true);
 });
 
+test('必须显式声明 execution_policy', async () => {
+  const root = await fixture();
+  const inputPath = path.join(root, 'analysis/input.json');
+  const input = JSON.parse(await fs.readFile(inputPath, 'utf8'));
+  delete input.execution_policy;
+  await fs.writeFile(inputPath, JSON.stringify(input));
+  await assert.rejects(runSmartTask({
+    input: 'analysis/input.json',
+    output: 'analysis/output.json',
+    workdir: root
+  }, async () => {
+    throw new Error('不应调用');
+  }), /必须显式设置/);
+});
+
+test('记录输入文件哈希和 20000 字符截断信息', async () => {
+  const root = await fixture();
+  const source = 'a'.repeat(20005);
+  await fs.writeFile(path.join(root, 'analysis/source.txt'), source);
+  const inputPath = path.join(root, 'analysis/input.json');
+  const input = JSON.parse(await fs.readFile(inputPath, 'utf8'));
+  input.files = ['analysis/source.txt'];
+  await fs.writeFile(inputPath, JSON.stringify(input));
+  const record = await runSmartTask({
+    input: 'analysis/input.json',
+    output: 'analysis/output.json',
+    workdir: root
+  }, async ({ files }) => {
+    assert.equal(files.length, 1);
+    return { items: [], summary: '完成初筛' };
+  });
+  assert.equal(record.source_files.length, 1);
+  assert.equal(record.source_files[0].bytes, 20005);
+  assert.equal(record.source_files[0].sha256, require('node:crypto').createHash('sha256').update(source).digest('hex'));
+  assert.equal(record.source_files[0].truncated, true);
+  assert.equal(record.source_files[0].sent_text_characters, 20000);
+});
+
 test('disabled 策略不会调用模型', async () => {
   const root = await fixture();
   const inputPath = path.join(root, 'analysis/input.json');
