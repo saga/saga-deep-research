@@ -19,6 +19,8 @@ jobs:
         run: npm ci
       - name: 测试 Smart Function 任务策略
         run: npm run test:smart-task
+      - name: 测试报告 Advisor 审阅策略
+        run: npm run test:report-advisor
       - name: 测试 Markdown 结构解析
         run: npm run test:markdown
       - name: 测试研究指标

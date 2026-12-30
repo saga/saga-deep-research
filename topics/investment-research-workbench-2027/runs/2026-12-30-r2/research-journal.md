@@ -85,3 +85,11 @@
 - 摘要：完成 Gate 6 与最终交付收尾：状态同步 completed、更新 handoff、报告与审查记录哈希一致
 - 文件：runs/2026-12-30-r2/report.md、runs/2026-12-30-r2/no-ai-slop-review.json、runs/2026-12-30-r2/gate-reviews.md、runs/2026-12-30-r2/source-index.md
 - 记录方式：research:checkpoint
+
+
+## 2026-12-30T08:01:02.473Z
+- 类型：decision
+- 摘要：撤销 W1–W4 主观评分加权模型，改用定性条件决策框架。
+- 详情：用户指出 4.55、4.50 等数字没有决策价值。确认其输入分数与权重均由作者主观设定，没有观测数据、用户调查或机构成本数据支撑；加权结果与临界权重只能制造精确外观。本轮删除报告、分析、洞察图与 Claim-Evidence Matrix 中全部此类数字、权重与排名，改为明确适用条件、前置要求、代价、风险和实测计划。
+- 文件：runs/2026-12-30-r2/report.md、runs/2026-12-30-r2/analysis.md、runs/2026-12-30-r2/insight-map.md、runs/2026-12-30-r2/claim-evidence-matrix.md
+- 记录方式：research:checkpoint

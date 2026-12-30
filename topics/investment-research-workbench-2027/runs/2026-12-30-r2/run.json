@@ -2,9 +2,9 @@
   "schema_version": "1.0.0",
   "run_id": "2026-12-30-r2",
   "kind": "rerun",
-  "status": "completed",
+  "status": "in_progress",
   "started_at": "2026-12-30T01:19:17.334Z",
-  "completed_at": "2026-12-30T01:42:19.680527+00:00",
+  "completed_at": null,
   "previous_run": {
     "run_id": "2026-12-30",
     "path": "runs/2026-12-30/",
@@ -21,16 +21,28 @@
       "normal": null,
       "power": null
     },
-    "actual_execution": "主 Agent（Creator，当前宿主会话模型）执行检索/分析/写稿；Gate 由独立上下文 general-purpose 子代理只读执行（same-model-independent-context）",
+    "actual_execution": "主 Agent（Creator，当前宿主会话模型）执行检索/分析/写稿；Gate 由独立上下文 general-purpose 子代理只读执行（same-model-independent-context）；本轮 Advisor 代码与报告修订已写入 main，Advisor 模型调用及最终 Gate 5 未执行，需在配置 Creator 实际模型与数据策略后运行。",
     "limits": [],
     "persistence": {
       "status": "active",
       "journal_path": "runs/2026-12-30-r2/research-journal.md"
     },
-    "checkpoint_count": 16,
-    "last_checkpoint_at": "2026-12-30T01:42:20.155Z",
-    "last_checkpoint_type": "handoff",
-    "last_checkpoint_summary": "完成 Gate 6 与最终交付收尾：状态同步 completed、更新 handoff、报告与审查记录哈希一致"
+    "checkpoint_count": 17,
+    "last_checkpoint_at": "2026-12-30T08:01:02.473Z",
+    "last_checkpoint_type": "decision",
+    "last_checkpoint_summary": "撤销无依据的主观评分加权排名，改为定性条件选型；重开报告审查。",
+    "reopen_history": [
+      {
+        "at": "2026-12-30T08:01:02.473Z",
+        "reason": "用户指出 W1–W4 主观 1–5 分加权比较没有决策价值；撤销全部伪定量排名，改为条件性定性选型分析，并重做报告审查。",
+        "invalidates": [
+          "report",
+          "no-ai-slop-review",
+          "gate-5",
+          "delivery"
+        ]
+      }
+    ]
   },
   "outputs": [
     {

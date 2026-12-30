@@ -79,6 +79,19 @@ Smart Function 通过 smart:task 提供可审计的脚本入口。它只处理�
 
 Smart Function 的输出不是独立审核，不得作为 Gate 决策的唯一依据。preferred 失败后可由宿主 Agent 接续；required 失败必须如实阻塞。详细格式见 docs/smart-function.md。
 
+## 正式报告的独立 Advisor 审阅
+
+正式研究报告完成初稿、引用检查和报告质量自检后，在最终 Gate 5 前默认尝试一次强模型 Advisor 审阅。调用命令见 docs/smart-function.md 的“报告顾问”部分。
+
+- 输入包含当前 report.md、analysis.md、insight-map.md 和 claim-evidence-matrix.md；如需补充来源索引，只提供与核心结论有关的可公开材料。所有材料须已落盘，绝不把 raw/original 作为输入或输出目录。
+- 默认 execution_policy 为 preferred。研究材料允许外部处理时，明确使用 public-research-material；只有用户明确批准本次外部处理时才使用 user-approved-external-processing；local-only 禁止调用。
+- Advisor 使用独立会话和 power/strong 模型。必须准确提供 REPORT_ADVISOR_WORKER_MODEL 与 REPORT_ADVISOR_WORKER_PROVIDER，不能用 auto 或猜测当前模型。WorkBuddy 限定只可调用 StructuredOutput；Copilot 会话设置空工具列表。
+- Advisor 以结构化 finding 返回问题位置、证据、影响和修改建议。Creator 必须回到研究文件核对每条 finding，记录采纳或拒绝理由；不能把顾问自述或 confidence 直接当作事实。
+- preferred 不可用或调用失败时，持久化 skipped/failed 记录及原因，Creator 继续常规审核；required 只有在用户明确要求必须调用时使用，失败即 BLOCKED。
+- Advisor 不负责最终报告写作，不负责 Gate 放行。Gate Agent 应独立核验来源和修订结果，不能把 Advisor 的结论当成自己的证据。
+
+报告顾问特别检查：研究洞察是否来自跨来源分析；事实、推断与未知是否分开；反证、适用条件和决策含义是否齐全；内部变量名或工具流水账是否泄漏；主观评分加权是否制造无依据排名；成本结论是否有实际工时与费用数据。没有观测数据、可复核评分依据和经验证权重时，使用条件式定性比较，不要创造评分表和伪精确临界值。
+
 ## 运行状态与全项目审计
 
 每个新运行使用生命周期契约 `2.0.0`。第一次 checkpoint 时，`run.json` 与 `context.json.execution.runs[]` 的状态必须从 `planned` 同步转为 `in_progress`；此后每次 checkpoint 都同步最新时间、数量和输出路径。Gate 不只检查文件存在，还会检查运行清单与共享上下文的状态、完成时间、checkpoint 数量和输出路径是否一致。

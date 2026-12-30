@@ -1,0 +1,75 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs/promises");
+const os=require("node:os");
+const path=require("node:path");
+const {REVIEW_SCHEMA,resolveConfiguration,runReportAdvisor}=require("./report-advisor");
+
+async function fixture(){
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),"report-advisor-"));
+ await fs.mkdir(path.join(root,"runs","test","analysis"),{recursive:true});
+ await fs.writeFile(path.join(root,"runs","test","report.md"),"# 报告\\n\\n结论段落。\\n");
+ await fs.writeFile(path.join(root,"runs","test","analysis","evidence.md"),"# 证据\\n\\n来源 S01。\\n");
+ return root;
+}
+function env(extra={}){
+ return {SMART_FUNC_ENABLED:"true",REPORT_ADVISOR_ENABLED:"true",REPORT_ADVISOR_PROVIDER:"workbuddy",
+  REPORT_ADVISOR_WORKER_PROVIDER:"host-agent",REPORT_ADVISOR_WORKER_MODEL:"claude-opus-5.5",
+  REPORT_ADVISOR_TIER:"power",REPORT_ADVISOR_EFFORT:"high",...extra};
+}
+function response(){
+ return {recommendation:"revise",executiveSummary:"报告需要修正一项分析方法问题。",strengths:["问题清楚。"],
+  findings:[{severity:"high",category:"quantitative-method",location:"L0010，方案比较章节",
+   issue:"将主观评分与自行设定权重相乘，制造了看似客观的排名。",
+   evidence:["report.md L0010","analysis.md §5.3"],impact:"数字缺少观测基础，可能误导读者。",
+   recommendation:"删除加权排名，改为条件式定性比较。"}],
+  alternatives:["等获得真实成本数据后再进行 TCO 比较。"],assumptions:["尚无机构级工时数据。"],
+  unresolvedQuestions:["目标租户的连接器权限尚未实测。"],confidence:0.82};
+}
+const options=(root,extra={})=>({workdir:root,report:"runs/test/report.md",contextFiles:["runs/test/analysis/evidence.md"],
+ output:"runs/test/report-advisor-review.json",dataPolicy:"public-research-material",executionPolicy:"preferred",...extra});
+
+test("独立 power 会话返回严格结构化的报告审阅建议",async()=>{
+ const root=await fixture();let called=false;
+ const result=await runReportAdvisor(options(root),async req=>{
+  called=true;assert.equal(req.provider,"workbuddy");assert.equal(req.model,"minimax-m4");
+  assert.equal(req.tier,"power");assert.equal(req.effort,"high");
+  assert.deepEqual(req.thinking,{type:"enabled"});
+  assert.match(req.context.sources[0].content,/L0001 \\| # 报告/);
+  assert.equal(req.schema,REVIEW_SCHEMA);return response();
+ },env());
+ assert.equal(called,true);assert.equal(result.status,"completed");
+ assert.equal(result.independence,"independent-model");assert.equal(result.gate_decision,null);
+ assert.equal(result.human_or_host_review_required,true);
+ assert.match(result.report_sha256,/^[a-f0-9]{64}$/);
+});
+
+test("local-only 不调用外部模型；required 将其标记为 blocked",async()=>{
+ const root=await fixture();let called=false;
+ const skipped=await runReportAdvisor(options(root),async()=>{called=true;return response();},env());
+ assert.equal(called,false);assert.equal(skipped.status,"skipped");
+ const blocked=await runReportAdvisor(options(root,{output:"runs/test/required.json",dataPolicy:"local-only",executionPolicy:"required"}),async()=>response(),env());
+ assert.equal(blocked.status,"blocked");
+});
+
+test("没有 Worker 模型配对时不猜测模型并记录 skipped",async()=>{
+ const root=await fixture();
+ const result=await runReportAdvisor(options(root),async()=>response(),env({REPORT_ADVISOR_WORKER_MODEL:""}));
+ assert.equal(result.status,"skipped");assert.match(result.reason,/REPORT_ADVISOR_WORKER_MODEL/);
+});
+
+test("Copilot Advisor 不允许 auto",()=>{
+ const result=resolveConfiguration({REPORT_ADVISOR_PROVIDER:"copilot",REPORT_ADVISOR_WORKER_MODEL:"claude-opus-5.5",REPORT_ADVISOR_MODEL:"auto"});
+ assert.equal(result.available,false);assert.match(result.reason,/不能使用 auto/);
+});
+
+test("拒绝上下文路径越界",async()=>{
+ const root=await fixture(),outside=await fs.mkdtemp(path.join(os.tmpdir(),"advisor-outside-"));
+ await fs.writeFile(path.join(outside,"private.md"),"private");
+ await assert.rejects(runReportAdvisor(options(root,{contextFiles:[path.relative(root,path.join(outside,"private.md"))]}),async()=>response(),env()),/越界/);
+});
+
+test("Advisor 输出必须符合严格 Schema",()=>{
+ assert.throws(()=>REVIEW_SCHEMA.parse({recommendation:"accept"}));
+});

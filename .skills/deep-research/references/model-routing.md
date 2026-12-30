@@ -47,6 +47,14 @@ Smart Function 是独立于宿主 Agent 模型档位的辅助执行通道。先�
 - 对符合条件且存在批量/重复处理收益的任务，默认先尝试 Smart Function（preferred）；只有样本很少、数据策略不允许、成本不划算或运行环境不可用时才跳过，并记录原因。
 - 没有经评估的 Smart Function 结果时，主 Agent 继续使用宿主自身能力；不得为了使用工具而增加无价值调用。
 
+## 正式报告的 Advisor 审阅
+
+| 任务 | 默认档位 | 执行方式 | 边界 |
+|---|---|---|---|
+| 正式报告的独立顾问审阅 | Power / strong | Smart Function 独立会话；WorkBuddy power/strong 或显式配置的 Copilot 模型；要求 high effort/reasoning | 只提出结构化建议，不写报告、不调业务工具、不替代 Gate；必须绑定实际 Worker/Advisor 模型配对和数据策略 |
+
+报告顾问检查证据支撑、洞察和替代解释、量化方法、假精度、内部 ID 泄漏及 AI 套话。没有真实观测数据、可核查评分依据和经验证权重时，不做主观加权排名。报告修改后重新执行 no-ai-slop 和 Gate 5。
+
 ## 动态升级条件
 
 遇到以下情况时，从 Flash 升级 Normal，或从 Normal 升级 Power：

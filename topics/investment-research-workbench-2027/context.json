@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "context_id": "investment-research-workbench-2027",
-  "status": "completed",
+  "status": "reopened",
   "updated_at": "2026-12-30",
   "language": "zh-CN",
   "topic": {
@@ -584,7 +584,7 @@
         "path": "runs/2026-12-30-r2/",
         "manifest": "runs/2026-12-30-r2/run.json",
         "kind": "rerun",
-        "status": "completed",
+        "status": "in_progress",
         "started_at": "2026-12-30T01:19:17.334Z",
         "previous_run": {
           "run_id": "2026-12-30",
@@ -628,31 +628,35 @@
             "path": "runs/2026-12-30-r2/no-ai-slop-review.json"
           }
         ],
-        "last_checkpoint_at": "2026-12-30T01:42:20.155Z",
-        "checkpoint_count": 16,
-        "completed_at": "2026-12-30T01:42:19.680527+00:00"
+        "last_checkpoint_at": "2026-12-30T08:01:02.473Z",
+        "checkpoint_count": 17,
+        "completed_at": null,
+        "reopened_at": "2026-12-30T08:01:02.473Z"
       }
     ],
     "latest_checkpoint": {
       "run_id": "2026-12-30-r2",
-      "at": "2026-12-30T01:42:20.155Z",
-      "type": "handoff",
-      "summary": "完成 Gate 6 与最终交付收尾：状态同步 completed、更新 handoff、报告与审查记录哈希一致",
+      "at": "2026-12-30T08:01:02.473Z",
+      "type": "decision",
+      "summary": "撤销无依据的主观评分加权排名，改为定性条件选型；重开报告审查。",
       "journal_path": "runs/2026-12-30-r2/research-journal.md"
     }
   },
   "handoff": {
-    "current_summary": "已完成纠错重跑（run 2026-12-30-r2）并通过 Gate 0–6 与全部确定性检查。上一轮“两个参照物都对不上”已收回：Claude 官方支持完整 MCP Apps（侧栏/全屏/Artifacts 入口/嵌入自有 dashboard），豆包官方有工作台（截图首推金融投研工作台，插件走 MCP HTTP/STDIO，技能遵循 SKILL.md），但未见 MCP Apps ui:// 公开支持证据（限定已核查官方文档）。最新报告为 runs/2026-12-30-r2/report.md，旧报告仅留档追溯。",
+    "current_summary": "报告修订重开：已决定彻底删除 W1–W4 主观评分与加权排名，改为定性条件决策分析。旧 no-ai-slop 与 Gate 5 记录失效，需对新报告重新审核；报告 Advisor 为建议通道，不替代 Gate。",
     "next_actions": [
-      "登录豆包工作客户端实测「金融投研工作台」内置数据源、插件与效果，并向字节/火山索取企业自建工作台（定制工作台）开发者页面技术文档",
-      "在目标 Claude Team/Enterprise 租户实测自定义连接器的侧栏、Artifacts 入口点与嵌入网站可用性，验证一次性 token 登录桥接与降级方案",
-      "核对机构与 Anthropic 的 ZDR/CMEK 数据保留条款（ZDR 当前无法开统一体验、CMEK 2027-02-01 默认开启）及 Desktop on 3P 所选推理路径的数据流向",
-      "确认采购套餐中豆包 BYOK/DLP/审计导出/自建插件审核等能力的开通范围与内测状态"
+      "完成 Report Advisor 受限顾问审阅脚本与模型配对配置，并按当前公开材料策略尝试运行；未配置模型或数据策略时记录未调用原因",
+      "完成新版本 no-ai-slop 八项结构化语义自检，确保不以模型评分或自评 PASS 代替具体证据",
+      "重跑 check:citations、check:report-quality、check:topic 和研究工作目录 report Gate",
+      "由不同模型或独立审查上下文重新执行 Gate 5，审阅新的 report.md 并记录 SHA-256"
     ],
     "open_questions": [
       "机构类型（买方/卖方/量化）、所在法域与数据出境/出域约束",
       "现有 Snowflake 使用深度与前端工程团队规模（决定 A_plus 自建外壳的成本与节奏）",
-      "2027 年是否要求跨外部宿主分发、机构是否依赖 ZDR 合规条款"
-    ]
+      "2027 年是否要求跨外部宿主分发、机构是否依赖 ZDR 合规条款",
+      "客户实际采购、前端维护、人力投入与任务质量数据尚未获得；当前不能声称某一种宿主方案 TCO 更低。"
+    ],
+    "current_run_id": "2026-12-30-r2",
+    "current_run_status": "in_progress"
   }
 }

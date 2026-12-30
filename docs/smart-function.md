@@ -143,3 +143,29 @@ requested_model 表示请求配置，不保证是实际完成调用的模型；W
 - analyze-visual 仍可直接调用 Smart Function，也可使用 --prepare 让宿主 Agent 分析图像。
 - 新的 smart:task 是供 Deep Research 有条件调用的通用入口，不改变 Skills 平台无关的性质，不引入新的研究运行时。
 - Gate Agent 不使用 Smart Function 作独立审查；synthesis 不使用它作最终报告生成器。
+
+
+## 报告顾问（Report Advisor）
+
+正式研究报告在进入最终 Gate 5 前，默认尝试一次独立报告顾问审阅（Smart Function 的 preferred 策略）。这不是最终报告生成，也不是 Gate：顾问只返回结构化 finding 和修改建议，由 Creator 判断是否采纳；独立 Gate 仍需自行审查原始资料和修订后的报告。
+
+执行示例：
+
+    npm run report:advisor -- --workdir topics/<topic-slug> --report runs/<run-id>/report.md --context runs/<run-id>/analysis.md --context runs/<run-id>/insight-map.md --context runs/<run-id>/claim-evidence-matrix.md --output runs/<run-id>/report-advisor-review.json --data-policy public-research-material --policy preferred
+
+顾问输入包含报告、相关分析、洞察图和主张—证据矩阵。所有文件必须位于研究工作目录内，不允许使用 raw/original；不允许静默截断，输入文件会记录 SHA-256，报告正文会附行号。
+
+默认模型路由：
+- WorkBuddy 使用 power/strong 档位（当前档位模型为 minimax-m4）、high effort 和启用的 thinking。
+- Copilot 必须显式指定 REPORT_ADVISOR_MODEL，不接受 auto，并使用 high reasoning effort。
+- 必须提供 REPORT_ADVISOR_WORKER_MODEL 和 REPORT_ADVISOR_WORKER_PROVIDER，明确 Creator 的实际模型，以便记录 Worker/Advisor 配对和审查独立性。不能从环境读取实际 Worker 模型时，不猜模型名；preferred 记录 skipped，由 Creator 回退。
+- WorkBuddy 的调用只允许 StructuredOutput 工具，其他工具通过 canUseTool 明确拒绝；Copilot 会话设置 tools.availableTools=[]。两者均使用独立会话，不继承 Creator 的对话上下文。
+
+数据策略必须通过 --data-policy 显式指定：
+- public-research-material：仅用于可公开处理的研究材料。
+- user-approved-external-processing：用户已明确批准本次向外部模型发送的材料。
+- local-only：绝不调用外部模型；preferred 记录 skipped，required 标记 blocked。
+
+preferred 调用失败或配置不可用时，输出文件保留 skipped/failed 及原因，由 Creator 回退；required 失败标记 BLOCKED。Advisor 输出经过 Zod 严格结构校验，包含 recommendation、strengths、findings、alternatives、assumptions、unresolvedQuestions 和 confidence。confidence 只是顾问的自我评估，不是通过分数。
+
+Creator 必须逐项处理 findings，并记录采纳/拒绝原因；顾问不能自行修改报告、调用业务工具或签发 Gate 决定。报告发生修改后，必须重新运行 no-ai-slop、引用/结构检查，并重新执行 Gate 5。

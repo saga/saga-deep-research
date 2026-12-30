@@ -5,6 +5,8 @@ const { CopilotClient, RuntimeConnection } = require('@microsoft/copilot-sdk');
 class CopilotProvider {
   constructor(options = {}) {
     this.model = options.model || process.env.COPILOT_MODEL || 'auto';
+    this.reasoningEffort = options.reasoningEffort || '';
+    this.systemPrompt = options.systemPrompt || '';
     const defaultHome = path.join(os.homedir(), '.saga-deep-research', 'copilot');
     this.client = new CopilotClient({
       mode: 'empty',
@@ -27,6 +29,8 @@ class CopilotProvider {
     try {
       this.session = await this.client.createSession({
         model: this.model,
+        ...(this.reasoningEffort ? { inference: { reasoningEffort: this.reasoningEffort } } : {}),
+        ...(this.systemPrompt ? { systemMessage: { mode: 'replace', content: this.systemPrompt } } : {}),
         tools: { availableTools: [] },
       });
     } catch (error) {

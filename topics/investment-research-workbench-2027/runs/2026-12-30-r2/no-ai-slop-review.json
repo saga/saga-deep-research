@@ -8,7 +8,10 @@
   "checked_at": "2026-12-30T01:40:25.903Z",
   "eval_passed": true,
   "deterministic_passed": true,
-  "passed": true,
+  "passed": false,
   "warning_count": 0,
-  "warnings": []
+  "warnings": [],
+  "review_status": "invalidated_by_report_revision",
+  "invalidated_at": "2026-12-30T08:01:02.473Z",
+  "invalidated_reason": "原报告语义审查未识别主观评分与权重制造伪精度的问题；报告已实质修改，旧哈希记录不得继续用于放行。"
 }

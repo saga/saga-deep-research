@@ -24,3 +24,11 @@
 - `sources` 阶段：Gate 2 与 Gate 3 由独立审查者 `gate-r2-sources` 审查，均为 `PASS_WITH_ACTIONS`（各 3 Minor 全部修订关闭；补建 WS-17 错误记录、修正 S05/S47/S51 行、S07 标历史对照、manifest 补 `actual_path`）；`gate:research -- sources` 通过。
 - `analysis` 阶段：Gate 4 由独立审查者 `gate-r2-analysis` 审查，`PASS_WITH_ACTIONS`（4 Minor 全部修复并用 Python 复核列序与 W1–W4 全部数值）；`gate:research -- analysis` 通过。
 - `research_synthesis` 阶段：`runs/2026-12-30-r2/report.md` 写入后执行了 `.skills/no-ai-slop/SKILL.md` 与 `eval.md` 去 AI 腔编辑与自检，运行 `check:no-ai-slop --record ... --eval-passed` 生成哈希绑定记录（0 error、0 warning），`check:report-quality`、`check:citations`、`check:topic` 全部通过并完成 `report` checkpoint。已提交独立 Gate 5 审查者 `gate-r2-report` 只读审查。
+
+
+## 报告定量模型撤销与审阅流程修订
+
+- 用户指出此前 W1–W4 的 1–5 分主观评分及加权得分没有决策价值。复核确认不存在足以支撑该量化模型的真实评分数据或经验证权重。
+- 删除报告、分析、洞察图与 Claim-Evidence Matrix 中的评分数字、权重表、敏感性临界点和“方案反超”结论。后续仅用定性条件说明适用场景、前提、代价、风险和验证动作。
+- 成本比较改为采集清单：自有前端开发/年度维护工时、宿主/连接器/网关费用、安全评审与集成工时、实际任务耗时和返工、引用/审计完整性。未有机构实测数据前不作 TCO 排名。
+- 报告的旧 Gate 5 与 no-ai-slop 审查哈希已失效，需对新版本重新审核。

@@ -32,7 +32,7 @@ function parseStructuredOutput(text) {
 }
 
 function createProvider(name, model, extra = {}) {
-  if (name === 'copilot') return new CopilotProvider({ model });
+  if (name === 'copilot') return new CopilotProvider({ model, ...extra });
   if (name === 'workbuddy') return new WorkbuddyProvider({ model, ...extra });
   throw new Error('不支持的 Smart Function provider：' + name + '（支持 copilot、workbuddy）');
 }
@@ -73,7 +73,7 @@ function createUntrustedEnvelope(context, fileContents, attachments) {
 }
 
 /** 将调用方任务与不可信资料分开；不执行 OCR。 */
-async function smartFunc({prompt,context=null,files=[],schema,model,provider,timeoutMs,tier,effort,thinking,systemPrompt}={}) {
+async function smartFunc({prompt,context=null,files=[],schema,model,provider,timeoutMs,tier,effort,thinking,reasoningEffort,systemPrompt}={}) {
   if(!prompt||!prompt.trim()) throw new TypeError('prompt is required');
   const attachments=[],fileContents=[];
   for(const file of files) {
