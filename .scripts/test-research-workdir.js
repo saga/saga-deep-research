@@ -50,7 +50,7 @@ test("analysis 阶段要求 Gate 2/3 先放行、Gate 4 在分析 checkpoint 后
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-gate-order"});
  const runDir=path.join(f.topicDir,"runs","run-gate-order");
  for(const name of ["analysis.md","claim-evidence-matrix.md","report-brief.md"])fs.writeFileSync(path.join(runDir,name),"分析产物");
- fs.writeFileSync(path.join(runDir,"insight-map.md"),"| ID | 洞察 |\n|---|---|\n| I01 | a |\n| I02 | b |\n| I03 | c |\n");
+ fs.writeFileSync(path.join(runDir,"insight-map.md"),"| ID | 洞察命题 | 核心证据 | 详情定位 |\n|---|---|---|---|\n| I01 | 第一个可追溯判断 | S01 | I01 |\n| I02 | 第二个可追溯判断 | S02 | I02 |\n| I03 | 第三个可追溯判断 | S03 | I03 |\n");
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-gate-order",type:"analysis",summary:"分析完成",paths:["runs/run-gate-order/analysis.md","runs/run-gate-order/claim-evidence-matrix.md","runs/run-gate-order/insight-map.md","runs/run-gate-order/report-brief.md"],now:new Date("2026-12-30T10:00:00.000Z")});
  let result=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"analysis",runId:"run-gate-order"});
  assert.equal(result.passed,false);assert.ok(result.errors.some(x=>x.includes("Gate 2")));assert.ok(result.errors.some(x=>x.includes("Gate 3")));assert.ok(result.errors.some(x=>x.includes("Gate 4")));
@@ -156,3 +156,4 @@ test("Gate 5 决策绑定报告 SHA-256，报告修改后旧放行失效",()=>{
  assert.equal(isUtcIsoTimestamp("2026-12-30T18:00:00+08:00"),false);
  fs.rmSync(dir,{recursive:true,force:true});
 });
+
