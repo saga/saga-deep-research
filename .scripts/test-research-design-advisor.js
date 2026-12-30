@@ -211,6 +211,26 @@ test("local-only 或未配置数据策略时 Advisor 只写入 skipped 记录，
   assert.equal(called, false);
 });
 
+test("计划变更后的 Advisor Power 调用受每轮预算上限约束", async () => {
+  const root = await fixture();
+  const env = { ...rootEnv, RESEARCH_ADVISOR_MAX_CALLS_PER_RUN: "1" };
+  let calls = 0;
+  const first = await prepareResearchDesignAdvisorForRun({
+    workdir: root, runId: "test", env,
+    smartFuncImpl: async () => { calls += 1; return result(); },
+  });
+  assert.equal(first.status, "completed");
+  await fs.appendFile(path.join(root, "runs/test/research-plan.md"), "\\n## 新方向\\n新增一个范围。\\n");
+  const second = await prepareResearchDesignAdvisorForRun({
+    workdir: root, runId: "test", env,
+    smartFuncImpl: async () => { calls += 1; return result(); },
+  });
+  assert.equal(second.status, "skipped");
+  assert.match(second.reason, /达到调用上限/);
+  assert.equal(calls, 1);
+  assert.deepEqual(second.record.advisor_call_budget, { maximum: 1, usedBeforeCall: 1 });
+});
+
 test("通用 Advisor 路由支持专属配置并校验 Worker/Advisor 不能是同一模型", () => {
   const config = resolveAdvisorConfiguration("RESEARCH_ADVISOR", rootEnv, null);
   assert.equal(config.available, true);
