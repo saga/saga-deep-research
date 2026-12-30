@@ -5,6 +5,7 @@ const fsSync = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const crypto = require('node:crypto');
+const { appendExecutionEvent } = require('./lib/execution-events');
 
 // Node 在进程启动时读取 NODE_USE_ENV_PROXY / NODE_EXTRA_CA_CERTS / NODE_TLS_REJECT_UNAUTHORIZED；
 // 显式参数通过重新执行自身把这些变量注入进程环境，避免依赖外部调用方设置。
@@ -181,7 +182,7 @@ async function probeUrl(options) {
   if (!response.ok) { const error = new Error('请求失败：HTTP ' + response.status + ' ' + response.statusText); error.http_status = response.status; error.final_url = response.url; error.content_type = contentType; throw error; }
   const raw = Buffer.from(await response.arrayBuffer());
   if (raw.length > options.maxBytes) throw new Error('响应超过 --max-bytes 限制：' + raw.length + ' 字节');
-  const isHtml = contentType.includes('text/html') || /^\s*<!doctype html|<html\b/i.test(raw.toString('utf8', 0, 512));
+  const isHtml = contentType.includes('text/html') || /^\s*(?:<!doctype html|<html\b)/i.test(raw.toString('utf8', 0, 512));
   const images = [];
   const body = isHtml ? htmlToMarkdown(raw.toString('utf8'), { ...options, imagesDir: '$probe' }, images) : raw.toString('utf8');
   const uniqueImages = [...new Set(images)];
@@ -235,22 +236,37 @@ async function captureOne(options) {
   const raw = Buffer.from(await response.arrayBuffer());
   if (!response.ok) { const error = new Error('请求失败：HTTP ' + response.status + ' ' + response.statusText); error.http_status = response.status; error.final_url = response.url; error.content_type = contentType; throw error; }
   if (raw.length > options.maxBytes) throw new Error('响应超过 --max-bytes 限制：' + raw.length + ' 字节');
-  const isHtml = contentType.includes('text/html') || /^\\s*<!doctype html|<html\\b/i.test(raw.toString('utf8', 0, 512));
-  if (isHtml && !options.markdown) throw new Error('响应是 HTML；保存为 Markdown 需加 --markdown，或改用官方 Markdown 源码 URL。');
-  const images = [];
-  let body = isHtml ? htmlToMarkdown(raw.toString('utf8'), options, images) : raw.toString('utf8');
-  const referenced = [...new Set([...body.matchAll(/DRIMGTOKEN(\\d+)END/g)].map((m) => images[Number(m[1])]).filter(Boolean))];
-  if (options.imagesDir && referenced.length) {
-    const map = await downloadImages(referenced, options.imagesDir, options.output, options.timeout, options.maxBytes);
-    body = body.replace(/DRIMGTOKEN(\\d+)END/g, (_, i) => map.get(images[Number(i)]) || '');
+  const isHtml = contentType.includes('text/html') || /^\\s*(?:<!doctype html|<html\\b)/i.test(raw.toString('utf8', 0, 512));
+  if (options.sourceHeader && isHtml && !options.markdown) throw new Error('--source-header 用于派生文本；保存原始 HTML 时请省略该参数或添加 --markdown。');
+  const startedAt = Date.now();
+  let bytes = raw;
+  let representation = 'response_body';
+  let imageCount = 0;
+  if (isHtml && options.markdown) {
+    const images = [];
+    let body = htmlToMarkdown(raw.toString('utf8'), options, images);
+    const referenced = [...new Set([...body.matchAll(/DRIMGTOKEN(\\d+)END/g)].map((m) => images[Number(m[1])]).filter(Boolean))];
+    if (options.imagesDir && referenced.length) {
+      const map = await downloadImages(referenced, options.imagesDir, options.output, options.timeout, options.maxBytes);
+      body = body.replace(/DRIMGTOKEN(\\d+)END/g, (_, i) => map.get(images[Number(i)]) || '');
+    }
+    if (options.sourceHeader) body = 'Source: ' + options.url + '\n\n' + body;
+    bytes = Buffer.from(body, 'utf8');
+    representation = 'html_to_markdown';
+    imageCount = options.imagesDir ? referenced.length : 0;
+  } else if (options.sourceHeader) {
+    if (!contentType.startsWith('text/')) throw new Error('--source-header 只能用于文本响应；二进制原始响应不能添加文本头。');
+    bytes = Buffer.from('Source: ' + options.url + '\n\n' + raw.toString('utf8'), 'utf8');
+    representation = 'response_body_with_source_header';
   }
-  if (options.sourceHeader) body = 'Source: ' + options.url + '\n\n' + body;
-  const bytes = Buffer.from(body, 'utf8'),tmp = options.output + '.tmp-' + process.pid;
+  const tmp = options.output + '.tmp-' + process.pid;
   await fs.writeFile(tmp, bytes);await fs.rename(tmp, options.output);
-  return {request_url:options.url,final_url:response.url,http_status:response.status,content_type:contentType,captured_at:capturedAt,
+  const result = {request_url:options.url,final_url:response.url,http_status:response.status,content_type:contentType,captured_at:capturedAt,
     response_bytes:raw.length,response_sha256:crypto.createHash('sha256').update(raw).digest('hex'),output_path:options.output,
     output_bytes:bytes.length,output_sha256:crypto.createHash('sha256').update(bytes).digest('hex'),
-    representation:isHtml&&options.markdown?'html_to_markdown':'response_body',image_count:options.imagesDir?referenced.length:0,status:'captured'};
+    representation,image_count:imageCount,status:'captured',duration_ms:Date.now()-startedAt};
+  if (!options.batchFile) await appendExecutionEvent({workdir:process.cwd(),references:[options.output],event:{event_type:'source_capture',status:'captured',request_url:options.url,final_url:response.url,content_type:contentType,response_bytes:raw.length,response_sha256:result.response_sha256,output_ref:path.relative(process.cwd(),options.output).split(path.sep).join('/'),duration_ms:result.duration_ms}});
+  return result;
 }
 function isRetryableCaptureError(error) {
   if (!error) return false;
@@ -286,13 +302,15 @@ async function runBatch(options) {
   if(outputs.has(options.manifest))throw new Error('manifest 路径与某个下载输出路径冲突：'+options.manifest);
   if(!options.force){try{await fs.access(options.manifest);throw new Error('manifest 已存在，使用 --force 覆盖：'+options.manifest);}catch(error){if(error.code!=='ENOENT')throw error;}}
   const results=new Array(entries.length);let cursor=0;
-  async function worker(){while(cursor<entries.length){const index=cursor++,item=entries[index],captureOptions={...options,...item,imagesDir:null};let lastError=null,attempts=0;
+  async function worker(){while(cursor<entries.length){const index=cursor++,item=entries[index],captureOptions={...options,...item,imagesDir:null};const taskStartedAt=Date.now();let lastError=null,attempts=0;
     for(let attempt=0;attempt<=options.retries;attempt++){
       attempts++;
       try{results[index]=await captureOne(captureOptions);results[index].index=index+1;results[index].attempts=attempts;lastError=null;break;}
       catch(error){lastError=error;if(attempt>=options.retries||!isRetryableCaptureError(error))break;}
     }
-    if(lastError)results[index]={index:index+1,request_url:item.url,final_url:lastError.final_url||null,http_status:lastError.http_status||null,content_type:lastError.content_type||null,output_path:item.output,captured_at:new Date().toISOString(),status:'failed',attempts,error:lastError.message};
+    if(lastError)results[index]={index:index+1,request_url:item.url,final_url:lastError.final_url||null,http_status:lastError.http_status||null,content_type:lastError.content_type||null,output_path:item.output,captured_at:new Date().toISOString(),status:'failed',attempts,error:lastError.message,duration_ms:Date.now()-taskStartedAt};
+    else results[index].duration_ms=Date.now()-taskStartedAt;
+    await appendExecutionEvent({workdir:process.cwd(),references:[options.batchFile],event:{event_type:'source_capture',status:results[index].status,request_url:item.url,final_url:results[index].final_url||null,http_status:results[index].http_status||null,content_type:results[index].content_type||null,response_bytes:results[index].response_bytes||null,response_sha256:results[index].response_sha256||null,output_ref:path.relative(process.cwd(),item.output).split(path.sep).join('/'),attempts,duration_ms:results[index].duration_ms,error:results[index].error||null}});
   }}
   await Promise.all(Array.from({length:Math.min(options.concurrency,entries.length)},()=>worker()));
   const manifest={schema_version:'1.0.0',batch_file:options.batchFile,captured_at:new Date().toISOString(),request_count:results.length,
@@ -310,7 +328,7 @@ async function main() {
       '      node .scripts/save-url.js --verify <markdown...>            校验 Source 头、图片引用与占位 token\n' +
       '      node .scripts/save-url.js --batch <list.json> [--manifest <file>] [--concurrency 4] [--retries 1] [--markdown] [--proxy ...]\n' +
       '批量清单支持 JSON 数组或 { requests: [...] }；每项包含 url、output，可单独设置 markdown/sourceHeader。\n' +
-      '直接流式保存 URL 响应到指定文件，不经过模型上下文。HTML 需显式加 --markdown 做轻量转换，保留全部原始内容、不做正文裁剪；纯文本/Markdown 直接保存。\n' +
+      '直接流式保存 URL 响应原始字节，不经过模型上下文；HTML 默认保存原始字节，只有显式添加 --markdown 才转换为派生 Markdown。PDF 等二进制始终按原始字节保存。\n' +
       '--images-dir 下载页面图片到指定目录并改写为相对路径；不传时保留原始图片 URL。\n' +
       '代理：--proxy http://127.0.0.1:10809，或启动时设置 NODE_USE_ENV_PROXY=1 与 HTTPS_PROXY/HTTP_PROXY（不支持 SOCKS）。\n' +
       '证书：--ca <pem> 追加自定义 CA（等价 NODE_EXTRA_CA_CERTS）；--insecure 跳过校验（等价 NODE_TLS_REJECT_UNAUTHORIZED=0）。不支持客户端证书。\n' +

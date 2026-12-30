@@ -70,6 +70,50 @@ test("批量捕获写入逐项状态、最终 URL 和 SHA-256 manifest", async (
   assert.doesNotMatch(probe.stderr, /contentType is not defined|Cannot access/);
 });
 
+test("HTML 默认保留原始字节；PDF 不经 UTF-8 转码；--markdown 才转换 HTML", async (t) => {
+  const html = Buffer.from("<!doctype html><html><body><h1>原始标题</h1></body></html>", "utf8");
+  const pdf = Buffer.from([0x25,0x50,0x44,0x46,0x2d,0x31,0x2e,0x37,0x00,0xff,0x80,0x01,0x02]);
+  const image = Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00,0xff]);
+  const server = http.createServer((req, res) => {
+    if (req.url === "/html") { res.writeHead(200, {"content-type":"text/html; charset=utf-8"}); res.end(html); return; }
+    if (req.url === "/pdf") { res.writeHead(200, {"content-type":"application/pdf"}); res.end(pdf); return; }
+    if (req.url === "/html-image") { res.writeHead(200, {"content-type":"text/html; charset=utf-8"}); res.end('<html><body><img src="/pixel.png" alt="logo"></body></html>'); return; }
+    if (req.url === "/pixel.png") { res.writeHead(200, {"content-type":"image/png"}); res.end(image); return; }
+    res.writeHead(404); res.end("not found");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const base = "http://127.0.0.1:" + server.address().port;
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "save-url-bytes-"));
+  t.after(() => fs.rm(dir, {recursive:true,force:true}));
+  const script = path.join(__dirname, "save-url.js");
+
+  const rawHtmlPath = path.join(dir, "page.html");
+  let result = await run(process.execPath, [script, base + "/html", rawHtmlPath]);
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  assert.deepEqual(await fs.readFile(rawHtmlPath), html);
+
+  const markdownPath = path.join(dir, "page.md");
+  result = await run(process.execPath, [script, base + "/html", markdownPath, "--markdown"]);
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  assert.match(await fs.readFile(markdownPath, "utf8"), /# 原始标题/);
+  assert.doesNotMatch(await fs.readFile(markdownPath, "utf8"), /<html>/);
+
+  const pdfPath = path.join(dir, "paper.pdf");
+  result = await run(process.execPath, [script, base + "/pdf", pdfPath]);
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  assert.deepEqual(await fs.readFile(pdfPath), pdf);
+
+  const imageDir = path.join(dir, "images");
+  const imageMarkdown = path.join(dir, "image.md");
+  result = await run(process.execPath, [script, base + "/html-image", imageMarkdown, "--markdown", "--images-dir", imageDir]);
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  const converted = await fs.readFile(imageMarkdown, "utf8");
+  assert.match(converted, /!\[logo\]\(images\/image-01\.png\)/);
+  assert.doesNotMatch(converted, /DRIMGTOKEN\d+END/);
+  assert.deepEqual(await fs.readFile(path.join(imageDir, "image-01.png")), image);
+});
+
 test("批量清单拒绝无效 URL 或缺少输出路径", async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "save-url-invalid-"));
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
