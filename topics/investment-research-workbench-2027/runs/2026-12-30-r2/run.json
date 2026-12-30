@@ -21,16 +21,16 @@
       "normal": null,
       "power": null
     },
-    "actual_execution": "主 Agent（Creator，当前宿主会话模型）执行检索/分析/写稿；Gate 由独立上下文 general-purpose 子代理只读执行（same-model-independent-context）；本轮 Advisor 代码与报告修订已写入 main，Advisor 模型调用及最终 Gate 5 未执行，需在配置 Creator 实际模型与数据策略后运行。",
+    "actual_execution": "Creator 已完成报告修订与 same-model-self-review；no-ai-slop 确定性扫描、引用检查、报告质量 Gate、报告专属回归在 GitHub Actions #152 通过。Advisor 代码与测试已合并，但实际 Advisor 模型调用尚未执行（缺少宿主提供的 Worker provider/model 元数据及外部模型运行时）；当前版本 Gate 5 尚未执行。",
     "limits": [],
     "persistence": {
       "status": "active",
       "journal_path": "runs/2026-12-30-r2/research-journal.md"
     },
-    "checkpoint_count": 17,
-    "last_checkpoint_at": "2026-12-30T08:01:02.473Z",
-    "last_checkpoint_type": "decision",
-    "last_checkpoint_summary": "撤销无依据的主观评分加权排名，改为定性条件选型；重开报告审查。",
+    "checkpoint_count": 18,
+    "last_checkpoint_at": "2026-12-30T08:23:51.446Z",
+    "last_checkpoint_type": "report",
+    "last_checkpoint_summary": "定性选型报告与八项 no-ai-slop 自检已落盘，报告 SHA-256 已绑定；独立 Advisor 与 Gate 5 仍待运行。",
     "reopen_history": [
       {
         "at": "2026-12-30T08:01:02.473Z",

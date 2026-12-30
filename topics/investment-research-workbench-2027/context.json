@@ -628,33 +628,45 @@
             "path": "runs/2026-12-30-r2/no-ai-slop-review.json"
           }
         ],
-        "last_checkpoint_at": "2026-12-30T08:01:02.473Z",
-        "checkpoint_count": 17,
+        "last_checkpoint_at": "2026-12-30T08:23:51.446Z",
+        "checkpoint_count": 18,
         "completed_at": null,
         "reopened_at": "2026-12-30T08:01:02.473Z"
       }
     ],
     "latest_checkpoint": {
       "run_id": "2026-12-30-r2",
-      "at": "2026-12-30T08:01:02.473Z",
-      "type": "decision",
-      "summary": "撤销无依据的主观评分加权排名，改为定性条件选型；重开报告审查。",
-      "journal_path": "runs/2026-12-30-r2/research-journal.md"
+      "at": "2026-12-30T08:23:51.446Z",
+      "type": "report",
+      "summary": "定性选型报告与八项 no-ai-slop 自检已落盘，报告 SHA-256 已绑定；独立 Advisor 与 Gate 5 仍待运行。",
+      "journal_path": "runs/2026-12-30-r2/research-journal.md",
+      "report_sha256": "f29e67b292560131ecc757a533d7279a564f4f4f39a6aa0c81d4eb046b0815fc",
+      "files": [
+        "runs/2026-12-30-r2/report.md",
+        "runs/2026-12-30-r2/analysis.md",
+        "runs/2026-12-30-r2/insight-map.md",
+        "runs/2026-12-30-r2/claim-evidence-matrix.md",
+        "runs/2026-12-30-r2/no-ai-slop-eval.json",
+        "runs/2026-12-30-r2/no-ai-slop-review.json"
+      ]
     }
   },
   "handoff": {
-    "current_summary": "报告修订重开：已决定彻底删除 W1–W4 主观评分与加权排名，改为定性条件决策分析。旧 no-ai-slop 与 Gate 5 记录失效，需对新报告重新审核；报告 Advisor 为建议通道，不替代 Gate。",
+    "current_summary": "报告中的主观评分加权排名已经全部删除，改为有条件的定性选型；报告质量、引用、确定性 no-ai-slop、报告专属回归在 CI #152 通过。八项语义自检与当前 report SHA-256 绑定，但属于 same-model-self-review，不是独立 Gate。Advisor 代码已实现且单元测试通过，实际 Advisor 调用与新 Gate 5 尚未执行。",
     "next_actions": [
-      "完成 Report Advisor 受限顾问审阅脚本与模型配对配置，并按当前公开材料策略尝试运行；未配置模型或数据策略时记录未调用原因",
-      "完成新版本 no-ai-slop 八项结构化语义自检，确保不以模型评分或自评 PASS 代替具体证据",
-      "重跑 check:citations、check:report-quality、check:topic 和研究工作目录 report Gate",
-      "由不同模型或独立审查上下文重新执行 Gate 5，审阅新的 report.md 并记录 SHA-256"
+      "由宿主显式提供 Creator 实际 REPORT_ADVISOR_WORKER_PROVIDER 和 REPORT_ADVISOR_WORKER_MODEL；仓库脚本无法自行读取宿主当前模型",
+      "确认本次报告材料可使用 public-research-material 外发，或显式取得 user-approved-external-processing 批准；local-only 时保持不调用",
+      "在目标运行时执行 report:advisor，审阅模型配对与实际 provider/model 记录，逐条核验 findings 并记录采纳/拒绝理由",
+      "根据 Advisor 发现修订报告；如报告改动，重新生成八项语义自检、报告哈希、no-ai-slop 记录与 report checkpoint",
+      "由独立上下文/不同模型重新执行 Gate 5，重新核对原始证据、报告内容和 SHA-256；通过后再执行 Gate 6 与交付收尾"
     ],
     "open_questions": [
       "机构类型（买方/卖方/量化）、所在法域与数据出境/出域约束",
       "现有 Snowflake 使用深度与前端工程团队规模（决定 A_plus 自建外壳的成本与节奏）",
       "2027 年是否要求跨外部宿主分发、机构是否依赖 ZDR 合规条款",
-      "客户实际采购、前端维护、人力投入与任务质量数据尚未获得；当前不能声称某一种宿主方案 TCO 更低。"
+      "客户实际采购、前端维护、人力投入与任务质量数据尚未获得；当前不能声称某一种宿主方案 TCO 更低。",
+      "Advisor 当前缺少宿主显式传入的 Worker provider/model 元数据；需要用户/宿主运行环境填充，不可由仓库脚本猜测。",
+      "Advisor 输入的数据策略和外发授权尚未在目标运行时确认；未确认前不实际发送报告。"
     ],
     "current_run_id": "2026-12-30-r2",
     "current_run_status": "in_progress"
