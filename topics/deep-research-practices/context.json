@@ -225,8 +225,78 @@
     }
   ],
   "artifacts": {
-    "working_files": [],
-    "final_outputs": [],
+    "working_files": [
+      {
+        "type": "source-index",
+        "path": "runs/2026-12-30/source-index.md"
+      },
+      {
+        "type": "analysis",
+        "path": "runs/2026-12-30/analysis.md"
+      },
+      {
+        "type": "claim-evidence-matrix",
+        "path": "runs/2026-12-30/claim-evidence-matrix.md"
+      },
+      {
+        "type": "insight-map",
+        "path": "runs/2026-12-30/insight-map.md"
+      },
+      {
+        "type": "research-plan",
+        "path": "runs/2026-12-30/research-plan.md"
+      },
+      {
+        "type": "report-brief",
+        "path": "runs/2026-12-30/report-brief.md"
+      },
+      {
+        "type": "gate-reviews",
+        "path": "runs/2026-12-30/gate-reviews.md"
+      },
+      {
+        "type": "decision-log",
+        "path": "runs/2026-12-30/decision-log.md"
+      },
+      {
+        "type": "research-journal",
+        "path": "runs/2026-12-30/research-journal.md"
+      },
+      {
+        "type": "no-ai-slop-review",
+        "path": "runs/2026-12-30/no-ai-slop-review.json"
+      },
+      {
+        "type": "no-ai-slop-eval",
+        "path": "runs/2026-12-30/no-ai-slop-eval.json"
+      },
+      {
+        "type": "smart-function-preflight",
+        "path": "runs/2026-12-30/smart-function-preflight.json"
+      },
+      {
+        "type": "smart-task-input",
+        "path": "runs/2026-12-30/analysis/smart-tasks/question-challenge.input.json"
+      },
+      {
+        "type": "smart-task-output",
+        "path": "runs/2026-12-30/analysis/smart-tasks/question-challenge.output.json"
+      },
+      {
+        "type": "capture-urls",
+        "path": "runs/2026-12-30/analysis/capture-urls.json"
+      },
+      {
+        "type": "capture-urls-raw-html",
+        "path": "runs/2026-12-30/analysis/capture-urls-raw-html.json"
+      }
+    ],
+    "final_outputs": [
+      {
+        "type": "report",
+        "path": "runs/2026-12-30/report.md"
+      }
+    ],
     "external_references": []
   },
   "execution": {
@@ -346,7 +416,76 @@
           "mode": "new",
           "confirmed_by_user": false
         },
-        "outputs": [],
+        "outputs": [
+          {
+            "type": "report",
+            "path": "runs/2026-12-30/report.md"
+          },
+          {
+            "type": "source-index",
+            "path": "runs/2026-12-30/source-index.md"
+          },
+          {
+            "type": "analysis",
+            "path": "runs/2026-12-30/analysis.md"
+          },
+          {
+            "type": "claim-evidence-matrix",
+            "path": "runs/2026-12-30/claim-evidence-matrix.md"
+          },
+          {
+            "type": "insight-map",
+            "path": "runs/2026-12-30/insight-map.md"
+          },
+          {
+            "type": "research-plan",
+            "path": "runs/2026-12-30/research-plan.md"
+          },
+          {
+            "type": "report-brief",
+            "path": "runs/2026-12-30/report-brief.md"
+          },
+          {
+            "type": "gate-reviews",
+            "path": "runs/2026-12-30/gate-reviews.md"
+          },
+          {
+            "type": "decision-log",
+            "path": "runs/2026-12-30/decision-log.md"
+          },
+          {
+            "type": "research-journal",
+            "path": "runs/2026-12-30/research-journal.md"
+          },
+          {
+            "type": "no-ai-slop-review",
+            "path": "runs/2026-12-30/no-ai-slop-review.json"
+          },
+          {
+            "type": "no-ai-slop-eval",
+            "path": "runs/2026-12-30/no-ai-slop-eval.json"
+          },
+          {
+            "type": "smart-function-preflight",
+            "path": "runs/2026-12-30/smart-function-preflight.json"
+          },
+          {
+            "type": "smart-task-input",
+            "path": "runs/2026-12-30/analysis/smart-tasks/question-challenge.input.json"
+          },
+          {
+            "type": "smart-task-output",
+            "path": "runs/2026-12-30/analysis/smart-tasks/question-challenge.output.json"
+          },
+          {
+            "type": "capture-urls",
+            "path": "runs/2026-12-30/analysis/capture-urls.json"
+          },
+          {
+            "type": "capture-urls-raw-html",
+            "path": "runs/2026-12-30/analysis/capture-urls-raw-html.json"
+          }
+        ],
         "last_checkpoint_at": "2026-12-30T10:08:46.335Z",
         "checkpoint_count": 16,
         "completed_at": "2026-12-30T10:08:46.432Z"

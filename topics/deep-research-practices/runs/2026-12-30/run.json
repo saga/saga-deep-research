@@ -19,7 +19,7 @@
       "power": null
     },
     "model_tiers_note": "宿主暴露实际模型 hy4.1-flash（fast 档）；Smart Function preflight 选定 workbuddy / CodeBuddy CLI 与 hy4.1-flash fast 候选；Power 档 research-question-challenge 已运行并落盘；Gate 子代理配置 minimax-m4，但无法确认底层模型是否与 Creator 一致，故按独立性有限记录。",
-    "actual_execution": "宿主 Agent 执行检索、直接字节流原文抓取、证据分析、报告撰写与 no-ai-slop 自检；Smart Function 按 ADR-0031 做启动检测并运行一次 Power research-question-challenge 子任务；Gate 0-5 由 research-gate 子代理独立只读审查，按 independence=same-model-independent-context 记录。",
+    "actual_execution": "宿主 Agent 执行检索、直接字节流原文抓取、证据分析、报告撰写与 no-ai-slop 自检；Smart Function 按 ADR-0031 做启动检测并运行一次 Power research-question-challenge 子任务；Gate 0-5 由 research-gate 子代理独立只读审查，按 independence=same-model-independent-context 记录。 交付物路径清单于 2026-12-30 根据当前已提交文件事后补录；仅登记可核验的现存文件，不补造未发生的调用或执行数据。",
     "limits": [],
     "persistence": {
       "status": "completed",
@@ -32,7 +32,76 @@
     "last_checkpoint_summary": "Gate 0-6 全部通过；交付中文研究报告、30 行来源索引、6 条跨来源洞察与完整原始捕获，局限已如实披露",
     "completed_at": "2026-12-30T10:08:46.432Z"
   },
-  "outputs": [],
+  "outputs": [
+    {
+      "type": "report",
+      "path": "runs/2026-12-30/report.md"
+    },
+    {
+      "type": "source-index",
+      "path": "runs/2026-12-30/source-index.md"
+    },
+    {
+      "type": "analysis",
+      "path": "runs/2026-12-30/analysis.md"
+    },
+    {
+      "type": "claim-evidence-matrix",
+      "path": "runs/2026-12-30/claim-evidence-matrix.md"
+    },
+    {
+      "type": "insight-map",
+      "path": "runs/2026-12-30/insight-map.md"
+    },
+    {
+      "type": "research-plan",
+      "path": "runs/2026-12-30/research-plan.md"
+    },
+    {
+      "type": "report-brief",
+      "path": "runs/2026-12-30/report-brief.md"
+    },
+    {
+      "type": "gate-reviews",
+      "path": "runs/2026-12-30/gate-reviews.md"
+    },
+    {
+      "type": "decision-log",
+      "path": "runs/2026-12-30/decision-log.md"
+    },
+    {
+      "type": "research-journal",
+      "path": "runs/2026-12-30/research-journal.md"
+    },
+    {
+      "type": "no-ai-slop-review",
+      "path": "runs/2026-12-30/no-ai-slop-review.json"
+    },
+    {
+      "type": "no-ai-slop-eval",
+      "path": "runs/2026-12-30/no-ai-slop-eval.json"
+    },
+    {
+      "type": "smart-function-preflight",
+      "path": "runs/2026-12-30/smart-function-preflight.json"
+    },
+    {
+      "type": "smart-task-input",
+      "path": "runs/2026-12-30/analysis/smart-tasks/question-challenge.input.json"
+    },
+    {
+      "type": "smart-task-output",
+      "path": "runs/2026-12-30/analysis/smart-tasks/question-challenge.output.json"
+    },
+    {
+      "type": "capture-urls",
+      "path": "runs/2026-12-30/analysis/capture-urls.json"
+    },
+    {
+      "type": "capture-urls-raw-html",
+      "path": "runs/2026-12-30/analysis/capture-urls-raw-html.json"
+    }
+  ],
   "archive_audit": {
     "status": "partial",
     "note": "21 组 WebSearch 工具原样响应（raw/search-responses/WS-01..WS-21）、35 份原始来源文件（23 HTML + 12 PDF，raw/sources/）与对应派生文本均已落盘并逐条登记 SHA-256；索引 30 行登记的是各来源的主原始路径，另有 5 份 arXiv 摘要页 HTML（S12/S19/S20/S27/S28）及其 5 份派生 .md 作为补充副本保留在 raw/sources/ 与 derived/，仅在主路径列不重复登记。S14（HTTP 403）、S22/S24（fetch failed）未取得原文，S21/S25/S26 仅返回浏览器校验页标记为受限。无历史缺档。"
