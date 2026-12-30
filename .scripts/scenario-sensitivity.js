@@ -53,9 +53,9 @@ function analyze(config) {
     return {
       name: scenario.name,
       weights: scenario.weights,
-      scores,
+      scores: scores.map(item => ({ name: item.name, score: Number(item.score.toFixed(1)) })),
       winner: scores[0].name,
-      margin: Number((scores[0].score - scores[1].score).toFixed(6))
+      margin: Number((scores[0].score - scores[1].score).toFixed(1))
     };
   });
   let sensitivity = null;
@@ -77,7 +77,7 @@ function analyze(config) {
       alternative_b: item.alternative_b,
       vary_criterion: item.vary_criterion,
       other_weights: item.other_weights,
-      tie_weight: threshold !== null && threshold >= 0 && threshold <= 1 ? Number(threshold.toFixed(6)) : null,
+      tie_weight: threshold !== null && threshold >= 0 && threshold <= 1 ? Number(threshold.toFixed(3)) : null,
       interpretation: threshold === null ? "在此变化维度上不存在唯一临界点。" : threshold < 0 || threshold > 1 ? "在 0–1 的权重范围内不会打平。" : "当该维度权重达到 tie_weight 时，两方案加权分相同。"
     };
   }
