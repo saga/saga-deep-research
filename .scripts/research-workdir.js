@@ -274,6 +274,23 @@ if(run&&stage==="delivery"){
   if(Number.isFinite(handoff)&&Number.isFinite(completedAt)&&completedAt<handoff)errors.push("completed_at 早于最后 handoff checkpoint。");
   const slop=verifyNoAiSlopReview({reportPath:path.join(run.root,"report.md"),recordPath:path.join(run.root,"no-ai-slop-review.json"),requireSemanticEvidence:run.run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION});errors.push(...slop.errors.map(item=>"no-ai-slop Gate："+item));const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id,stage:"delivery"});errors.push(...check.errors.map(x=>"跨文件一致性检查失败："+x));}
 return{passed:errors.length===0,errors,warnings,runId:run&&run.id};}
+function summarizeModelTiers(runRoot){
+  const summary={flash:null,normal:null,power:null},file=path.join(runRoot,"execution-events.jsonl");
+  if(!fs.existsSync(file))return summary;
+  for(const [index,line] of fs.readFileSync(file,"utf8").split(/\r?\n/).entries()){
+    if(!line.trim())continue;
+    let event;
+    try{event=JSON.parse(line);}catch(error){throw new Error("execution-events.jsonl 第 "+(index+1)+" 行 JSON 无效："+error.message);}
+    if(event.event_type!=="model_call"||!["flash","normal","power"].includes(event.requested_tier))continue;
+    const tier=event.requested_tier;
+    const item=summary[tier]||(summary[tier]={call_count:0,providers:[],requested_models:[],actual_models:[]});
+    item.call_count+=1;
+    if(event.provider&&!item.providers.includes(event.provider))item.providers.push(event.provider);
+    if(event.requested_model&&!item.requested_models.includes(event.requested_model))item.requested_models.push(event.requested_model);
+    if(event.actual_model&&!item.actual_models.includes(event.actual_model))item.actual_models.push(event.actual_model);
+  }
+  return summary;
+}
 function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   const dir=resolveWorkdir(repoRoot,workdir),root=path.join(dir,"runs",runId),file=path.join(root,"run.json");
   if(!fs.existsSync(file))throw new Error("找不到运行清单："+file);
@@ -322,6 +339,7 @@ function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   const lastCheckpointAt=Date.parse((run.execution||{}).last_checkpoint_at||"");
   if(Number.isFinite(lastCheckpointAt)&&now.getTime()<lastCheckpointAt)errors.push("complete 时间早于最后一个 checkpoint。");
   if(errors.length)throw new Error("运行不能 complete：\\n"+errors.join("\\n"));
+  run.execution.model_tiers=summarizeModelTiers(root);
   const at=now.toISOString();run.status="completed";run.completed_at=at;run.execution.completed_at=at;run.execution.persistence=run.execution.persistence||{};run.execution.persistence.status="completed";run.execution.persistence.completed_at=at;writeJsonAtomic(file,run);
   context.status="completed";context.updated_at=at.slice(0,10);
   context.handoff=context.handoff||{};context.handoff.current_run_id=runId;context.handoff.current_run_status="completed";

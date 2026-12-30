@@ -114,6 +114,7 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  ctx.artifacts.final_outputs=[{type:"report",path:"runs/run-complete/report.md"}];
  fs.writeFileSync(ctxPath,JSON.stringify(ctx));
  fs.writeFileSync(path.join(root,"report-advisor-review.json"),JSON.stringify({schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",report_sha256:reportHash,reason:"测试环境未配置独立 Advisor，按 preferred 策略跳过"}));
+ fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_call",task_type:"research-question-challenge",status:"completed",requested_tier:"power",provider:"workbuddy",requested_model:"minimax-m4"})+"\\n");
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"handoff",summary:"交接完成",paths:["context.json"],now:new Date("2026-12-30T12:00:00.000Z")});
  let latestContext=JSON.parse(fs.readFileSync(ctxPath,"utf8"));
  latestContext.artifacts.final_outputs=[{type:"report",path:"runs/run-complete/report.md"}];
@@ -123,7 +124,12 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  run.outputs=[{type:"report",path:"runs/run-complete/report.md"},{type:"source-index",path:"runs/run-complete/source-index.md"},{type:"analysis",path:"runs/run-complete/analysis.md"},{type:"no-ai-slop-review",path:"runs/run-complete/no-ai-slop-review.json"},{type:"report-advisor-review",path:"runs/run-complete/report-advisor-review.json"}];
  fs.writeFileSync(runPath,JSON.stringify(run));latestContext=JSON.parse(fs.readFileSync(ctxPath,"utf8"));latestContext.execution.runs[0].outputs=run.outputs;fs.writeFileSync(ctxPath,JSON.stringify(latestContext));
  const result=completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",now:new Date("2026-12-30T13:00:00.000Z")});
- assert.equal(result.passed,true);assert.equal(JSON.parse(fs.readFileSync(runPath,"utf8")).status,"completed");
+ assert.equal(result.passed,true);
+ const completedRun=JSON.parse(fs.readFileSync(runPath,"utf8"));
+ assert.equal(completedRun.status,"completed");assert.equal(completedRun.execution.model_tiers.power.call_count,1);
+ assert.deepEqual(completedRun.execution.model_tiers.power.providers,["workbuddy"]);
+ assert.deepEqual(completedRun.execution.model_tiers.power.requested_models,["minimax-m4"]);
+ assert.deepEqual(completedRun.execution.model_tiers.flash,null);
  cleanup(f.repoRoot);
 });
 
