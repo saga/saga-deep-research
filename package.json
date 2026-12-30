@@ -32,7 +32,8 @@
     "research:checkpoint": "node .scripts/research-workdir.js checkpoint",
     "save:url": "node .scripts/save-url.js",
     "research:run:complete": "node .scripts/research-workdir.js complete",
-    "research:run:reopen": "node .scripts/research-workdir.js reopen"
+    "research:run:reopen": "node .scripts/research-workdir.js reopen",
+    "test:save-url": "node --test .scripts/test-save-url.js"
   },
   "dependencies": {
     "@microsoft/copilot-sdk": "^2.0.16",
