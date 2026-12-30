@@ -86,6 +86,24 @@ test('缺少输出字段时记录失败并报错', async () => {
   assert.equal(saved.status, 'failed');
 });
 
+test('required 策略遇到 local-only 时阻断而不是静默跳过', async () => {
+  const root = await fixture();
+  const inputPath = path.join(root, 'analysis/input.json');
+  const input = JSON.parse(await fs.readFile(inputPath, 'utf8'));
+  input.execution_policy = 'required';
+  input.data_policy = 'local-only';
+  await fs.writeFile(inputPath, JSON.stringify(input));
+  await assert.rejects(runSmartTask({
+    input: 'analysis/input.json',
+    output: 'analysis/output.json',
+    workdir: root
+  }, async () => {
+    throw new Error('不应调用');
+  }), /local-only/);
+  const saved = JSON.parse(await fs.readFile(path.join(root, 'analysis/output.json'), 'utf8'));
+  assert.equal(saved.status, 'blocked');
+});
+
 test('拒绝把结果写入 raw/original', async () => {
   const root = await fixture();
   await assert.rejects(runSmartTask({
