@@ -5,7 +5,6 @@ const crypto=require("node:crypto");
 const {z}=require("zod");
 const {smartFunc}=require("./smart-task");
 const {normalizeProvider,resolveModelRoute,resolveRuntimeProfilePath,loadRuntimeProfile}=require("./smart-runtime");
-const {MODEL_TIERS}=require("./providers/workbuddy");
 const {appendExecutionEvent}=require("./lib/execution-events");
 
 const REVIEW_SCHEMA=z.object({
@@ -82,11 +81,10 @@ function resolveConfiguration(env=process.env,runtimeProfile=null){
  let modelRoute=null;
  if(provider==="workbuddy"){
   if(!["power","strong"].includes(String(env.REPORT_ADVISOR_TIER||"power").trim().toLowerCase()))return{available:false,reason:"报告顾问只允许 WorkBuddy power/strong 档位。"};
-  const allowedModels=String(env.WORKBUDDY_POWER_MODEL||"").trim()
-   ? [String(env.WORKBUDDY_POWER_MODEL).trim()]
-   : MODEL_TIERS.power;
-  if(!advisorModel)advisorModel=allowedModels[0];
-  if(!allowedModels.includes(advisorModel))return{available:false,reason:"WorkBuddy Advisor 模型不在 Power 模型配置中；请设置 WORKBUDDY_POWER_MODEL 或选择支持的 Power 模型。"};
+  const defaultRoute=resolveModelRoute(provider,tier,env);
+  const allowedModels=defaultRoute.modelCandidates;
+  if(!advisorModel)advisorModel=defaultRoute.requestedModel;
+  if(!allowedModels.includes(advisorModel))return{available:false,reason:"Advisor 模型不在当前 Provider 的 Power 候选列表中；请通过该 Provider 的 Power 模型配置或 REPORT_ADVISOR_MODEL 指定。"};
   modelRoute=resolveModelRoute(provider,tier,env,advisorModel);
  }else{
   modelRoute=resolveModelRoute(provider,tier,env,advisorModel||undefined);
