@@ -4,7 +4,7 @@
 依据：`investment-research-workbench-2027-execution-review.md`，以及当前 `main` 分支上的 Skills、脚本、测试和 R1/R2 研究产物。  
 范围：Deep Research 工作流、证据归档、研究脚本与报告产物规范。
 
-**实施状态（2026-12-30）：P0、P1、P2 代码与文档整改已落地；GitHub Actions 的 Research workflow gates 第 101 次运行通过，42 项自动化测试全部通过，仓库级 gate:research -- all 通过。原始 R1/R2 研究记录未改写。唯一未完成的环境专项是复现本机 Node 22.23.4 下的代理故障；仓库要求 Node >=26.12.1，CI 已在 Node 26.12.1 验证，现有 --proxy/--ca 实现保留，不能把未复现写成已修复。详细结果见本文末尾“实施结果”。
+**实施状态（2026-12-30）：P0、P1、P2 代码与文档整改已落地；GitHub Actions 的 Research workflow gates 第 104 次运行通过，43 项自动化测试全部通过，仓库级 gate:research -- all 通过。原始 R1/R2 研究记录未改写。唯一未完成的环境专项是复现本机 Node 22.23.4 下的代理故障；仓库要求 Node >=26.12.1，CI 已在 Node 26.12.1 验证，现有 --proxy/--ca 实现保留，不能把未复现写成已修复。详细结果见本文末尾“实施结果”。
 
 ## 1. 结论
 
@@ -290,29 +290,29 @@
 | P0：参照对象语义与产品一手资料 | 已完成 | 主 Skill 增加产品形态/运行宿主/协议资产三层区分，并给出“参考交互形态但采用自有运行时”的示例；Gate 0/1 检查范围偷换、官方产品文档和渠道文档证据边界；Gate 4 检查来源是否同时覆盖能力与限制。 |
 | P0：阶段 Gate 与运行生命周期 | 已完成 | 脚本强制 Gate 2/3 → analysis、Gate 4 → report、Gate 5 → delivery、Gate 6 → handoff；校验严格 UTC reviewed_at、checkpoint 先后和 Gate 5 的 reviewed_report_sha256。completed run 不可直接追加 checkpoint；新增显式 reopen 与原因记录。 |
 | P1：raw/derived 与模型转写 | 已完成 | 来源索引新增内容表示和派生路径；校验器区分原始字节、官方原生文档、工具原样返回、模型转写和派生提取。模型转写只登记到 derived、原始捕获标记 not_captured；partial 原始响应仍可留在 raw。 |
-| P1：搜索失败降级与批量捕获 | 已完成 | Web Research Skill 增加一次重试后切换搜索服务/官方文档索引的降级规则；save-url.js 新增批量清单、并发、有限重试、逐条 manifest、HTTP 失败元数据、字节数与 SHA-256、重复路径冲突检查。单 URL、代理、CA、probe、verify 功能保留。 |
+| P1：搜索失败降级与批量捕获 | 已完成 | Web Research Skill 增加一次重试后切换搜索服务/官方文档索引的降级规则；save-url.js 新增批量清单、并发、有限重试、逐条 manifest、HTTP 失败元数据、字节数与 SHA-256、重复路径冲突检查；新增 Node 26 环境变量代理的本地 HTTP 集成测试。单 URL、代理、CA、probe、verify 功能保留。 |
 | P1：上下文与编辑规范 | 已完成 | AGENTS.md、主 Skill 和 Web Research Skill 统一规定原文先落盘、按需定位读取、局部复核与宿主 Edit/Patch 优先；未将 WorkBuddy 专属工具名写成通用要求。research-workdir 帮助补齐 checkpoint/complete/reopen 命令。 |
 | P2：报告结构与可复算性 | 已完成 | decision-log 改为索引加详情；洞察图采用紧凑索引和 Ixx 详情小节，旧格式保持兼容；claim-evidence-matrix 收窄；脚注与 source-index 分工；新增固定基准分的情景比较和临界权重计算脚本。 |
 | P2：跨客户端交接 | 已完成 | 长期规则写回现有 AGENTS.md、Skills、Reference；继续使用 context/run/journal 作为持久化状态，没有创建平行 lessons 或客户端私有 memory 依赖。 |
 
 ### 自动化验证
 
-GitHub Actions：Research workflow gates，run 52661919732，commit 63464a470ef5701a723b04163d9f54262d0ac1e4，Node 26.12.1。
+GitHub Actions：Research workflow gates，run 52662340067，commit d38b120d3e82c12474f221804cdb6660db5021ec，Node 26.12.1。
 
 | 测试 | 结果 |
 |---|---:|
 | test:topic-consistency | 9/9 通过 |
 | test:research-workdir | 16/16 通过 |
 | test:report-quality | 3/3 通过 |
-| test:save-url | 3/3 通过 |
+| test:save-url | 4/4 通过（含本地 HTTP 代理转发） |
 | test:scenario-sensitivity | 4/4 通过 |
 | test:no-ai-slop | 7/7 通过 |
 | gate:research -- all | 通过 |
 
-**合计：42 项自动化测试通过，0 失败；仓库级 Gate 通过。**
+**合计：43 项自动化测试通过，0 失败；仓库级 Gate 通过。**
 
 ### 保留的未验证边界
 
 - 尚未在用户的 Node 22.23.4 + 实际代理/证书环境中重放旧故障。由于 package.json 的支持范围为 Node >=26.12.1，不为旧环境失败降低运行时要求；若将来需要支持 Node 22，应单独建立明确的兼容矩阵和代理集成测试。
-- 本轮 CI 验证的是本地 HTTP 测试服务器下的批量成功、HTTP 503、有限重试、manifest 和路径冲突；没有声称已验证真实企业代理、私有 CA 或外部站点策略。
+- 本轮 CI 验证了批量成功、HTTP 503、有限重试、manifest、路径冲突，以及 Node 26.12.1 环境下通过本地 HTTP 代理转发 fetch；没有声称已验证真实企业代理、私有 CA 或外部站点策略。
 - 自动化 Gate 验证结构、文件、哈希和阶段顺序，不代替 Gate Agent 对研究语义、证据质量和结论合理性的独立审核。
