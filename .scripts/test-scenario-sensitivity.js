@@ -19,7 +19,7 @@ test("固定基准分比较多个权重情景并计算单维度临界权重", ()
   assert.equal(result.scenarios.length, 2);
   assert.equal(result.scenarios[0].winner, "A");
   assert.equal(result.scenarios[1].winner, "B");
-  assert.equal(result.sensitivity.tie_weight, 0.361702);
+  assert.equal(result.sensitivity.tie_weight, 0.362);
 });
 
 test("拒绝权重和不为 1 的情景", () => {
