@@ -90,3 +90,21 @@ test("必需研究子目录缺失时一致性 Gate 失败", () => {
   assert.ok(r.errors.some((v) => v.includes("必需子目录：raw/sources")));
   fs.rmSync(d.repoRoot, { recursive: true, force: true });
 });
+
+
+test("来源表示标明为模型转写时不得登记到 raw/，partial 原始响应仍可位于 raw/",()=>{
+ const d=fixture();
+ fs.writeFileSync(path.join(d.topicDir,"raw","search-responses","transcript.md"),"模型转写");
+ fs.writeFileSync(path.join(d.topicDir,"raw","sources","partial.html"),"<html>partial</html>");
+ fs.writeFileSync(path.join(d.topicDir,"derived","transcript.md"),"模型转写");
+ fs.writeFileSync(path.join(d.topicDir,"source-index.md"),[
+  "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 |",
+  "|---|---|---|---|---|---|---|---|",
+  "| S01 | 转写记录 | 已收集 | raw/search-responses/transcript.md | 模型转写 | partial | model_transcription | derived/transcript.md |",
+  "| S02 | 部分原始响应 | 已获取 | raw/sources/partial.html | HTTP 原始响应字节 | partial | http_raw_bytes | — |"
+ ].join("\n"));
+ const result=validateTopic(d);
+ assert.ok(result.errors.some(x=>x.includes("模型转写")&&x.includes("raw/")));
+ assert.ok(!result.errors.some(x=>x.includes("S02")&&x.includes("raw/")));
+ fs.rmSync(d.topicDir,{recursive:true,force:true});
+});
