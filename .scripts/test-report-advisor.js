@@ -37,7 +37,6 @@ test("独立 power 会话返回严格结构化的报告审阅建议",async()=>{
   assert.equal(req.tier,"power");assert.equal(req.effort,"high");
   assert.deepEqual(req.thinking,{type:"enabled"});
   assert.match(req.systemPrompt,/独立的资深研究报告审稿顾问/);
-  assert.match(req.systemPrompt,/独立的资深研究报告审稿顾问/);
   assert.match(req.context.sources[0].content,/L0001 \| # 报告/);
   assert.equal(req.schema,REVIEW_SCHEMA);return response();
  },env());
