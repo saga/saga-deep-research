@@ -38,6 +38,7 @@ topics/<topic-slug>/
       source-index.md
       analysis.md
       report.md
+      no-ai-slop-review.json（报告通过 no-ai-slop 检查后生成，见 ADR-0026）
       gate-reviews.md
 \`\`\`
 

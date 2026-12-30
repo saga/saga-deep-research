@@ -27,6 +27,8 @@
     "test:research-workdir": "node --test .scripts/test-research-workdir.js",
     "check:report-quality": "node .scripts/check-report-quality.js",
     "test:report-quality": "node --test .scripts/test-report-quality.js",
+    "check:no-ai-slop": "node .scripts/check-no-ai-slop.js",
+    "test:no-ai-slop": "node --test .scripts/test-no-ai-slop.js",
     "research:checkpoint": "node .scripts/research-workdir.js checkpoint",
     "save:url": "node .scripts/save-url.js"
   },

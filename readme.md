@@ -39,13 +39,15 @@ npm run gate:research -- intake ./topics/<topic-slug>
 npm run research:run:init -- ./topics/<topic-slug> --run <run-id>
 ```
 
-各阶段的确定性 Gate：plan 检查研究计划和 Gate 0/1；sources 检查来源索引、原始内容路径和 Gate 2/3；analysis 检查分析产物和 Gate 4；report 检查报告及跨文件一致性和 Gate 5；delivery 检查 Gate 6 与运行完成状态。gate all 检查全部研究工作目录的初始化结构。
+各阶段的确定性 Gate：plan 检查研究计划和 Gate 0/1；sources 检查来源索引、原始内容路径和 Gate 2/3；analysis 检查分析产物和 Gate 4；report 检查报告、`no-ai-slop-review.json`、跨文件一致性和 Gate 5；delivery 复核 `no-ai-slop-review.json` 并检查 Gate 6 与运行完成状态。gate all 检查全部研究工作目录的初始化结构。
 
 每个阶段由 Agent 完成语义审核并将 Gate 结果写入 context.json.execution.gate_reviews；脚本只核对确定性条件，不替代语义审查。完整测试：
 
 ```sh
 npm run test:topic-consistency
 npm run test:research-workdir
+npm run test:report-quality
+npm run test:no-ai-slop
 npm run gate:research -- all
 ```
 
@@ -56,6 +58,21 @@ npm run gate:research -- all
 持续性研究不允许只依赖模型上下文。run:init 会创建 research-journal.md、decision-log.md、claim-evidence-matrix.md、insight-map.md。搜索、来源阅读、计算、判断、Gate、报告修订和交接后，立即写入产物并调用 research:checkpoint；恢复工作一律以磁盘为准。
 
 报告不是来源索引的扩写。每条核心洞察要有跨来源证据、推理桥梁、反证/替代解释、决策含义和置信边界。Gate 5 调用报告质量脚本，检查摘要、洞察章节、解释性论证和洞察图引用。
+
+**报告生成或修改必过 `no-ai-slop`。** 任何报告新建、重写、润色或局部修改（含 Gate 5 返工改稿）都必须加载 `.skills/no-ai-slop/SKILL.md` 做编辑和 `eval.md` 自检，再运行检查脚本：
+
+```sh
+# 持续性研究报告：写入与当前报告 sha256 绑定的审查记录
+npm run check:no-ai-slop -- ./topics/<slug>/runs/<run-id>/report.md --record ./topics/<slug>/runs/<run-id>/no-ai-slop-review.json --eval-passed
+
+# 普通报告文件：只做确定性扫描
+npm run check:no-ai-slop -- <报告.md>
+
+# 只读核对记录是否对应当前报告
+npm run check:no-ai-slop -- ./topics/<slug>/runs/<run-id>/report.md --verify ./topics/<slug>/runs/<run-id>/no-ai-slop-review.json
+```
+
+`--eval-passed` 只在 Agent 确实按 `eval.md` 做完语义自检后使用；脚本不会替代语义判断。报告在写记录后只要再被修改，哈希就对不上，`gate report` 和 `gate delivery` 都会要求重新过一遍 `no-ai-slop`。去 AI 腔不能改动证据强度、删丢脚注引用或编造数字/来源。
 
 
 主机无法自动发现 `.skills/` 时，按项目文件路径直接读取：先读 `.skills/deep-research/SKILL.md`，再按需读取其中引用的 Reference 与专项 Skill；不要因 `Skill("deep-research")` 不可用而跳过仓库方法。
@@ -90,7 +107,8 @@ npm run gate:research -- all
 | `research-gate` | 独立审查各阶段产物，决定放行、返工或阻塞 |
 | `source-evidence-review` | 判断来源适用性，核对重要结论 |
 | `quantitative-analysis` | 数据口径、计算和指标复核 |
-| `synthesis` | 形成研究结论和报告 |
+| `synthesis` | 形成研究结论和报告（报告交付前必接 `no-ai-slop`） |
+| `no-ai-slop` | 去 AI 腔编辑与检测；本仓库报告生成或修改必过。改编自 [petergyang/no-ai-slop](https://github.com/petergyang/no-ai-slop) 提交 `000650b`（MIT 许可），保留英文规则并补中文 AI 腔与研究报告约束 |
 | `document-extraction` | Office/PDF 文档提取 |
 | `visual-analysis` | 图片、图表和扫描页面分析 |
 | `diagram-design` | 生成 HTML/SVG 图表与导入现有图表；整套引入自 [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design) 提交 `917cb1c`，MIT 许可，正文与随附脚本保持上游原样 |

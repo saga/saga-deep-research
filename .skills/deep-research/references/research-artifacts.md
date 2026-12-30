@@ -41,7 +41,7 @@
 2. npm run gate:research -- init <研究工作目录>：验证 context.json 可解析、主题标识一致、execution 存在，且全部标准目录存在。
 3. npm run gate:research -- intake <研究工作目录>：验证主题标题、核心问题和决策用途已填写且不再是模板占位内容。
 4. npm run research:run:init -- <研究工作目录> --run <run-id>：在任何本轮文件写入前创建 runs/<run-id>/run.json，并登记活动运行。
-5. 每个阶段完成后运行对应 Gate：plan 检查研究问题/方向/成功标准和 Gate 0/1；sources 检查来源索引结构、已获取来源归档路径和 Gate 2/3；analysis 检查分析产物和 Gate 4；report 检查分析/来源索引/报告/Gate 记录及跨文件一致性；delivery 检查 Gate 6、运行与主题完成状态及交叉引用。
+5. 每个阶段完成后运行对应 Gate：plan 检查研究问题/方向/成功标准和 Gate 0/1；sources 检查来源索引结构、已获取来源归档路径和 Gate 2/3；analysis 检查分析产物和 Gate 4；report 检查分析/来源索引/报告/Gate 记录、与当前报告哈希匹配的 `no-ai-slop-review.json` 及跨文件一致性；delivery 同样复核 `no-ai-slop-review.json`、Gate 6、运行与主题完成状态及交叉引用。
 
 仓库级 gate all 用于 CI，检查 topics/ 下所有研究工作目录是否完成初始化。脚本只验证可确定的结构、路径、状态和登记关系；研究问题质量、来源是否真正支持结论、反证和推理质量仍由独立 research-gate 审查。
 
@@ -72,8 +72,8 @@ runs/<run-id>/ 内必须有 research-journal.md、decision-log.md、claim-eviden
 - plan：研究日志、决策日志和 plan checkpoint。
 - sources：search/source checkpoint；完整原始响应先于分析落盘。
 - analysis：主张—证据矩阵、洞察图和 analysis checkpoint；通常至少 3 条洞察，窄问题可由 Gate 说明例外。
-- report：报告质量脚本检查执行摘要、洞察章节、论证段落、洞察图引用和列表/表格使用；报告修改后有 report checkpoint。
-- delivery：handoff checkpoint，运行状态、交付状态和 context.json 路径索引一致。
+- report：报告质量脚本检查执行摘要、洞察章节、论证段落、洞察图引用和列表/表格使用；`no-ai-slop` 要求报告经 `.skills/no-ai-slop/SKILL.md` 编辑和 `eval.md` 自检后生成 `no-ai-slop-review.json`（记录报告 `report_sha256`，并须通过 `npm run check:no-ai-slop -- <report.md> --record <no-ai-slop-review.json> --eval-passed` 写入）；报告修改后必须重跑该流程并有新的 report checkpoint。报告一旦再改，哈希不一致即判定记录过期。
+- delivery：handoff checkpoint，运行状态、交付状态和 context.json 路径索引一致；再次核对 `no-ai-slop-review.json` 与当前 `report.md` 哈希一致并重扫正文。
 
 checkpoint 失败或不能写文件时停止累积工作，标记 BLOCKED。恢复任务时从磁盘读取文件，不依赖历史对话。
 
@@ -113,6 +113,7 @@ Gate 0–6 是七个独立检查点。可以在一次 Agent 调用中连续执�
 每个阶段按上文执行对应 gate:research 检查；完成报告 Gate 前，再对持续性研究运行：
 
 ```sh
+npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --verify <研究工作目录>/runs/<run-id>/no-ai-slop-review.json
 npm run check:citations -- <研究工作目录>/runs/<run-id>/report.md
 npm run check:topic -- <研究工作目录> --run <run-id>
 ```

@@ -27,6 +27,7 @@ tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Edit
 - 只写主 Agent 指定的输出路径；未指定时写到 `<研究工作目录>/synthesis-draft.md`。不要覆盖 `context.json`、来源索引或其他 Agent 的文件。
 - 需要更新共享上下文时，返回增量建议（字段和内容），由主 Agent 合并。
 - 不运行脚本内模型调用；引用定位必须可追溯。
+- 输出报告或报告修订稿前，先读取 `.skills/no-ai-slop/SKILL.md` 与 `eval.md` 做最小有效去 AI 腔编辑和自检：保留全部引用、脚注定义、洞察/来源 ID 和证据强度，What changed 写在回复里而非报告正文。主 Agent 合并或改动报告后仍须运行 `no-ai-slop` 检查并更新审查记录。
 
 ## 输出
 

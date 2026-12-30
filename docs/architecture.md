@@ -24,7 +24,7 @@
 - `.skills/deep-research/references/model-routing.md`：Flash / Normal / Power、动态升级及成本质量校准。
 - `.skills/deep-research/references/research-artifacts.md`：共享上下文、来源索引、证据和报告的文件约定。
 
-专项技能处理独立的执行职责：`web-research` 负责网页资料发现与核对；`source-evidence-review` 负责来源性质和证据支持关系；`research-gate` 负责独立阶段审查；`synthesis` 负责报告综合；其余技能用于定量分析、文档提取、视觉分析和图示设计。主 Skill 不复制这些专项方法。
+专项技能处理独立的执行职责：`web-research` 负责网页资料发现与核对；`source-evidence-review` 负责来源性质和证据支持关系；`research-gate` 负责独立阶段审查；`synthesis` 负责报告综合；`no-ai-slop` 负责去 AI 腔编辑与检测，是所有报告生成和修改在 Gate/交付前的必经步骤（见 ADR-0026）；其余技能用于定量分析、文档提取、视觉分析和图示设计。主 Skill 不复制这些专项方法。
 
 每个 Skill 使用 `.skills/<name>/SKILL.md` 和 YAML frontmatter，名称采用小写 kebab-case，且与目录名一致。Reference 是主 Skill 的补充 Markdown 文件，不是单独可发现的 Skill；Agent 仅在当前任务需要时读取它们。
 

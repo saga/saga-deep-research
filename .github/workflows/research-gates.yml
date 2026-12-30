@@ -23,5 +23,7 @@ jobs:
         run: npm run test:research-workdir
       - name: 测试报告质量 Gate
         run: npm run test:report-quality
+      - name: 测试 no-ai-slop 检查与审查记录
+        run: npm run test:no-ai-slop
       - name: 检查所有研究工作目录初始化状态
         run: npm run gate:research -- all

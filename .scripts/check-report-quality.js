@@ -65,7 +65,7 @@ function inspectReportQuality({ topicDir, runId }) {
   if (conclusionItems < 3) errors.push("核心结论至少需要 3 条可区分的判断。");
   const prose = narrativeBlocks(body);
   if (prose.length < 6) errors.push("报告解释性正文不足：至少需要 6 段完整论证段落，不能只靠表格/列表承载内容。");
-  const pattern = /(因此|这意味着|意味着|原因在于|机制是|机制在于|关键不在于|本质上|由此可见|相较于|反之|取舍|权衡|如果.{0,35}则|because|therefore|this implies|trade-?off)/gi;
+  const pattern = /(因此|原因在于|机制是|机制在于|由于|取决于|受制于|相较于|反之|取舍|权衡|如果.{0,35}则|because|therefore|this implies|trade-?off)/gi;
   const reasoningHits = (body.match(pattern) || []).length;
   if (reasoningHits < 5) errors.push("解释链不足：正文需要明确说明原因、机制、边界、取舍和决策含义，而非罗列事实。");
   const structured = lines.filter(line => /^\s*(?:\||[-*+]\s|\d+[.)]\s)/.test(line)).length;

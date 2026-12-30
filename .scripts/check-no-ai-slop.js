@@ -1,0 +1,232 @@
+#!/usr/bin/env node
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+
+const UPSTREAM_COMMIT = "000650b156983f5159695b441477f4e63b25dc85";
+const RECORD_FILENAME = "no-ai-slop-review.json";
+const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+
+// 只把高置信、少歧义的 AI 腔放进 error 级；其余交给语义自检（eval.md）和 warning 提示。
+const HARD_RULES = [
+  { id: "cn-noteworthy", re: /(?:值得注意|值得一提)的是/g, suggestion: "删掉预告式提醒，直接给事实或判断" },
+  { id: "cn-essence-gloss", re: /本质上|换言之/g, suggestion: "删掉套话；有具体判断就直接写，后句重复前句就删一句" },
+  { id: "cn-recap-cliche", re: /综上所述|总而言之|In conclusion\b/gi, suggestion: "不要用复读式总结收尾，停在具体判断、建议或未解决条件上" },
+  { id: "cn-buzzword", re: /赋能|抓手|范式转移|打造闭环|形成闭环|生态闭环|商业闭环|注入新动能|注入强劲动力|厚植[\u4e00-\u9fa5]{0,6}优势|谱写新篇章|开启新篇章|开辟新赛道/g, suggestion: "换成具体机制、动作或结果，不用空泛大词" },
+  { id: "cn-puffery", re: /具有里程碑意义|标志着[^。！？\n]{0,20}(?:新时代|新篇章)|彰显着|浓墨重彩的一笔|至关重要的一环/g, suggestion: "删掉重要性吹嘘，直接写发生了什么及其后果" },
+  { id: "cn-weasel", re: /众所周知|业内人士普遍认为|有专家指出|专家表示|被广泛认为是|众多学者认为/g, suggestion: "写明具体来源名称并引用，或删除无依据的笼统归因" },
+  { id: "cn-faux-insight", re: /大多数人(?:都)?不知道|很多人都忽略了|没人告诉你的真相|内行才知道的|不为人知的关键/g, suggestion: "删掉伪洞察铺垫，让论点本身成立" },
+  { id: "cn-throat-clearing", re: /话不多说|让我们直奔主题|接下来我们将深入探讨|在这个瞬息万变的时代/g, suggestion: "删掉开场套话，直接说正事" },
+  {
+    id: "en-banned-word",
+    re: /\b(?:delve|foster|fostering|leverage|leveraging|utilize|utilizing|facilitate|facilitating|empower|empowering|streamline|streamlining|robust|cutting-edge|paradigm shift|game changer|this is huge|this changes everything|tapestry|realm|beacon|multifaceted|meticulous|intricate|paramount|transformative|elevate|embark|supercharge|harness|ever-evolving)\b/gi,
+    suggestion: "换成普通动词/形容词；若是专有技术标识符，用行内代码包裹"
+  },
+  { id: "en-throat-clearing", re: /it's worth noting|it is worth noting|it's important to note|it is important to note|let's dive in/gi, suggestion: "删掉开场提示，直接写正文" },
+  { id: "emoji-heading", re: null, suggestion: "去掉标题中的 emoji" }
+];
+
+const SOFT_RULES = [
+  { id: "en-empty-adverb", re: /\b(?:literally|fundamentally|crucially|inherently|inevitably)\b/gi, suggestion: "确认是否有强调或不确定性含义；没有就删" },
+  { id: "em-dash-cluster", re: /(?:—[^—\n]{1,60}){3,}|(?:——[^—\n]{1,60}){3,}/g, suggestion: "减少连续破折号，改用句号、逗号或括号断句" }
+];
+
+function sha256(text) { return crypto.createHash("sha256").update(text, "utf8").digest("hex"); }
+
+function isReferenceHeading(line) {
+  return /^##\s*(参考来源|参考资料|脚注|参考文献|References|Sources)\b/i.test(line.trim());
+}
+
+// 把不参与检查的片段替换为空格，保持行号与原文一致。
+function maskLineContent(line) {
+  return line
+    .replace(/`[^`]*`/g, m => " ".repeat(m.length))
+    .replace(/\]\([^)]+\)/g, m => "](" + " ".repeat(m.length - 3) + ")");
+}
+
+function analyzeBodyLines(markdown) {
+  const out = [];
+  let inCode = false;
+  let fenceMarker = null;
+  let inReferences = false;
+  const rawLines = markdown.split(/\r?\n/);
+
+  for (let i = 0; i < rawLines.length; i++) {
+    const line = rawLines[i];
+    const fence = line.trim().match(/^(```+|~~~+)/);
+    if (fence) {
+      if (!inCode) { inCode = true; fenceMarker = fence[1][0]; }
+      else if (line.trim().startsWith(fenceMarker.repeat(3))) { inCode = false; fenceMarker = null; }
+      out.push(null);
+      continue;
+    }
+    if (inCode) { out.push(null); continue; }
+    if (!inReferences && isReferenceHeading(line)) inReferences = true;
+    if (inReferences || /^\s*\[\^[^\]]+\]:/.test(line)) { out.push(null); continue; }
+    if (/^\s*>/.test(line)) { out.push(null); continue; }
+    out.push(maskLineContent(line));
+  }
+  return { out, rawLines };
+}
+
+function findLastNarrativeLine(lines, rawLines) {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i];
+    if (!line || !line.trim()) continue;
+    if (/^(#{1,6}\s|[-*+]\s|\d+[.)]\s|\|)/.test(line.trim())) continue;
+    return { index: i, text: rawLines[i].trim() };
+  }
+  return null;
+}
+
+function inspectNoAiSlop(markdown) {
+  const { out, rawLines } = analyzeBodyLines(markdown);
+  const findings = [];
+
+  out.forEach((line, index) => {
+    if (line === null) return;
+    const lineNo = index + 1;
+    const push = (rule, level, match, suggestion) => {
+      findings.push({
+        level, rule, line: lineNo, match,
+        excerpt: rawLines[index].trim().slice(0, 160),
+        suggestion
+      });
+    };
+
+    for (const rule of HARD_RULES) {
+      if (rule.id === "emoji-heading") {
+        if (/^#{1,6}\s+/.test(line) && EMOJI_RE.test(rawLines[index])) push(rule.id, "error", line.trim(), rule.suggestion);
+        continue;
+      }
+      for (const m of line.matchAll(rule.re)) push(rule.id, "error", m[0], rule.suggestion);
+    }
+    for (const rule of SOFT_RULES) {
+      for (const m of line.matchAll(rule.re)) push(rule.id, "warning", m[0], rule.suggestion);
+    }
+    if (/(?:研究表明|研究显示)/.test(line) && !/\[\^[^\]]+\]|https?:\/\//.test(line)) {
+      push("weasel-research-no-cite", "warning", "研究表明/研究显示", "同一行未见脚注或链接；确认上下文有明确来源，否则写明机构或研究名称");
+    }
+  });
+
+  const last = findLastNarrativeLine(out, rawLines);
+  if (last && /^(?:总的来看|归根结底|Ultimately,|Overall,)/i.test(last.text)) {
+    findings.push({ level: "error", rule: "summary-recap-ending", line: last.index + 1, match: last.text.slice(0, 30), excerpt: last.text.slice(0, 160), suggestion: "删掉结尾复述句，停在具体判断或下一步行动上" });
+  }
+
+  const errors = findings.filter(f => f.level === "error").map(f => `第 ${f.line} 行 [${f.rule}] 命中「${f.match}」：${f.suggestion}（原文：${f.excerpt}）`);
+  const warnings = findings.filter(f => f.level === "warning");
+  return { passed: errors.length === 0, errors, warnings, findings };
+}
+
+function atomicWriteJson(file, value) {
+  const tmp = file + ".tmp-" + process.pid;
+  fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + "\n", "utf8");
+  fs.renameSync(tmp, file);
+}
+
+function recordNoAiSlopReview({ reportPath, recordPath, evalPassed }) {
+  if (evalPassed !== true) throw new Error("写入审查记录必须显式传 --eval-passed，表示已按 .skills/no-ai-slop/eval.md 完成语义自检。脚本不会替代语义检查。");
+  if (!fs.existsSync(reportPath)) throw new Error("报告文件不存在：" + reportPath);
+  const text = fs.readFileSync(reportPath, "utf8");
+  const scan = inspectNoAiSlop(text);
+  if (!scan.passed) {
+    const err = new Error("确定性 AI 腔检查未通过，未写入通过记录：\n" + scan.errors.map(x => "  - " + x).join("\n"));
+    err.scan = scan;
+    throw err;
+  }
+  const absRecord = path.resolve(recordPath);
+  fs.mkdirSync(path.dirname(absRecord), { recursive: true });
+  const record = {
+    schema_version: "1.0.0",
+    skill: "no-ai-slop",
+    upstream_commit: UPSTREAM_COMMIT,
+    report_file: path.relative(path.dirname(absRecord), path.resolve(reportPath)).split(path.sep).join("/"),
+    report_sha256: sha256(text),
+    checked_at: new Date().toISOString(),
+    eval_passed: true,
+    deterministic_passed: true,
+    passed: true,
+    warning_count: scan.warnings.length,
+    warnings: scan.warnings.slice(0, 50).map(w => ({ rule: w.rule, line: w.line, match: w.match }))
+  };
+  atomicWriteJson(absRecord, record);
+  return { record, scan };
+}
+
+function verifyNoAiSlopReview({ reportPath, recordPath }) {
+  const errors = [];
+  if (!fs.existsSync(reportPath)) errors.push("缺少报告文件：" + reportPath);
+  if (!fs.existsSync(recordPath)) {
+    errors.push("缺少 no-ai-slop 审查记录：" + recordPath + "；报告生成或修改后必须执行 no-ai-slop Skill 并用 --record ... --eval-passed 生成记录。");
+    return { passed: false, errors };
+  }
+  let record;
+  try { record = JSON.parse(fs.readFileSync(recordPath, "utf8")); }
+  catch (e) { errors.push("no-ai-slop 审查记录无法解析：" + e.message); return { passed: false, errors }; }
+
+  if (record.skill !== "no-ai-slop") errors.push("no-ai-slop 记录 skill 字段不是 no-ai-slop。");
+  if (record.passed !== true || record.eval_passed !== true || record.deterministic_passed !== true) errors.push("no-ai-slop 记录未标记语义自检与确定性检查同时通过。");
+  if (errors.length || !fs.existsSync(reportPath)) return { passed: false, errors };
+
+  const text = fs.readFileSync(reportPath, "utf8");
+  if (record.report_sha256 !== sha256(text)) {
+    errors.push("报告在 no-ai-slop 审查后又被修改（report_sha256 不一致）；必须重新执行 no-ai-slop 编辑、eval 自检和检查命令。");
+  }
+  const scan = inspectNoAiSlop(text);
+  errors.push(...scan.errors.map(x => "确定性 AI 腔检查：" + x));
+  return { passed: errors.length === 0, errors, record, warnings: scan.warnings };
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const reportArg = args.shift();
+  let recordPath = null, verifyPath = null, evalPassed = false;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--record") { recordPath = args[++i]; if (!recordPath) throw new Error("--record 必须指定记录文件路径。"); }
+    else if (a === "--verify") { verifyPath = args[++i]; if (!verifyPath) throw new Error("--verify 必须指定记录文件路径。"); }
+    else if (a === "--eval-passed") evalPassed = true;
+    else throw new Error("未知参数：" + a);
+  }
+  if (!reportArg || (recordPath && verifyPath)) {
+    process.stderr.write("用法：\n  node .scripts/check-no-ai-slop.js <报告.md>\n  node .scripts/check-no-ai-slop.js <报告.md> --record <记录.json> --eval-passed\n  node .scripts/check-no-ai-slop.js <报告.md> --verify <记录.json>\n");
+    process.exitCode = 2;
+    return;
+  }
+  const reportPath = path.resolve(reportArg);
+  if (!fs.existsSync(reportPath)) { process.stderr.write("✗ 报告文件不存在：" + reportPath + "\n"); process.exitCode = 1; return; }
+
+  if (verifyPath) {
+    const result = verifyNoAiSlopReview({ reportPath, recordPath: path.resolve(verifyPath) });
+    if (!result.passed) { process.stderr.write("✗ no-ai-slop 审查记录校验未通过\n" + result.errors.map(x => "  - " + x).join("\n") + "\n"); process.exitCode = 1; return; }
+    process.stdout.write("✓ no-ai-slop 审查记录与当前报告匹配\n");
+    return;
+  }
+
+  if (recordPath) {
+    try {
+      const { record, scan } = recordNoAiSlopReview({ reportPath, recordPath, evalPassed });
+      process.stdout.write("✓ no-ai-slop 检查通过并已写入记录：" + recordPath + "（sha256 " + record.report_sha256.slice(0, 12) + "…，warning " + scan.warnings.length + "）\n");
+    } catch (e) {
+      process.stderr.write("✗ " + e.message + "\n");
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  const scan = inspectNoAiSlop(fs.readFileSync(reportPath, "utf8"));
+  for (const w of scan.warnings) process.stdout.write("提示 第 " + w.line + " 行 [" + w.rule + "]「" + w.match + "」：" + w.suggestion + "\n");
+  if (!scan.passed) {
+    process.stderr.write("✗ no-ai-slop 确定性检查未通过\n" + scan.errors.map(x => "  - " + x).join("\n") + "\n");
+    process.exitCode = 1;
+    return;
+  }
+  process.stdout.write("✓ no-ai-slop 确定性检查通过（warning " + scan.warnings.length + "；语义自检仍需按 eval.md 完成）\n");
+}
+
+if (require.main === module) {
+  try { main(); } catch (e) { process.stderr.write("✗ " + e.message + "\n"); process.exitCode = 2; }
+}
+
+module.exports = { UPSTREAM_COMMIT, RECORD_FILENAME, inspectNoAiSlop, recordNoAiSlopReview, verifyNoAiSlopReview };

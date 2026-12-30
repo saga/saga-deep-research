@@ -1,0 +1,125 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { inspectNoAiSlop, recordNoAiSlopReview, verifyNoAiSlopReview } = require("./check-no-ai-slop");
+const { initResearchWorkdir, initResearchRun, gateResearchStage } = require("./research-workdir");
+
+function tempDir(prefix) { return fs.mkdtempSync(path.join(os.tmpdir(), prefix)); }
+
+test("正常中文研究论证通过确定性检查，代码/引用/来源脚注不误报", () => {
+  const text = [
+    "## 核心结论",
+    "",
+    "1. 权限过滤必须放在检索入口。",
+    "2. 证据链比引用数量更关键。",
+    "3. 高风险操作需要人工确认。",
+    "",
+    "## 核心分析与洞察",
+    "",
+    "权限过滤必须在检索前完成，原因在于生成后的过滤无法撤回已经进入模型上下文的片段。因此高风险租户要在检索入口校验 ACL。",
+    "",
+    "> 原文引用：值得注意的是，系统本质上可以赋能业务。",
+    "",
+    "```text",
+    "leverage delve robust",
+    "```",
+    "",
+    "Kerberos 的 `realm` 字段决定认证域，因此客户端需要配置正确的 `realm` 名称。[^S01]",
+    "",
+    "## 参考来源",
+    "",
+    "[^S01]: Paper on leveraging robust frameworks, 2026."
+  ].join("\n");
+  const r = inspectNoAiSlop(text);
+  assert.equal(r.passed, true, JSON.stringify(r.errors));
+});
+
+test("典型中英文 AI 腔、emoji 标题和假深刻结尾会被定位到具体行", () => {
+  const text = [
+    "## 核心结论",
+    "",
+    "值得注意的是，该平台本质上通过赋能业务打造闭环。",
+    "",
+    "### 🚀 全新范式",
+    "",
+    "该方案 leverages cutting-edge technology to delve into data.",
+    "",
+    "总而言之，这才是真正的关键。",
+    ""
+  ].join("\n");
+  const r = inspectNoAiSlop(text);
+  assert.equal(r.passed, false);
+  assert.ok(r.errors.some(e => e.includes("第 3 行") && e.includes("值得注意")));
+  assert.ok(r.errors.some(e => e.includes("emoji-heading")));
+  assert.ok(r.errors.some(e => e.includes("en-banned-word")));
+  assert.ok(r.errors.some(e => e.includes("总而言之")));
+});
+
+test("warning 不阻断通过，但会记录到审查记录里", () => {
+  const dir = tempDir("no-slop-warn-");
+  const report = path.join(dir, "report.md"), record = path.join(dir, "no-ai-slop-review.json");
+  fs.writeFileSync(report, "## 核心结论\n\n研究表明该路径更稳，但样本有限。\n");
+  const { record: saved } = recordNoAiSlopReview({ reportPath: report, recordPath: record, evalPassed: true });
+  assert.equal(saved.warning_count, 1);
+  assert.equal(verifyNoAiSlopReview({ reportPath: report, recordPath: record }).passed, true);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("审查记录绑定报告哈希：缺 --eval-passed 拒写，报告再改即失效", () => {
+  const dir = tempDir("no-slop-hash-");
+  const report = path.join(dir, "report.md"), record = path.join(dir, "no-ai-slop-review.json");
+  fs.writeFileSync(report, "## 核心结论\n\n原因来自授权边界。因此检索前必须做权限过滤。\n");
+  assert.throws(() => recordNoAiSlopReview({ reportPath: report, recordPath: record, evalPassed: false }), /--eval-passed/);
+  assert.equal(fs.existsSync(record), false);
+
+  recordNoAiSlopReview({ reportPath: report, recordPath: record, evalPassed: true });
+  assert.equal(verifyNoAiSlopReview({ reportPath: report, recordPath: record }).passed, true);
+
+  fs.appendFileSync(report, "\n补一句修改。\n");
+  const stale = verifyNoAiSlopReview({ reportPath: report, recordPath: record });
+  assert.equal(stale.passed, false);
+  assert.ok(stale.errors.some(e => e.includes("又被修改")));
+
+  recordNoAiSlopReview({ reportPath: report, recordPath: record, evalPassed: true });
+  assert.equal(verifyNoAiSlopReview({ reportPath: report, recordPath: record }).passed, true);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("脏文本即使手改记录为通过也无法过 verify（verify 会重扫正文）", () => {
+  const dir = tempDir("no-slop-forge-");
+  const report = path.join(dir, "report.md"), record = path.join(dir, "no-ai-slop-review.json");
+  fs.writeFileSync(report, "## 核心结论\n\n原因来自授权边界。因此检索前必须做权限过滤。\n");
+  const { record: saved } = recordNoAiSlopReview({ reportPath: report, recordPath: record, evalPassed: true });
+  fs.writeFileSync(report, "值得注意的是，这套方案能赋能业务。\n");
+  const crypto = require("node:crypto");
+  saved.report_sha256 = crypto.createHash("sha256").update(fs.readFileSync(report, "utf8"), "utf8").digest("hex");
+  fs.writeFileSync(record, JSON.stringify(saved));
+  const v = verifyNoAiSlopReview({ reportPath: report, recordPath: record });
+  assert.equal(v.passed, false);
+  assert.ok(v.errors.some(e => e.includes("确定性 AI 腔检查")));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("report 与 delivery 阶段 Gate 强制检查 no-ai-slop 记录，报告修改后 Gate 重新拦截", () => {
+  const repoRoot = tempDir("no-slop-gate-");
+  const workdir = "topics/test-topic", topicDir = path.join(repoRoot, workdir), runId = "run-slop";
+  initResearchWorkdir({ repoRoot, workdir });
+  initResearchRun({ repoRoot, workdir, runId });
+  const runDir = path.join(topicDir, "runs", runId), report = path.join(runDir, "report.md"), record = path.join(runDir, "no-ai-slop-review.json");
+  fs.writeFileSync(report, "## 核心结论\n\n原因在于权限边界，因此检索前要过滤。\n");
+
+  const hasSlopError = r => r.errors.some(e => e.includes("no-ai-slop Gate："));
+  assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "report", runId })), true);
+  assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "delivery", runId })), true);
+
+  recordNoAiSlopReview({ reportPath: report, recordPath: record, evalPassed: true });
+  assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "report", runId })), false);
+  assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "delivery", runId })), false);
+
+  fs.appendFileSync(report, "值得注意的是，这句话是后加的。\n");
+  assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "report", runId })), true);
+  assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "delivery", runId })), true);
+  fs.rmSync(repoRoot, { recursive: true, force: true });
+});
