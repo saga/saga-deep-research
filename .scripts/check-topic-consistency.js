@@ -36,6 +36,7 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
   const archiveCol = head.findIndex((v) => v === "归档状态");
   const representationCol = head.indexOf("内容表示");
   const derivedPathCol = head.indexOf("派生内容路径");
+  const allowedRepresentations = new Set(["http_raw_bytes","official_native_document","tool_verbatim","model_transcription","extracted_or_converted","model_summary","ocr_vision"]);
   if (rawCol < 0 || archiveCol < 0) errors.push("source-index.md 必须有 原始内容路径 和 归档状态 列");
   const ids = new Set();
   let count = 0;
@@ -72,10 +73,11 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
       }
       if (representationCol >= 0) {
         const representation = (c[representationCol] || "").trim().toLowerCase();
-        const derivedRepresentation = /model[_ -]?transcription|model[_ -]?summary|extracted|converted|ocr|vision|抽取|提取|转换|转写|清洗|摘要/i.test(representation);
-        if (derivedRepresentation && hasPath && raw.startsWith("raw/")) {
-          errors.push("来源 " + id + " 的内容表示属于派生文本，却登记在 raw/ 路径；请将派生文件登记到 derived/。");
-        }
+        if (!allowedRepresentations.has(representation)) errors.push("来源 " + id + " 的内容表示无效或为空：" + representation);
+        const derivedRepresentation = ["model_transcription","extracted_or_converted","model_summary","ocr_vision"].includes(representation);
+        if (hasPath && raw.startsWith("derived/")) errors.push("来源 " + id + " 的原始内容路径不能指向 derived/：" + raw);
+        if (derivedRepresentation && hasPath && raw.startsWith("raw/")) errors.push("来源 " + id + " 的内容表示属于派生文本，却登记在 raw/ 路径；请将派生文件登记到 derived/。");
+        if (derivedRepresentation && derivedPathCol >= 0 && !(c[derivedPathCol] || "").trim()) errors.push("来源 " + id + " 的派生内容路径不能为空。");
       }
       if (derivedPathCol >= 0) {
         const derivedPath = (c[derivedPathCol] || "").trim();
