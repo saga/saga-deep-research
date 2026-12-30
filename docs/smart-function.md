@@ -84,8 +84,10 @@ WorkBuddy 自身配置的模型回退链仍由现有 Provider 处理。Copilot �
 - execution_policy：preferred、required 或 disabled。
 - data_policy：public-research-material、user-approved-external-processing 或 local-only。
 - prompt：实际任务指令，写明目标、输入字段、分类口径、边界案例和未知值处理。
-- context 或 files：至少提供一个；files 中路径必须是相对于研究工作目录的路径，且目标文件必须位于该目录内。
+- context 或 files：至少提供一个；files 中路径必须是相对于研究工作目录的路径，且目标文件必须位于该目录内。Smart Function 当前会把普通文本文件截取为前 20,000 个字符，过长材料应先由调用方按段落/章节切分并保留 source ID 与定位；PDF 不可直接作为文件输入，应先提取文本或使用视觉分析流程转成页面图片。
 - output_contract.required_keys：JSON 根对象必须包含的字段名列表。
+
+execution_policy 必须显式填写，不能依赖默认值。data_policy 也必须显式填写；user-approved-external-processing 只能在用户明确批准本次外部处理后使用，不能由 Agent 根据材料公开程度自行推定。
 
 可选字段：provider（copilot / workbuddy）、model、tier、effort、timeout_ms。不要在输入文件中传入凭据。
 
@@ -125,7 +127,7 @@ Prompt 至少要包含：
 
 - task_id、task_type、execution_policy、data_policy；
 - provider、requested_model、requested_tier；
-- input_file、input_sha256、source_files；
+- input_file、input_sha256、source_files；其中每个文件记录其相对路径、字节数、SHA-256、输入类型，以及文本文件是否被截断和实际发送字符数；
 - status、created_at；
 - 成功时的 result 和 result_sha256；
 - 失败或跳过时的原因/错误；
