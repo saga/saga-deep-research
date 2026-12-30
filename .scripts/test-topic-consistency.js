@@ -65,6 +65,52 @@ test("运行清单与 context 中的状态不一致时审计失败", () => {
   fs.rmSync(d.repoRoot, { recursive: true, force: true });
 });
 
+test("旧运行的历史产物缺失与清单字段不一致降级为 warning", () => {
+  const d = fixture();
+  const runId = "legacy-run";
+  const runRoot = path.join(d.topicDir, "runs", runId);
+  fs.mkdirSync(runRoot, { recursive: true });
+  fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify({
+    run_id: runId,
+    status: "completed",
+    started_at: "2026-12-29T08:00:00.000Z",
+    completed_at: "2026-12-29T09:00:00.000Z",
+    execution: {
+      checkpoint_count: 3,
+      last_checkpoint_at: "2026-12-29T10:00:00.000Z"
+    },
+    outputs: [{ type: "analysis", path: "runs/legacy-run/analysis.md" }]
+  }));
+  fs.writeFileSync(path.join(runRoot, "research-journal.md"), [
+    "## 2026-12-29T08:30:00.000Z",
+    "- 类型：analysis",
+    "- 摘要：历史分析记录",
+    "- 文件：runs/legacy-run/analysis.md",
+    ""
+  ].join("\n"));
+  const contextPath = path.join(d.topicDir, "context.json");
+  const context = JSON.parse(fs.readFileSync(contextPath, "utf8"));
+  context.status = "completed";
+  context.execution.active_run_id = runId;
+  context.execution.runs = [{
+    run_id: runId,
+    status: "completed",
+    completed_at: "2026-12-29T09:30:00.000Z",
+    last_checkpoint_at: "2026-12-29T08:30:00.000Z",
+    checkpoint_count: 1,
+    outputs: []
+  }];
+  fs.writeFileSync(contextPath, JSON.stringify(context));
+
+  const result = auditTopicRuns(d);
+  assert.deepEqual(result.errors, []);
+  assert.ok(result.warnings.some((message) => message.includes("outputs 不同步")));
+  assert.ok(result.warnings.some((message) => message.includes("checkpoint_count")));
+  assert.ok(result.warnings.some((message) => message.includes("checkpoint 登记的文件不存在")));
+  assert.ok(result.warnings.some((message) => message.includes("completed_at 早于最后一个 checkpoint")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
 test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
   const d = fixture();
   const runId = "run-strict";

@@ -95,13 +95,13 @@ function auditTopicRuns({ repoRoot, topicDir }) {
       if (run.run_id !== id) errors.push("runs/" + id + "/run.json 的 run_id 与目录名不一致。");
       if (!RUN_STATES.has(run.status)) errors.push("runs/" + id + "/run.json.status 无效：" + run.status);
       if (summary) {
-        if (summary.status !== run.status) errors.push("运行状态不同步：" + id + "（context=" + summary.status + "，run.json=" + run.status + "）。");
-        if (summary.started_at && run.started_at && summary.started_at !== run.started_at) errors.push("运行 started_at 不同步：" + id);
-        if ((summary.completed_at || null) !== (run.completed_at || null)) errors.push("运行 completed_at 不同步：" + id);
+        if (summary.status !== run.status) legacyIssue("运行状态不同步（context=" + summary.status + "，run.json=" + run.status + "）。");
+        if (summary.started_at && run.started_at && summary.started_at !== run.started_at) legacyIssue("运行 started_at 不同步。");
+        if ((summary.completed_at || null) !== (run.completed_at || null)) legacyIssue("运行 completed_at 不同步。");
         const manifestExecution = run.execution || {};
-        if ((summary.last_checkpoint_at || null) !== (manifestExecution.last_checkpoint_at || null)) errors.push("运行 last_checkpoint_at 不同步：" + id);
-        if (summary.checkpoint_count !== undefined && summary.checkpoint_count !== (manifestExecution.checkpoint_count || 0)) errors.push("运行 checkpoint_count 不同步：" + id);
-        if (summary.outputs !== undefined && JSON.stringify(summary.outputs) !== JSON.stringify(run.outputs || [])) errors.push("运行 outputs 不同步：" + id);
+        if ((summary.last_checkpoint_at || null) !== (manifestExecution.last_checkpoint_at || null)) legacyIssue("运行 last_checkpoint_at 不同步。");
+        if (summary.checkpoint_count !== undefined && summary.checkpoint_count !== (manifestExecution.checkpoint_count || 0)) legacyIssue("运行 checkpoint_count 不同步。");
+        if (summary.outputs !== undefined && JSON.stringify(summary.outputs) !== JSON.stringify(run.outputs || [])) legacyIssue("运行 outputs 不同步。");
       }
 
       const entries = checkpointEntries(runRoot);
@@ -140,7 +140,7 @@ function auditTopicRuns({ repoRoot, topicDir }) {
           if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) {
             errors.push("runs/" + id + "：checkpoint 文件路径越出研究工作目录：" + recordedPath);
           } else if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
-            errors.push("runs/" + id + "：checkpoint 登记的文件不存在或不是普通文件：" + recordedPath);
+            legacyIssue("checkpoint 登记的文件不存在或不是普通文件：" + recordedPath);
           }
         }
         if (strict && ["plan", "search", "source", "analysis", "calculation", "decision", "scope", "gate", "report", "handoff"].includes(checkpoint.type) && checkpoint.paths.length === 0) {
@@ -240,8 +240,10 @@ function auditTopicRuns({ repoRoot, topicDir }) {
         if (!output || !output.path) continue;
         const absolute = path.resolve(topicDir, output.path);
         const relative = path.relative(topicDir, absolute);
-        if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative) || !fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
-          errors.push("runs/" + id + "/run.json outputs[" + i + "] 路径无效或文件不存在：" + output.path);
+        if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) {
+          errors.push("runs/" + id + "/run.json outputs[" + i + "] 路径越出研究工作目录：" + output.path);
+        } else if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
+          legacyIssue("run.json outputs[" + i + "] 文件不存在或不是普通文件：" + output.path);
         }
       }
     }
@@ -255,17 +257,21 @@ function auditTopicRuns({ repoRoot, topicDir }) {
     const active = summaryById.get(execution.active_run_id);
     if (!active) errors.push("active_run_id 未登记：" + execution.active_run_id);
     else {
-      if (context.status === "completed" && active.status !== "completed") errors.push("context.status 为 completed，但 active run 未完成。");
-      if (context.status !== "completed" && active.status === "completed") errors.push("active run 已 completed，但 context.status 仍为 " + context.status + "。");
-      if (context.status === "reopened" && !["in_progress", "blocked"].includes(active.status)) errors.push("context.status 为 reopened，但 active run 状态不是 in_progress/blocked。");
-      if (context.status === "blocked" && active.status !== "blocked") errors.push("context.status 为 blocked，但 active run 状态不是 blocked。");
-      if (context.status === "cancelled" && active.status !== "cancelled") errors.push("context.status 为 cancelled，但 active run 状态不是 cancelled。");
       const strictActive = diskIds.has(execution.active_run_id)
         ? (() => {
             try { return JSON.parse(fs.readFileSync(path.join(runsRoot, execution.active_run_id, "run.json"), "utf8")); }
             catch { return null; }
           })()
         : null;
+      const activeStateIssue = (message) => {
+        if (strictActive && strictActive.lifecycle_contract === LIFECYCLE_CONTRACT_VERSION) errors.push(message);
+        else warnings.push("旧运行状态待复核：" + message);
+      };
+      if (context.status === "completed" && active.status !== "completed") activeStateIssue("context.status 为 completed，但 active run 未完成。");
+      if (context.status !== "completed" && active.status === "completed") activeStateIssue("active run 已 completed，但 context.status 仍为 " + context.status + "。");
+      if (context.status === "reopened" && !["in_progress", "blocked"].includes(active.status)) activeStateIssue("context.status 为 reopened，但 active run 状态不是 in_progress/blocked。");
+      if (context.status === "blocked" && active.status !== "blocked") activeStateIssue("context.status 为 blocked，但 active run 状态不是 blocked。");
+      if (context.status === "cancelled" && active.status !== "cancelled") activeStateIssue("context.status 为 cancelled，但 active run 状态不是 cancelled。");
       if (strictActive && strictActive.lifecycle_contract === LIFECYCLE_CONTRACT_VERSION) {
         const handoff = context.handoff || {};
         if (handoff.current_run_id !== execution.active_run_id) errors.push("handoff.current_run_id 与 active_run_id 不一致。");

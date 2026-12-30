@@ -629,7 +629,8 @@
           }
         ],
         "last_checkpoint_at": "2026-12-30T01:42:20.155Z",
-        "checkpoint_count": 16
+        "checkpoint_count": 16,
+        "completed_at": "2026-12-30T01:42:19.680527+00:00"
       }
     ],
     "latest_checkpoint": {
