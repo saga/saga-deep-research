@@ -28,7 +28,10 @@ function parseInsightMap(markdown) {
   const h = lines.findIndex(line => line.trim().startsWith("|") && line.includes("洞察命题"));
   if (h < 0) return { rows: [], errors: ["insight-map.md 缺少洞察命题表格。"] };
   const headers = cells(lines[h]);
-  const required = ["ID", "洞察命题", "证据来源", "反证/替代解释", "推理连接", "决策含义", "置信边界"];
+  const compactFields = ["ID", "洞察命题", "核心证据", "详情定位"];
+  const legacyFields = ["ID", "洞察命题", "证据来源", "反证/替代解释", "推理连接", "决策含义", "置信边界"];
+  const compact = compactFields.every(name => headers.includes(name));
+  const required = compact ? compactFields : legacyFields;
   const errors = required.filter(name => !headers.includes(name)).map(name => "洞察图缺少列：" + name);
   const rows = [];
   for (const line of lines.slice(h + 1)) {
@@ -44,12 +47,36 @@ function parseInsightMap(markdown) {
     ids.add(row.ID);
     for (const field of required.slice(1)) {
       const value = row[field] || "";
-      if (value.length < (field === "洞察命题" ? 25 : 12) || ["待填写", "TBD", "—", "-"].includes(value)) errors.push(row.ID + " 的 " + field + " 为空或过于简略。");
+      if (value.length < (field === "洞察命题" ? 25 : 8) || ["待填写", "TBD", "—", "-"].includes(value)) errors.push(row.ID + " 的 " + field + " 为空或过于简略。");
     }
-    if (!/S\d{2,}/.test(row["证据来源"] || "")) errors.push(row.ID + " 未关联来源 ID。");
+    const evidence = row[compact ? "核心证据" : "证据来源"] || "";
+    if (!/S\d{2,}/.test(evidence)) errors.push(row.ID + " 未关联来源 ID。");
+    if (compact && Object.values(row).some(value => value.length > 220)) errors.push(row.ID + " 的洞察表单元格过长；请将论证移到对应详情小节。");
   }
   if (rows.length < 3) errors.push("洞察图至少需要 3 条可追溯的实质洞察；范围很窄时须由人工 Gate 说明例外。");
-  return { rows, errors };
+  if (compact) {
+    const sections = new Map();
+    let active = null;
+    for (const line of lines.slice(h + 1)) {
+      const heading = line.match(/^###\s+(I\d{2,})\b/);
+      if (heading) { active = heading[1]; sections.set(active, []); continue; }
+      if (active) sections.get(active).push(line);
+    }
+    const detailLabels = ["反证/替代解释", "推理连接", "决策含义", "置信边界"];
+    for (const row of rows) {
+      const detailLines = sections.get(row.ID) || [];
+      if (!detailLines.length) errors.push(row.ID + " 缺少独立详情小节（### " + row.ID + "）。");
+      for (const label of detailLabels) {
+        const detailLine = detailLines.find(line => {
+          const trimmed = line.trim().replace(/^[-*]\s*/, "").replace(/\*\*/g, "");
+          return trimmed.startsWith(label + "：") || trimmed.startsWith(label + ":");
+        });
+        const value = detailLine ? detailLine.trim().replace(/^[-*]\s*/, "").replace(/\*\*/g, "").replace(/^.*?[：:]/, "").trim() : "";
+        if (value.length < 8) errors.push(row.ID + " 详情小节缺少实质性的“" + label + "”。");
+      }
+    }
+  }
+  return { rows, errors, format: compact ? "compact" : "legacy" };
 }
 function inspectReportQuality({ topicDir, runId }) {
   const errors = [], runDir = path.join(topicDir, "runs", runId);
