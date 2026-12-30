@@ -51,12 +51,12 @@ function writeJsonAtomic(file, value) {
   require("node:fs").renameSync(temporary, file);
 }
 
-function registerRunOutput(root, runId, relativePath) {
+function registerRunOutput(root, runId, type, relativePath) {
   const runFile = path.join(root, "runs", runId, "run.json");
   const run = readJson(runFile, "run.json");
   run.outputs = Array.isArray(run.outputs) ? run.outputs : [];
-  const existing = run.outputs.find((item) => item && item.type === "report-advisor-review");
-  const output = { type: "report-advisor-review", path: relativePath };
+  const existing = run.outputs.find((item) => item && item.type === type);
+  const output = { type, path: relativePath };
   if (existing) Object.assign(existing, output);
   else run.outputs.push(output);
   writeJsonAtomic(runFile, run);
@@ -164,7 +164,7 @@ async function prepareReportAdvisorForRun({
     && Number.isFinite(existingCompletedAt)
     && (!Number.isFinite(checkpointAt) || existingCompletedAt > checkpointAt);
   if (reusable) {
-    registerRunOutput(root, runId, outputRelative);
+    registerRunOutput(root, runId, "report-advisor-review", outputRelative);
     const dispositionOutput = await ensureDispositionTemplate(root, runId, outputRelative, existing);
     return {
       status: existing.status,
@@ -208,7 +208,7 @@ async function prepareReportAdvisorForRun({
     force: Boolean(existing) || force,
   }, smartFuncImpl, env);
 
-  registerRunOutput(root, runId, outputRelative);
+  registerRunOutput(root, runId, "report-advisor-review", outputRelative);
   const dispositionOutput = await ensureDispositionTemplate(root, runId, outputRelative, record);
   return {
     status: record.status,
