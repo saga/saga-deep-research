@@ -33,7 +33,9 @@
     "save:url": "node .scripts/save-url.js",
     "research:run:complete": "node .scripts/research-workdir.js complete",
     "research:run:reopen": "node .scripts/research-workdir.js reopen",
-    "test:save-url": "node --test .scripts/test-save-url.js"
+    "test:save-url": "node --test .scripts/test-save-url.js",
+    "scenario:sensitivity": "node .scripts/scenario-sensitivity.js",
+    "test:scenario-sensitivity": "node --test .scripts/test-scenario-sensitivity.js"
   },
   "dependencies": {
     "@microsoft/copilot-sdk": "^2.0.16",
