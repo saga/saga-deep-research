@@ -146,6 +146,8 @@ async function prepareResearchDesignAdvisorForRun({
     executionPolicy,
     smartFuncImpl,
     env,
+    skipReason,
+    callBudget: { maximum: maxCalls, usedBeforeCall: callsUsed },
   });
   registerRunOutput(root, runId, "research-design-advisor-review", outputRelative);
   const disposition = await ensureDisposition(root, runId, outputRelative, record);
