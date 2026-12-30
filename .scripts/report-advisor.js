@@ -6,6 +6,7 @@ const {z}=require("zod");
 const {smartFunc}=require("./smart-task");
 const {normalizeProvider,resolveModelRoute,getGlobalProfilePath,loadRuntimeProfile}=require("./smart-runtime");
 const {MODEL_TIERS}=require("./providers/workbuddy");
+const {appendExecutionEvent}=require("./lib/execution-events");
 
 const REVIEW_SCHEMA=z.object({
  recommendation:z.enum(["accept","reject","revise","insufficient_information"]),
@@ -135,6 +136,7 @@ async function saveJson(file,value){
 function disabled(v){return["0","false","off","no"].includes(String(v||"").trim().toLowerCase());}
 
 async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env){
+ const startedAt=Date.now(),startedAtIso=new Date(startedAt).toISOString();
  const root=await fs.realpath(path.resolve(options.workdir));
  const reportFile=await inputFile(root,options.report);
  const contexts=[];for(const p of options.contextFiles||[])contexts.push(await inputFile(root,p));
@@ -176,8 +178,15 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
   model_candidates:config.modelCandidates||[],routing_source:config.routeSource||null,
   model_routing_source:config.modelRouteSource||null,model_pair:config.modelPair||null,
   independence:config.independence||null,created_at:new Date().toISOString(),
-  human_or_host_review_required:true,gate_decision:null
+  human_or_host_review_required:true,gate_decision:null,started_at:startedAtIso
  };
+ async function persistRecord(record){
+  record.completed_at=new Date().toISOString();
+  if(record.duration_ms===undefined)record.duration_ms=Date.now()-startedAt;
+  await saveJson(destination,record);
+  await appendExecutionEvent({workdir:root,references:[options.output,options.report],event:{event_type:"model_call",task_type:"report-advisor",task_id:"report-advisor",status:record.status,execution_policy:record.execution_policy,provider:record.advisor_provider,requested_model:record.advisor_model,requested_tier:record.advisor_tier,independence:record.independence,started_at:record.started_at,completed_at:record.completed_at,duration_ms:record.duration_ms,input_ref:record.report_file,report_sha256:record.report_sha256,output_ref:options.output,reason:record.reason||null}});
+  return record;
+ }
  let reason=null;
  if(options.dataPolicy==="local-only")reason="local-only 禁止向外部模型发送报告。";
  else if(disabled(env.SMART_FUNC_ENABLED))reason="SMART_FUNC_ENABLED 已关闭。";
@@ -185,7 +194,7 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
  else if(!config.available)reason=config.reason;
  if(reason){
   const record={...base,status:options.executionPolicy==="required"?"blocked":"skipped",reason,result:null};
-  await saveJson(destination,record);return record;
+  return persistRecord(record);
  }
  const context={
   kind:"report_review_bundle",schema_version:"1.0.0",
@@ -202,11 +211,11 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
   });
   const result=REVIEW_SCHEMA.parse(raw);
   const record={...base,status:"completed",duration_ms:Date.now()-started,result,result_sha256:hash(JSON.stringify(result)),reviewed_at:new Date().toISOString()};
-  await saveJson(destination,record);return record;
+  return persistRecord(record);
  }catch(e){
   const record={...base,status:options.executionPolicy==="required"?"blocked":"failed",duration_ms:Date.now()-started,
    reason:String(e&&e.message||e).replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi,"$1[REDACTED]").slice(0,1000),result:null};
-  await saveJson(destination,record);return record;
+  return persistRecord(record);
  }
 }
 async function main(argv=process.argv.slice(2),smartFuncImpl=smartFunc){

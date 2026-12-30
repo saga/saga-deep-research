@@ -44,6 +44,8 @@ test("独立 power 会话返回严格结构化的报告审阅建议",async()=>{
  assert.equal(result.independence,"different-provider-different-model");assert.equal(result.gate_decision,null);
  assert.equal(result.human_or_host_review_required,true);
  assert.match(result.report_sha256,/^[a-f0-9]{64}$/);
+ const events=(await fs.readFile(path.join(root,"runs","test","execution-events.jsonl"),"utf8")).trim().split(/\\r?\\n/).map(line=>JSON.parse(line));
+ assert.equal(events[0].event_type,"model_call");assert.equal(events[0].task_type,"report-advisor");assert.equal(events[0].status,"completed");
 });
 
 test("local-only 不调用外部模型；required 将其标记为 blocked",async()=>{

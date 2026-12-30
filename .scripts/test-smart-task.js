@@ -48,6 +48,28 @@ test('执行 Smart Function 并校验必需顶层字段', async () => {
   assert.equal(saved.human_or_host_review_required, true);
 });
 
+test('脚本执行的 Smart Function 调用追加到本轮 execution-events.jsonl', async () => {
+  const root = await fixture();
+  const runDir = path.join(root, 'runs', 'run-events');
+  await fs.mkdir(path.join(runDir, 'analysis'), { recursive: true });
+  const input = JSON.parse(await fs.readFile(path.join(root, 'analysis/input.json'), 'utf8'));
+  await fs.writeFile(path.join(runDir, 'analysis/input.json'), JSON.stringify(input));
+  const record = await runSmartTask({
+    input: 'runs/run-events/analysis/input.json',
+    output: 'runs/run-events/analysis/output.json',
+    workdir: root
+  }, async () => ({ items: [], summary: '完成初筛' }));
+  assert.equal(record.status, 'completed');
+  const lines = (await fs.readFile(path.join(runDir, 'execution-events.jsonl'), 'utf8')).trim().split(/\\r?\\n/);
+  const event = JSON.parse(lines[0]);
+  assert.equal(event.event_type, 'model_call');
+  assert.equal(event.task_id, 'screen-001');
+  assert.equal(event.requested_tier, 'fast');
+  assert.equal(event.status, 'completed');
+  assert.equal(event.input_sha256, record.input_sha256);
+  assert.equal(event.output_ref, 'runs/run-events/analysis/output.json');
+});
+
 test('研究子任务按类型分配 fast、normal 和 power', () => {
   assert.equal(TASK_DEFAULT_TIERS['source-screening'], 'fast');
   assert.equal(TASK_DEFAULT_TIERS['source-analysis'], 'normal');

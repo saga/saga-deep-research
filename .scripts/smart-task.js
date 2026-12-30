@@ -6,6 +6,7 @@ const { z } = require('zod');
 const { CopilotProvider } = require('./providers/copilot');
 const { WorkbuddyProvider, parseJsonValue } = require('./providers/workbuddy');
 const { normalizeProvider, normalizeTier, resolveModelRoute, getGlobalProfilePath, loadRuntimeProfile } = require('./smart-runtime');
+const { appendExecutionEvent } = require('./lib/execution-events');
 
 const IMAGE_TYPES = new Map([
   ['.png', 'image/png'],
@@ -348,6 +349,8 @@ async function writeJson(filePath, value) {
 }
 
 async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.env) {
+  const startedAt = Date.now();
+  const startedAtIso = new Date(startedAt).toISOString();
   const workdir = await fs.realpath(path.resolve(options.workdir));
   const inputCandidate = path.resolve(workdir, options.input);
   if (!isWithin(workdir, inputCandidate) || isRawOriginalPath(inputCandidate)) {
@@ -426,8 +429,17 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
     source_files: sourceFileManifest,
     output_contract: input.output_contract,
     created_at: new Date().toISOString(),
+    started_at: startedAtIso,
     human_or_host_review_required: true,
   };
+
+  async function persistRecord(record) {
+    record.completed_at = new Date().toISOString();
+    record.duration_ms = Date.now() - startedAt;
+    await writeJson(outputPath, record);
+    await appendExecutionEvent({workdir,references:[options.output,options.input],event:{event_type:"model_call",task_type:record.task_type,task_id:record.task_id,status:record.status,execution_policy:record.execution_policy,provider:record.provider,requested_model:record.requested_model,requested_tier:record.requested_tier,routing_source:record.routing_source,started_at:record.started_at,completed_at:record.completed_at,duration_ms:record.duration_ms,input_ref:record.input_file,output_ref:path.relative(workdir,outputPath).split(path.sep).join("/"),input_sha256:record.input_sha256,result_sha256:record.result_sha256||null,reason:record.reason||record.error?.message||null}});
+    return record;
+  }
 
   if (shouldSkip) {
     const reason = input.execution_policy === 'disabled'
@@ -437,7 +449,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
         : 'SMART_FUNC_ENABLED 已关闭。';
     const required = input.execution_policy === 'required';
     const record = { ...base, status: required ? 'blocked' : 'skipped', reason };
-    await writeJson(outputPath, record);
+    await persistRecord(record);
     if (required) throw Object.assign(new Error(reason), { outputPath });
     return record;
   }
@@ -446,7 +458,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
     const reason = route && route.reason ? route.reason : '未找到可用 Smart Function 客户端；请先执行 npm run smart:preflight。';
     const required = input.execution_policy === 'required';
     const record = { ...base, status: required ? 'blocked' : 'skipped', reason };
-    await writeJson(outputPath, record);
+    await persistRecord(record);
     if (required) throw Object.assign(new Error(reason), { outputPath });
     return record;
   }
@@ -474,7 +486,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
       result,
       result_sha256: sha256(JSON.stringify(result)),
     };
-    await writeJson(outputPath, record);
+    await persistRecord(record);
     return record;
   } catch (error) {
     const record = {
@@ -485,7 +497,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
         message: String(error && error.message || error).replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1[REDACTED]').slice(0, 800),
       },
     };
-    await writeJson(outputPath, record);
+    await persistRecord(record);
     throw Object.assign(new Error(record.error.message), { outputPath, cause: error });
   }
 }
