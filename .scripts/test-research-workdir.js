@@ -238,7 +238,7 @@ test("报告 Gate 核验 Advisor 的真实调用事件、当前报告哈希和 C
   requested_model:"minimax-m4",requested_tier:"power",report_sha256:reportHash,
   output_ref:"runs/run-advisor/report-advisor-review.json",completed_at:review.completed_at
  })+"\n");
- const run={run_id:"run-advisor",lifecycle_contract:"2.1.0"};
+ const run={run_id:"run-advisor",lifecycle_contract:"2.1.0",outputs:[{type:"report-advisor-review",path:"runs/run-advisor/report-advisor-review.json"},{type:"report-advisor-disposition",path:"runs/run-advisor/report-advisor-disposition.json"}]};
  const context={execution:{gate_reviews:[{gate:"Gate 5",run_id:"run-advisor",decision:"PASS",reviewed_at:"2026-12-30T10:30:00.000Z"}]}};
  let errors=validateReportAdvisorReview({topicDir:root,runRoot,run,context});
  assert.ok(errors.some(item=>item.includes("report-advisor-disposition.json")));
