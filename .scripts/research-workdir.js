@@ -565,6 +565,17 @@ async function main(argv = process.argv.slice(2), runtime = {}) {
       + (item.reused ? "，复用有效检测记录" : "")
       + (item.reason ? "；" + item.reason : "") + "\n");
   }
+  if (result.research_design_advisor) {
+    const item = result.research_design_advisor;
+    process.stdout.write("Research Design Advisor: " + item.status
+      + (item.provider ? "（" + item.provider + "/" + (item.model || "unknown") + "）" : "")
+      + "；findings=" + item.findings_count
+      + "；输出=" + item.output
+      + (item.reason ? "；" + item.reason : "") + "\\n");
+    if (item.status === "completed" && item.findings_count > 0) {
+      process.stdout.write("Creator 必须先逐项核实研究设计 findings，更新或驳回研究计划并填写处置记录，再执行 Gate 0/1。若修改计划，重新执行 plan checkpoint 触发新 SHA 的 Advisor 复核。\\n");
+    }
+  }
   if (result.report_advisor) {
     const item = result.report_advisor;
     process.stdout.write("Report Advisor: " + item.status
