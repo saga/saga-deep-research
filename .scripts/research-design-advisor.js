@@ -105,7 +105,7 @@ async function runResearchDesignAdvisor({
   runtimeProfile = null, dataPolicy, executionPolicy = "preferred",
   smartFuncImpl = smartFunc, env = process.env,
 } = {}) {
-  if (!workdir || !planFile || !outputFile || !dataPolicy) throw new Error("Research Design Advisor 缺少必要参数。");
+  if (!workdir || !planFile || !outputFile) throw new Error("Research Design Advisor 缺少必要参数。");
   if (!["preferred", "required"].includes(executionPolicy)) throw new Error("Advisor executionPolicy 只支持 preferred|required。");
   if (dataPolicy && !["public-research-material", "user-approved-external-processing", "local-only"].includes(dataPolicy)) {
     throw new Error("Advisor dataPolicy 无效。");
