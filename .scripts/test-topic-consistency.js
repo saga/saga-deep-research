@@ -108,3 +108,17 @@ test("来源表示标明为模型转写时不得登记到 raw/，partial 原始�
  assert.ok(!result.errors.some(x=>x.includes("S02")&&x.includes("raw/")));
  fs.rmSync(d.topicDir,{recursive:true,force:true});
 });
+
+
+test("尚未获取的候选来源不要求填写内容表示或派生路径",()=>{
+ const d=fixture();
+ fs.writeFileSync(path.join(d.topicDir,"source-index.md"),[
+  "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 |",
+  "|---|---|---|---|---|---|---|---|",
+  "| S01 | 官方资料 | 已复核 | raw.html | 原始 HTML | complete | http_raw_bytes | — |",
+  "| S02 | 候选页面 | 候选 | — | 尚未访问 | not_captured | — | — |"
+ ].join("\n"));
+ const result=validateTopic(d);
+ assert.deepEqual(result.errors,[]);
+ fs.rmSync(d.repoRoot,{recursive:true,force:true});
+});
