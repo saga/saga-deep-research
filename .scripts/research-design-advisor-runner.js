@@ -126,7 +126,7 @@ async function prepareResearchDesignAdvisorForRun({
     contextFile: "context.json",
     outputFile: outputRelative,
     runtimeProfile: path.join("runs", runId, "smart-function-preflight.json").split(path.sep).join("/"),
-    dataPolicy: dataPolicy || "unspecified",
+    dataPolicy,
     executionPolicy,
     smartFuncImpl,
     env,
