@@ -58,11 +58,13 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  run.execution.actual_execution="单 Agent 执行；测试环境";
  run.execution.model_tiers_note="测试未调用模型，不适用";
  fs.writeFileSync(runPath,JSON.stringify(run));
+ const reportContent="# 测试报告\\n\\n当前版本由 Gate 5 审查。";fs.writeFileSync(path.join(root,"report.md"),reportContent);
+ const reportHash=require("node:crypto").createHash("sha256").update(reportContent,"utf8").digest("hex");
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"analysis",summary:"分析完成",now:new Date("2026-12-30T09:00:00.000Z")});
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"report",summary:"报告检查完成",now:new Date("2026-12-30T10:00:00.000Z")});
  const ctxPath=path.join(f.topicDir,"context.json"),ctx=JSON.parse(fs.readFileSync(ctxPath,"utf8"));
  const gateTimes=["2026-12-30T07:00:00.000Z","2026-12-30T07:05:00.000Z","2026-12-30T08:00:00.000Z","2026-12-30T08:05:00.000Z","2026-12-30T09:30:00.000Z","2026-12-30T10:10:00.000Z","2026-12-30T10:20:00.000Z"];
- ctx.execution.gate_reviews=["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5","Gate 6"].map((gate,i)=>({gate,run_id:"run-complete",decision:"PASS",reviewed_at:gateTimes[i]}));
+ ctx.execution.gate_reviews=["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5","Gate 6"].map((gate,i)=>({gate,run_id:"run-complete",decision:"PASS",reviewed_at:gateTimes[i],...(gate==="Gate 5"?{reviewed_report_sha256:reportHash}:{})}));
  fs.writeFileSync(ctxPath,JSON.stringify(ctx));
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"handoff",summary:"交接完成",now:new Date("2026-12-30T12:00:00.000Z")});
  const result=completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",now:new Date("2026-12-30T13:00:00.000Z")});
@@ -92,4 +94,20 @@ test("sources Gate 接受没有原始响应、明确标记为 derived model_tran
  const result=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"sources",runId:"run-model-transcription"});
  assert.equal(result.passed,true,JSON.stringify(result.errors));
  cleanup(f.repoRoot);
+});
+
+
+test("Gate 5 决策绑定报告 SHA-256，报告修改后旧放行失效",()=>{
+ const {requireReportReviewHash,isUtcIsoTimestamp}=require("./research-workdir");
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"gate5-hash-")),report=path.join(dir,"report.md");
+ const original="# Report\\n\\nVersion 1.";fs.writeFileSync(report,original);
+ const hash=require("node:crypto").createHash("sha256").update(original,"utf8").digest("hex");
+ const context={execution:{gate_reviews:[{gate:"Gate 5",run_id:"run-hash",decision:"PASS",reviewed_at:"2026-12-30T10:00:00.000Z",reviewed_report_sha256:hash}]}};
+ let errors=[];requireReportReviewHash(context,"run-hash",report,errors);assert.deepEqual(errors,[]);
+ fs.writeFileSync(report,"# Report\\n\\nVersion 2.");
+ errors=[];requireReportReviewHash(context,"run-hash",report,errors);
+ assert.ok(errors.some(x=>x.includes("reviewed_report_sha256")));
+ assert.equal(isUtcIsoTimestamp("2026-12-30T10:00:00.000Z"),true);
+ assert.equal(isUtcIsoTimestamp("2026-12-30T18:00:00+08:00"),false);
+ fs.rmSync(dir,{recursive:true,force:true});
 });
