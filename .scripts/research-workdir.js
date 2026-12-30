@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-const fs=require("node:fs"),path=require("node:path");
+const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
 const{sourceIndex,validateTopic}=require("./check-topic-consistency");
 const{inspectReportQuality}=require("./check-report-quality");
 const{verifyNoAiSlopReview}=require("./check-no-ai-slop");
@@ -172,13 +172,24 @@ function requireCheckpoint(runRoot,types,errors,stage) {
 function verifyRunBootstrap({topicDir,runId}){const root=path.join(topicDir,"runs",runId),file=path.join(root,"run.json"),errors=[];if(!fs.existsSync(root)||!fs.statSync(root).isDirectory())errors.push("缺少运行目录：runs/"+runId);if(!fs.existsSync(file))errors.push("运行目录必须先创建 run.json：runs/"+runId+"/run.json");let run=null;if(fs.existsSync(file)){try{run=readJson(file,"run.json");if(run.run_id!==runId)errors.push("run.json.run_id 与目录名不一致。");}catch(e){errors.push(e.message);}}return{passed:errors.length===0,errors,runId,run};}
 function initResearchRun({repoRoot,workdir,runId,kind,scopeMode,now=new Date()}){const dir=resolveWorkdir(repoRoot,workdir),init=verifyBootstrap({repoRoot,topicDir:dir});if(init.errors.length)throw new Error("研究工作目录尚未通过初始化 Gate：\n"+init.errors.join("\n"));if(!runId||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(runId))throw new Error("必须提供合法的 --run <run-id>。");const cfile=path.join(dir,"context.json"),c=readJson(cfile,"context.json");c.execution=c.execution||{};c.execution.runs=Array.isArray(c.execution.runs)?c.execution.runs:[];const root=path.join(dir,"runs",runId),file=path.join(root,"run.json"),prev=c.execution.active_run_id||null,previous=c.execution.runs.find(x=>x.run_id===prev)||null;if(fs.existsSync(file)){const existing=readJson(file,"run.json");if(existing.run_id!==runId)throw new Error("已有 run.json 与目录名不一致。");if(!c.execution.runs.some(x=>x.run_id===runId))c.execution.runs.push({run_id:runId,path:"runs/"+runId+"/",manifest:"runs/"+runId+"/run.json",kind:existing.kind,status:existing.status,started_at:existing.started_at});c.execution.active_run_id=runId;writeJsonAtomic(cfile,c);ensureRunSupportFiles(dir,runId,{reconstructed:true});return verifyRunBootstrap({topicDir:dir,runId});}if(fs.existsSync(root)&&fs.readdirSync(root).length>0)throw new Error("运行目录已有文件但缺少 run.json；拒绝事后补建运行清单。");const runKind=kind||(previous?"rerun":"research"),mode=scopeMode||(previous?"reuse_existing":"new");if(!["research","rerun"].includes(runKind))throw new Error("--kind 只允许 research 或 rerun。");if(!["new","reuse_existing"].includes(mode))throw new Error("--scope-mode 只允许 new 或 reuse_existing。");if(mode==="reuse_existing"&&!previous)throw new Error("没有历史运行时不能使用 reuse_existing。");fs.mkdirSync(root,{recursive:true});const timestamp=now.toISOString(),date=timestamp.slice(0,10);writeNewJson(file,{schema_version:"1.0.0",run_id:runId,kind:runKind,status:"planned",started_at:timestamp,completed_at:null,previous_run:previous?{run_id:prev,path:previous.path||("runs/"+prev+"/"),preserved_as:"前序运行；不覆盖原始资料和交付物"}:null,scope:{mode,confirmed_by_user:false,rationale:mode==="reuse_existing"?"沿用既有已确认范围作为执行假设；不是本轮重新确认。实质范围变化必须重新确认。":"新建研究运行；用户给出的范围写入 context.json，不将脚本推断视为用户确认。"},execution:{model_tiers:{flash:null,normal:null,power:null},model_tiers_note:null,actual_execution:null,limits:[]},outputs:[],archive_audit:{status:"not_captured",note:"研究资料获取后，按来源索引与原始材料保存规则更新。"}});c.status="in_progress";c.updated_at=date;c.execution.active_run_id=runId;c.execution.runs.push({run_id:runId,path:"runs/"+runId+"/",manifest:"runs/"+runId+"/run.json",kind:runKind,status:"planned",started_at:timestamp,previous_run:previous?{run_id:prev,path:previous.path||("runs/"+prev+"/")}:null,scope:{mode,confirmed_by_user:false},outputs:[]});writeJsonAtomic(cfile,c);ensureRunSupportFiles(dir,runId);return verifyRunBootstrap({topicDir:dir,runId});}
 function gateRecord(c,name,runId){const records=c.execution&&c.execution.gate_reviews||[];const found=records.filter(x=>x&&x.gate===name&&(!runId||x.run_id===runId));return found[found.length-1]||null;}
+function isUtcIsoTimestamp(value){
+  return typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)&&Number.isFinite(Date.parse(value));
+}
 function requireGateDecisions(c,names,runId,errors){
   for(const name of names){
     const last=gateRecord(c,name,runId);
     if(!last){errors.push("尚未记录 "+name+" 的独立 Gate 决策。");continue;}
     if(!ACCEPTED_GATE_DECISIONS.has(last.decision))errors.push(name+" 未放行，当前决策为："+last.decision);
-    if(!Number.isFinite(Date.parse(last.reviewed_at||"")))errors.push(name+" 缺少有效的 reviewed_at（UTC ISO 8601 时间戳）。");
+    if(!isUtcIsoTimestamp(last.reviewed_at))errors.push(name+" 缺少有效的 reviewed_at（必须是 UTC ISO 8601、以 Z 结尾）。");
   }
+}
+function requireReportReviewHash(c,runId,reportPath,errors){
+  const gate=gateRecord(c,"Gate 5",runId);
+  if(!gate)return;
+  if(!fs.existsSync(reportPath)){errors.push("Gate 5 审查对象 report.md 不存在。");return;}
+  const actual=crypto.createHash("sha256").update(fs.readFileSync(reportPath)).digest("hex");
+  if(!gate.reviewed_report_sha256)errors.push("Gate 5 决策缺少 reviewed_report_sha256，无法证明审查的是当前报告版本。");
+  else if(gate.reviewed_report_sha256!==actual)errors.push("report.md 在 Gate 5 审查后发生变化（reviewed_report_sha256 不匹配）；必须重新执行 Gate 5。");
 }
 function journalCheckpointTimes(runRoot,type){
   const file=path.join(runRoot,"research-journal.md");if(!fs.existsSync(file))return[];
@@ -220,6 +231,7 @@ if(run&&stage==="analysis"){
 if(run&&stage==="report"){
   for(const name of ["analysis.md","source-index.md","report.md","gate-reviews.md"])if(!fs.existsSync(path.join(run.root,name)))errors.push("运行目录缺少交付前文件："+name);
   requireGateDecisions(c,["Gate 2","Gate 3","Gate 4","Gate 5"],run.id,errors);
+  requireReportReviewHash(c,run.id,path.join(run.root,"report.md"),errors);
   requireCheckpoint(run.root,["report"],errors,"report");
   checkGateCheckpointOrder(c,["Gate 2","Gate 3"],run.id,run.root,"analysis","before",errors);
   checkGateCheckpointOrder(c,["Gate 4"],run.id,run.root,"report","before",errors);
@@ -230,6 +242,7 @@ if(run&&stage==="delivery"){
   if(c.status!=="completed")errors.push("context.json.status 必须为 completed，当前为："+c.status);
   if(c.execution.active_run_id!==run.id)errors.push("context.json.execution.active_run_id 必须指向本轮运行。");
   requireGateDecisions(c,["Gate 2","Gate 3","Gate 4","Gate 5","Gate 6"],run.id,errors);
+  requireReportReviewHash(c,run.id,path.join(run.root,"report.md"),errors);
   requireCheckpoint(run.root,["handoff"],errors,"delivery");
   checkGateCheckpointOrder(c,["Gate 2","Gate 3"],run.id,run.root,"analysis","before",errors);
   checkGateCheckpointOrder(c,["Gate 4"],run.id,run.root,"report","before",errors);
@@ -249,6 +262,7 @@ function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   const run=readJson(file,"run.json"),context=readJson(path.join(dir,"context.json"),"context.json"),errors=[];
   if(!["planned","in_progress"].includes(run.status))throw new Error("只有 planned/in_progress 运行可以 complete，当前为："+run.status);
   requireGateDecisions(context,["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5","Gate 6"],runId,errors);
+  requireReportReviewHash(context,runId,path.join(root,"report.md"),errors);
   requireGateAfterGate(context,"Gate 6","Gate 5",runId,errors);
   checkGateCheckpointOrder(context,["Gate 2","Gate 3"],runId,root,"analysis","before",errors);
   checkGateCheckpointOrder(context,["Gate 4"],runId,root,"analysis","after",errors);
@@ -282,4 +296,4 @@ function verifyAllTopics(repoRoot){const root=path.join(repoRoot,"topics");if(!f
 function parseArgs(args){const positional=[],options={};for(let i=0;i<args.length;i++){const v=args[i];if(["--title","--question","--run","--kind","--scope-mode","--type","--summary","--details","--source-id","--path","--reason"].includes(v)){if(!args[i+1])throw new Error(v+" 必须有值。");const key=v.slice(2),value=args[++i];if(["source-id","path"].includes(key)){options[key]=options[key]||[];options[key].push(value);}else options[key]=value;}else if(v==="--help"||v==="-h")options.help=true;else positional.push(v);}return{positional,options};}
 function main(){const args=process.argv.slice(2),command=args.shift(),{positional,options}=parseArgs(args),repoRoot=path.resolve(__dirname,"..");if(options.help||!command){process.stdout.write(["用法：","  node .scripts/research-workdir.js init <研究工作目录> [--title 标题] [--question 核心问题]","  node .scripts/research-workdir.js run:init <研究工作目录> --run <run-id> [--kind research|rerun] [--scope-mode new|reuse_existing]","  node .scripts/research-workdir.js checkpoint <研究工作目录> --run <run-id> --type <类型> --summary 摘要","  node .scripts/research-workdir.js complete <研究工作目录> --run <run-id>","  node .scripts/research-workdir.js reopen <研究工作目录> --run <run-id> --reason 原因","  node .scripts/research-workdir.js gate <init|intake|plan|sources|analysis|report|delivery> <研究工作目录> [--run <run-id>]","  node .scripts/research-workdir.js gate all"].join("\n")+"\n");return;}let r;if(command==="init"){if(positional.length!==1)throw new Error("init 必须且只能指定一个研究工作目录。");r=initResearchWorkdir({repoRoot,workdir:positional[0],title:options.title,question:options.question});}else if(command==="run:init"){if(positional.length!==1)throw new Error("run:init 必须且只能指定一个研究工作目录。");r=initResearchRun({repoRoot,workdir:positional[0],runId:options.run,kind:options.kind,scopeMode:options["scope-mode"]});}else if(command==="checkpoint"){if(positional.length!==1)throw new Error("checkpoint 必须且只能指定一个研究工作目录。");r=recordCheckpoint({repoRoot,workdir:positional[0],runId:options.run,type:options.type,summary:options.summary,details:options.details,sourceIds:options["source-id"]||[],paths:options.path||[]});}else if(command==="complete"){if(positional.length!==1)throw new Error("complete 必须且只能指定一个研究工作目录。");r=completeResearchRun({repoRoot,workdir:positional[0],runId:options.run});}else if(command==="reopen"){if(positional.length!==1)throw new Error("reopen 必须且只能指定一个研究工作目录。");r=reopenResearchRun({repoRoot,workdir:positional[0],runId:options.run,reason:options.reason});}else if(command==="gate"){if(positional[0]==="all"&&positional.length===1)r=verifyAllTopics(repoRoot);else{if(positional.length!==2)throw new Error("gate 必须指定阶段和研究工作目录。");r=gateResearchStage({repoRoot,stage:positional[0],workdir:positional[1],runId:options.run});}}else throw new Error("未知命令："+command);if(!r.passed&&r.errors){process.stderr.write("✗ Gate 未通过\n"+r.errors.map(x=>"  - "+x).join("\n")+"\n");process.exitCode=1;}else process.stdout.write("✓ "+command+" 通过"+(r.runId?"（run "+r.runId+"）":"")+"\n");}
 if(require.main===module){try{main();}catch(e){process.stderr.write("✗ "+e.message+"\n");process.exitCode=2;}}
-module.exports={REQUIRED_DIRECTORIES,initResearchWorkdir,verifyBootstrap,gateResearchStage,verifyAllTopics,resolveWorkdir,initResearchRun,verifyRunBootstrap,recordCheckpoint,ensureRunSupportFiles,insightRowCount,journalHasType,completeResearchRun,reopenResearchRun,journalCheckpointTimes};
+module.exports={REQUIRED_DIRECTORIES,initResearchWorkdir,verifyBootstrap,gateResearchStage,verifyAllTopics,resolveWorkdir,initResearchRun,verifyRunBootstrap,recordCheckpoint,ensureRunSupportFiles,insightRowCount,journalHasType,completeResearchRun,reopenResearchRun,journalCheckpointTimes,requireGateDecisions,requireReportReviewHash,isUtcIsoTimestamp};
