@@ -205,7 +205,7 @@ objective: 根据核心问题覆盖、未解决缺口和新增信息价值决定
 
 执行 Gate 6，检查是否仍有影响核心结论的缺口、新证据是否改变原有判断、下一轮调查是否可能带来有意义的信息增益，以及是否存在过早停止或无效扩张。
 
-可以补充资料、重开/调整方向、暂存线索、修订报告、交由用户决定或结束研究。若结束，分别记录 Gate 6。先完成 handoff checkpoint，再执行 `npm run research:run:complete -- <研究工作目录> --run <run-id>` 更新 run/context 为 completed；随后执行 npm run gate:research -- delivery <研究工作目录> --run <run-id>；只有通过后才算完成交付。delivery Gate 会再次核对 `no-ai-slop-review.json` 与当前 `report.md` 的哈希一致；若 Gate 6 之后改过报告，先回到 research_synthesis 重跑 `no-ai-slop` 和受影响 Gate。不能以来源数量、搜索次数或报告长度单独决定完成。
+可以补充资料、重开/调整方向、暂存线索、修订报告、交由用户决定或结束研究。若结束，分别记录 Gate 6。先完成 handoff checkpoint，再执行 `npm run research:run:complete -- <研究工作目录> --run <run-id>` 更新 run/context 为 completed。运行清单必须填写 `archive_audit.status`（captured/partial/restricted）和说明、`execution.actual_execution`、`execution.model_tiers_note`；模型档位无法从宿主读取时写明“未暴露/未知”，不得猜测。随后执行 npm run gate:research -- delivery <研究工作目录> --run <run-id>；只有通过后才算完成交付。delivery Gate 会再次核对 `no-ai-slop-review.json` 与当前 `report.md` 的哈希一致；若 Gate 6 之后改过报告，先回到 research_synthesis 重跑 `no-ai-slop` 和受影响 Gate。不能以来源数量、搜索次数或报告长度单独决定完成。
 
 - complete -> final_delivery
 - further_research -> research_discovery
