@@ -117,7 +117,7 @@
 - 产品名、字段名、代码标识符保留原词，不硬翻。
 - **报告生成或修改必过 `no-ai-slop`（用户明确要求，2026-12-30）**：任何新建、重写、润色、修订研究报告或对报告做局部修改（包括改标题、摘要、结论、建议，以及 Gate 5 返工改稿），交付和 Gate 前都必须读取并执行 `.skills/no-ai-slop/SKILL.md` 与同目录 `eval.md`，不能只在写作时凭印象避坑。
   - 先保原意、证据强度、脚注引用（`[^Sxx]`）和洞察/来源 ID，再做最小有效去 AI 腔修改；改动说明（What changed）写在回复或 `decision-log.md`，不要塞进报告正文。
-  - 持续性研究报告改完后运行 `npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --record <研究工作目录>/runs/<run-id>/no-ai-slop-review.json --eval-passed`（未做 `eval.md` 自检不得加 `--eval-passed`），并重跑 `check:citations`、报告质量检查和 `report` checkpoint。
+  - 持续性研究报告改完后运行 `npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --record <研究工作目录>/runs/<run-id>/no-ai-slop-review.json --eval-evidence <研究工作目录>/runs/<run-id>/no-ai-slop-eval.json`（完成 `eval.md` 自检后，必须提供八项结构化审查记录；`--eval-passed` 仅兼容旧运行），并重跑 `check:citations`、报告质量检查和 `report` checkpoint。
   - `no-ai-slop-review.json` 绑定报告 `sha256`；报告只要再被改动一个字节，记录即失效，必须重新过一遍 `no-ai-slop`。`gate:research` 的 `report` 和 `delivery` 阶段都会强制检查该记录并重扫正文。
   - 仓库内非 `runs/` 目录的独立报告或单篇报告文件，同样先过 Skill 编辑与 `eval.md`，再运行 `npm run check:no-ai-slop -- <报告.md>`。
 
