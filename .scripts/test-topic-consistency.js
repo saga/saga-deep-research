@@ -194,7 +194,7 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
     outputs
   };
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run));
-  fs.writeFileSync(path.join(runRoot, "report-advisor-review.json"), JSON.stringify({status:"skipped",execution_policy:"preferred",report_sha256:reportHash,reason:"测试记录：preferred 策略下明确跳过"}));
+  fs.writeFileSync(path.join(runRoot, "report-advisor-review.json"), JSON.stringify({status:"skipped",execution_policy:"preferred",report_sha256:reportHash,created_at:"2026-12-30T10:00:00.000Z",reason:"测试记录：preferred 策略下明确跳过"}));
   const contextPath = path.join(d.topicDir, "context.json");
   const context = JSON.parse(fs.readFileSync(contextPath, "utf8"));
   context.status = "completed";

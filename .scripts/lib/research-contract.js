@@ -75,6 +75,13 @@ function validateDeliveryArtifacts({ topicDir, runRoot, run, context }) {
       } else {
         errors.push("Report Advisor 状态不能交付：" + String(advisor.status || "missing"));
       }
+      const gate5 = ((context && context.execution && context.execution.gate_reviews) || []).filter(item => item && item.gate === "Gate 5" && item.run_id === run.run_id).slice(-1)[0];
+      if (gate5) {
+        const advisorAt = Date.parse(advisor.reviewed_at || advisor.created_at || "");
+        const gate5At = Date.parse(gate5.reviewed_at || "");
+        if (!Number.isFinite(advisorAt) || !Number.isFinite(gate5At)) errors.push("Report Advisor 与 Gate 5 缺少可核验时间，无法证明审阅顺序。");
+        else if (advisorAt >= gate5At) errors.push("Report Advisor 必须在 Gate 5 审查前完成或明确跳过。");
+      }
     } catch (error) {
       errors.push("report-advisor-review.json 无法校验：" + error.message);
     }
