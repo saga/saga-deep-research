@@ -70,7 +70,7 @@ test("少于原有段落/因果阈值或较高列表占比只产生提示，不�
   "| G | H |",
   "## 参考来源",
   "[^S01]: 来源。"
- ].join("\n\n");
+ ].join("\n");
  fs.writeFileSync(path.join(f.runDir,"report.md"),report);
  const result=inspectReportQuality(f);
  assert.equal(result.passed,true,JSON.stringify(result.errors));
