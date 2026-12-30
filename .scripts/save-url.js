@@ -65,10 +65,10 @@ function parseArgs(argv) {
   }
   if (options.help) return options;
   if (!Number.isFinite(options.timeout) || options.timeout < 1000) throw new Error('--timeout 必须不小于 1000。');
+  if (!Number.isInteger(options.maxBytes) || options.maxBytes < 1) throw new Error('--max-bytes 必须是正整数。');
   if (!Number.isInteger(options.concurrency) || options.concurrency < 1 || options.concurrency > 10) throw new Error('--concurrency 必须为 1–10 的整数。');
   if (!Number.isInteger(options.retries) || options.retries < 0 || options.retries > 3) throw new Error('--retries 必须为 0–3 的整数。');
   if (options.batchFile) { if (positional.length) throw new Error('--batch 模式不能再提供位置参数。'); if (options.imagesDir) throw new Error('--batch 暂不支持共用 --images-dir。'); options.manifest = options.manifest || path.join(path.dirname(options.batchFile), 'capture-manifest.json'); return options; }
-  if (!Number.isInteger(options.maxBytes) || options.maxBytes < 1) throw new Error('--max-bytes 必须是正整数。');
   if (options.verify) {
     if (!positional.length) throw new Error('--verify 需要提供至少一个 Markdown 文件路径。');
     options.files = positional.map((file) => path.resolve(file));
@@ -252,19 +252,47 @@ async function captureOne(options) {
     output_bytes:bytes.length,output_sha256:crypto.createHash('sha256').update(bytes).digest('hex'),
     representation:isHtml&&options.markdown?'html_to_markdown':'response_body',image_count:options.imagesDir?referenced.length:0,status:'captured'};
 }
+function isRetryableCaptureError(error) {
+  if (!error) return false;
+  if (Number.isInteger(error.http_status)) {
+    return [408, 425, 429].includes(error.http_status) || error.http_status >= 500;
+  }
+  const retryableCodes = new Set(["ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_SOCKET", "ABORT_ERR"]);
+  let current = error;
+  while (current) {
+    if (retryableCodes.has(current.code) || ["AbortError", "TimeoutError"].includes(current.name)) return true;
+    current = current.cause;
+  }
+  return false;
+}
+
 async function runBatch(options) {
   const parsed=JSON.parse(await fs.readFile(options.batchFile,'utf8')),requests=Array.isArray(parsed)?parsed:parsed.requests;
   if(!Array.isArray(requests)||!requests.length)throw new Error('批量清单必须是非空数组，或包含非空 requests 数组。');
   const entries=requests.map((item,index)=>{
     const validUrl=item&&typeof item.url==='string'&&(item.url.startsWith('http://')||item.url.startsWith('https://'));
     if(!validUrl||typeof item.output!=='string'||!item.output.trim())throw new Error('批量清单第 '+(index+1)+' 项必须包含有效的 http(s) url 和 output。');
-    return {url:item.url,output:path.resolve(path.dirname(options.batchFile),item.output),markdown:item.markdown===undefined?options.markdown:!!item.markdown,sourceHeader:item.sourceHeader===undefined?options.sourceHeader:!!item.sourceHeader};
+    const output=path.resolve(path.dirname(options.batchFile),item.output);
+    assertWritable(output);
+    return {url:item.url,output,markdown:item.markdown===undefined?options.markdown:!!item.markdown,sourceHeader:item.sourceHeader===undefined?options.sourceHeader:!!item.sourceHeader};
   });
+  const outputs=new Set();
+  for(const item of entries){
+    if(outputs.has(item.output))throw new Error('批量清单包含重复输出路径：'+item.output);
+    outputs.add(item.output);
+  }
+  options.manifest=path.resolve(options.manifest);
+  assertWritable(options.manifest);
+  if(outputs.has(options.manifest))throw new Error('manifest 路径与某个下载输出路径冲突：'+options.manifest);
   if(!options.force){try{await fs.access(options.manifest);throw new Error('manifest 已存在，使用 --force 覆盖：'+options.manifest);}catch(error){if(error.code!=='ENOENT')throw error;}}
   const results=new Array(entries.length);let cursor=0;
-  async function worker(){while(cursor<entries.length){const index=cursor++,item=entries[index],captureOptions={...options,...item,imagesDir:null};let lastError=null;
-    for(let attempt=0;attempt<=options.retries;attempt++){try{results[index]=await captureOne(captureOptions);results[index].index=index+1;results[index].attempts=attempt+1;lastError=null;break;}catch(error){lastError=error;}}
-    if(lastError)results[index]={index:index+1,request_url:item.url,final_url:lastError.final_url||null,http_status:lastError.http_status||null,content_type:lastError.content_type||null,output_path:item.output,captured_at:new Date().toISOString(),status:'failed',attempts:options.retries+1,error:lastError.message};
+  async function worker(){while(cursor<entries.length){const index=cursor++,item=entries[index],captureOptions={...options,...item,imagesDir:null};let lastError=null,attempts=0;
+    for(let attempt=0;attempt<=options.retries;attempt++){
+      attempts++;
+      try{results[index]=await captureOne(captureOptions);results[index].index=index+1;results[index].attempts=attempts;lastError=null;break;}
+      catch(error){lastError=error;if(attempt>=options.retries||!isRetryableCaptureError(error))break;}
+    }
+    if(lastError)results[index]={index:index+1,request_url:item.url,final_url:lastError.final_url||null,http_status:lastError.http_status||null,content_type:lastError.content_type||null,output_path:item.output,captured_at:new Date().toISOString(),status:'failed',attempts,error:lastError.message};
   }}
   await Promise.all(Array.from({length:Math.min(options.concurrency,entries.length)},()=>worker()));
   const manifest={schema_version:'1.0.0',batch_file:options.batchFile,captured_at:new Date().toISOString(),request_count:results.length,
