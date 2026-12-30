@@ -194,7 +194,7 @@ requested_model 表示请求配置，不保证是实际完成调用的模型；W
 - user-approved-external-processing：用户已明确批准本次向外部模型发送的材料。
 - local-only：绝不调用外部模型；preferred 记录 skipped，required 标记 blocked。
 
-preferred 调用失败或配置不可用时，输出文件保留 skipped/failed 及原因，由 Creator 回退；required 失败标记 BLOCKED。 Smart Function 与 Advisor 脚本会把实际执行的模型任务追加到本轮 `execution-events.jsonl`，只记录调用元数据、输入/输出引用与哈希、状态和耗时，不记录提示词、资料正文或凭据。Advisor 输出经过 Zod 严格结构校验，包含 recommendation、strengths、findings、alternatives、assumptions、unresolvedQuestions 和 confidence。confidence 只是顾问的自我评估，不是通过分数。
+preferred 调用失败或配置不可用时，输出文件保留 skipped/failed 及原因，由 Creator 回退；required 失败标记 BLOCKED。 Smart Function 与 Advisor 脚本会把实际执行的模型任务追加到本轮 `execution-events.jsonl`；来源批次清单位于 `runs/<run-id>/` 时，抓取脚本也会追加来源捕获事件。记录只包含调用元数据、输入/输出引用与哈希、状态和耗时，不记录提示词、资料正文或凭据。Advisor 输出经过 Zod 严格结构校验，包含 recommendation、strengths、findings、alternatives、assumptions、unresolvedQuestions 和 confidence。confidence 只是顾问的自我评估，不是通过分数。
 
 Creator 必须逐项处理 findings，并记录采纳/拒绝原因；顾问不能自行修改报告、调用业务工具或签发 Gate 决定。报告发生修改后，必须重新运行 no-ai-slop、引用/结构检查，并重新执行 Gate 5。
 

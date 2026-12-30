@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const LIFECYCLE_CONTRACT_VERSION = "2.0.0";
+const LIFECYCLE_CONTRACT_VERSION = "2.1.0";
 const TOPIC_STATES = new Set(["draft", "in_progress", "completed", "reopened", "blocked", "cancelled"]);
 const RUN_STATES = new Set(["planned", "in_progress", "completed", "blocked", "failed", "cancelled"]);
 const GATE_DECISIONS = new Set(["PASS", "PASS_WITH_ACTIONS", "REVISE", "BLOCKED"]);
@@ -47,6 +47,8 @@ function validateDeliveryArtifacts({ topicDir, runRoot, run, context }) {
   const outputs = Array.isArray(run.outputs) ? run.outputs : [];
   if (!outputs.length) errors.push("run.json outputs 不能为空；至少登记正式报告。");
   if (!outputs.some(item => item && item.type === "report" && item.path === reportPath)) errors.push("run.json outputs 必须登记当前运行的 report.md：" + reportPath);
+  const advisorPath = path.relative(topicDir, path.join(runRoot, "report-advisor-review.json")).split(path.sep).join("/");
+  if (!outputs.some(item => item && item.type === "report-advisor-review" && item.path === advisorPath)) errors.push("run.json outputs 必须登记 report-advisor-review.json：" + advisorPath);
   for (const [index, item] of outputs.entries()) {
     if (!item || typeof item.path !== "string" || !item.path.trim()) { errors.push("run.json outputs[" + index + "] 缺少有效 path。"); continue; }
     const absolute = path.resolve(topicDir, item.path);

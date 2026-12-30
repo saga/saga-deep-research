@@ -245,10 +245,10 @@ async function captureOne(options) {
   if (isHtml && options.markdown) {
     const images = [];
     let body = htmlToMarkdown(raw.toString('utf8'), options, images);
-    const referenced = [...new Set([...body.matchAll(/DRIMGTOKEN(\\d+)END/g)].map((m) => images[Number(m[1])]).filter(Boolean))];
+    const referenced = [...new Set([...body.matchAll(/DRIMGTOKEN(\d+)END/g)].map((m) => images[Number(m[1])]).filter(Boolean))];
     if (options.imagesDir && referenced.length) {
       const map = await downloadImages(referenced, options.imagesDir, options.output, options.timeout, options.maxBytes);
-      body = body.replace(/DRIMGTOKEN(\\d+)END/g, (_, i) => map.get(images[Number(i)]) || '');
+      body = body.replace(/DRIMGTOKEN(\d+)END/g, (_, i) => map.get(images[Number(i)]) || '');
     }
     if (options.sourceHeader) body = 'Source: ' + options.url + '\n\n' + body;
     bytes = Buffer.from(body, 'utf8');

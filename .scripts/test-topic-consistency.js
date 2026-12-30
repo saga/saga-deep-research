@@ -52,7 +52,7 @@ test("运行清单与 context 中的状态不一致时审计失败", () => {
   const runRoot = path.join(d.topicDir, "runs", "run-a");
   fs.mkdirSync(runRoot, { recursive: true });
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify({
-    lifecycle_contract: "2.0.0",
+    lifecycle_contract: "2.1.0",
     run_id: "run-a", status: "completed", started_at: "2026-12-30T09:00:00.000Z",
     completed_at: "2026-12-30T11:00:00.000Z", execution: {}
   }));
@@ -174,10 +174,11 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
     { type: "claim-evidence-matrix", path: "runs/run-strict/claim-evidence-matrix.md" },
     { type: "insight-map", path: "runs/run-strict/insight-map.md" },
     { type: "report-brief", path: "runs/run-strict/report-brief.md" },
-    { type: "no-ai-slop-review", path: "runs/run-strict/no-ai-slop-review.json" }
+    { type: "no-ai-slop-review", path: "runs/run-strict/no-ai-slop-review.json" },
+    { type: "report-advisor-review", path: "runs/run-strict/report-advisor-review.json" }
   ];
   const run = {
-    lifecycle_contract: "2.0.0",
+    lifecycle_contract: "2.1.0",
     run_id: runId,
     status: "completed",
     started_at: "2026-12-30T08:00:00.000Z",
