@@ -68,7 +68,8 @@ Workflow 采用 `common-agent-lib/packages/markdown-workflow` 的轻量 Markdown
 
 ## 辅助脚本
 
-- `.scripts/smart_func.js`：Prompt + 文本/图像上下文的结构化模型调用。
+- `.scripts/smart_func.js`：Prompt + 文本/图像上下文的结构化模型调用底层封装。
+- `.scripts/smart-task.js`：按任务白名单、执行策略和数据外发策略运行通用 Smart Function 辅助任务，并持久化输入/输出审计信息。
 - `.scripts/providers/copilot.js`：Smart Function 使用的 Copilot SDK 适配代码。
 - `.scripts/providers/workbuddy.js`：Smart Function 使用的 Workbuddy（`@tencent-ai/agent-sdk`）适配代码，含模型回退链、思考设置与结构化输出处理。
 - `.scripts/extract-office.js`、`.scripts/extract-pdf.js`：文档提取入口，共用文档处理代码。
