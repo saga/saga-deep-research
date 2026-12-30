@@ -1,0 +1,382 @@
+{
+  "schema_version": "1.0.0",
+  "context_id": "investment-research-workbench-2027",
+  "status": "completed",
+  "updated_at": "2026-12-30",
+  "language": "zh-CN",
+  "topic": {
+    "title": "金融投资研究 Workbench 的 2027 形态选型：常规 Web 应用还是 Agent 原生（MCP Apps + Mini Apps）",
+    "slug": "investment-research-workbench-2027",
+    "question": "面向 2027 年的金融投资研究工作台，应以常规 Web 应用（React dashboard + Snowflake 大数据 + BFF + AI Agent 组件）为主形态，还是以 AI Agent 为主形态（MCP Apps + mini apps，参考 Claude/豆包工作）？哪一种作为设计方案更合理，边界条件是什么？",
+    "background": "用户正在设计一个新的金融投资研究 workbench。方案 A 为常规前端 Web 应用（如 React 实现 dashboard），大数据分析放在 Snowflake，使用 BFF 托管，AI Agent 作为前端的一个组件服务，整体以常规形态为主。方案 B 参考 Claude Code / 豆包工作等 Agent 产品，以 MCP Apps 结合 mini app 为主要交互形态，整体以 AI Agent 为主。需要判断 2027 年哪一个作为设计方案更合理。",
+    "decision_or_use": "用于确定金融投资研究 workbench 的 2027 目标架构与交互形态：主形态选择、Snowflake/BFF/AI Agent 组件的职责边界、MCP Apps/mini app 的适用位置、分阶段演进路线与关键风险控制。"
+  },
+  "scope": {
+    "include": [
+      "方案 A 相关：React/Web dashboard、BFF、Snowflake 大数据分析（含 Snowflake Intelligence/Cortex 等 Agent 能力）在投研场景的能力与边界",
+      "方案 B 相关：MCP Apps 规范、宿主支持（Claude、ChatGPT/OpenAI Apps SDK、VS Code 等）、mini app/生成式 UI 形态（含 A2UI 等协议）、Agent 工作台（Claude Code、豆包工作等）的能力与限制",
+      "金融投研工作流（信息发现、阅读核对、建模、写作、投委会/合规留痕）对交互形态、可追溯性、权限、审计的要求",
+      "企业采用证据：Agent-first / agentic BI / 生成式 UI 的落地效果、失败案例、安全事件、成本与延迟",
+      "2026-2027 年的生态与标准化趋势、采购与治理现实"
+    ],
+    "exclude": [
+      "具体投资标的的估值或投资建议",
+      "具体供应商合同报价与内部系统实现细节",
+      "对单个前端框架或 UI 组件库的详细技术选型",
+      "与投研 workbench 无关的通用聊天机器人评测"
+    ],
+    "time_range": {
+      "from": "2025-01-01",
+      "to": "2026-12-30",
+      "as_of": "2026-12-30"
+    },
+    "geography": [
+      "全球（美国、欧盟、中国）"
+    ],
+    "domains": [
+      "金融投资研究",
+      "企业软件架构",
+      "AI Agent 与生成式 UI",
+      "数据平台与 BI"
+    ],
+    "definitions": [
+      "方案 A（常规 Web 应用为主）：React 等常规前端实现 dashboard，大数据分析在 Snowflake，BFF 作为前后端聚合层，AI Agent 作为前端的一个组件/服务嵌入。",
+      "方案 B（Agent 原生为主）：以 AI Agent 会话为主要入口，能力通过 MCP Apps 规范以 mini app / 生成式 UI 卡片形式在宿主中呈现，参考 Claude Code、豆包工作等形态。",
+      "MCP Apps：MCP 的扩展，使 MCP Server 能以 iframe 沙箱方式向支持它的宿主 UI 提供交互式界面（工具调用结果渲染为 app）。",
+      "投研 workbench：投资研究人员用于检索、阅读、比对、建模、监控与产出研究结论的工作台。"
+    ]
+  },
+  "research_plan": {
+    "questions": [
+      "MCP Apps 与 Agent 原生形态在 2026 年底的真实成熟度如何（规范、宿主支持、安全模型、限制）？2027 年可依赖的程度有多大？",
+      "金融投研工作流中哪些环节适合 Agent 会话式交互，哪些环节仍必须依赖确定性 dashboard/表格/模型？",
+      "方案 A（Web + Snowflake + BFF + Agent 组件）与方案 B（Agent 原生 + MCP Apps）各自的优势、失败模式与总成本是什么？",
+      "2027 年的合理设计结论是什么：单一方案、混合形态还是分阶段演进？关键边界条件与不可逆决策是什么？"
+    ],
+    "directions": [
+      {
+        "id": "agent-native-maturity",
+        "status": "待执行",
+        "question": "MCP Apps 规范、宿主支持、生成式 UI 协议（A2UI 等）与 Agent 工作台（Claude Code、豆包工作）在 2026 年底的真实成熟度、限制与安全模型是什么？",
+        "scope": "MCP Apps 官方规范与文档、Claude/OpenAI/VS Code 等宿主支持、A2UI 规范、Agent 工作台公开材料；截至 2026-12-30",
+        "keywords": [
+          "MCP Apps specification",
+          "MCP Apps host support",
+          "OpenAI Apps SDK",
+          "A2UI",
+          "Claude Code",
+          "豆包工作"
+        ],
+        "target_sources": [
+          "MCP Apps 官方规范与文档",
+          "OpenAI/Anthropic 官方文档",
+          "本地 knowledgebase 已归档资料"
+        ],
+        "expected_output": "能力/限制清单、宿主覆盖矩阵、安全模型与未解决问题"
+      },
+      {
+        "id": "workflow-fit",
+        "status": "待执行",
+        "question": "金融投研工作流（发现、阅读核对、比对、建模、写作、合规留痕）对交互形态的硬约束是什么？哪些环节适合 Agent 会话，哪些必须保留确定性界面？",
+        "scope": "投研工作流研究、金融 AI 监管与模型风险要求、投研平台（AlphaSense、Bloomberg、FactSet、LSEG、Hebbia、Rogo 等）公开形态",
+        "keywords": [
+          "investment research workflow AI",
+          "AI research workbench",
+          "agentic AI financial services compliance",
+          "human-in-the-loop investment research"
+        ],
+        "target_sources": [
+          "监管与行业调查",
+          "厂商公开材料",
+          "已有投研 Deep Research 研究（topics/investment-research-deep-research）"
+        ],
+        "expected_output": "工作流环节—交互形态匹配矩阵与硬约束"
+      },
+      {
+        "id": "web-data-agent-stack",
+        "status": "待执行",
+        "question": "方案 A 的 React + Snowflake + BFF + Agent 组件在 2026 年底的实际能力与边界如何（Snowflake Intelligence/Cortex、BI 语义层、Agent 组件嵌入方式）？",
+        "scope": "Snowflake 官方产品与文档、agentic BI 落地证据、BI 与 Agent 融合形态",
+        "keywords": [
+          "Snowflake Intelligence",
+          "Snowflake Cortex Agents",
+          "agentic BI",
+          "embedded analytics AI agent"
+        ],
+        "target_sources": [
+          "Snowflake 官方文档与发布",
+          "独立调查与案例"
+        ],
+        "expected_output": "方案 A 的能力清单、边界、成本与依赖"
+      },
+      {
+        "id": "adoption-evidence",
+        "status": "待执行",
+        "question": "企业采用证据：Agent-first / agentic BI / 生成式 UI 的落地效果、失败案例、安全事件、成本与延迟；以及 2027 年趋势预测的可靠证据是什么？",
+        "scope": "行业调查（McKinsey、Gartner、Deloitte 等）、独立评测、安全事件报告、失败案例复盘",
+        "keywords": [
+          "agentic AI adoption survey 2026",
+          "AI agent project failure",
+          "MCP security vulnerabilities",
+          "generative UI limitations",
+          "Gartner agentic AI 2027"
+        ],
+        "target_sources": [
+          "独立调查与行业报告",
+          "安全研究",
+          "权威媒体与失败案例"
+        ],
+        "expected_output": "采用率与失败率证据、风险清单、2027 预测的证据等级"
+      }
+    ],
+    "exploration_leads": [
+      {
+        "lead": "豆包工作（Doubao 工作台/Agent 模式）的实际产品形态与开放性",
+        "status": "待调查",
+        "source": "用户问题",
+        "related_question": "Agent 原生形态的参照是否成立",
+        "reopen_trigger": "若能取得可靠一手资料"
+      },
+      {
+        "lead": "A2UI 等 Agent-to-UI 协议与 MCP Apps 的关系与竞争",
+        "status": "待调查",
+        "source": "本地 knowledgebase/a2ui",
+        "related_question": "2027 年生成式 UI 是否会标准化到可依赖",
+        "reopen_trigger": "发现宿主广泛支持或规范稳定版本"
+      }
+    ],
+    "success_criteria": [
+      "对 MCP Apps 的规范能力、宿主支持与限制有一手来源依据，厂商声明与独立证据区分",
+      "对方案 A 与方案 B 在投研场景的关键维度（交互效率、可追溯/审计、权限、开发与运维成本、生态成熟度、2027 可依赖度）有可追溯的比较",
+      "给出明确的 2027 设计建议、边界条件、分阶段路线与反证/失败情形",
+      "关键结论回到已保存原文核对，区分事实、来源陈述、计算与推断"
+    ],
+    "deliverables": [
+      {
+        "type": "report",
+        "path": "runs/2026-12-30/report.md",
+        "status": "completed"
+      },
+      {
+        "type": "source-index",
+        "path": "runs/2026-12-30/source-index.md",
+        "status": "completed"
+      },
+      {
+        "type": "analysis",
+        "path": "runs/2026-12-30/analysis.md",
+        "status": "completed"
+      },
+      {
+        "type": "gate-reviews",
+        "path": "runs/2026-12-30/gate-reviews.md",
+        "status": "completed"
+      }
+    ]
+  },
+  "constraints": {
+    "must": [
+      "回答 2027 年作为设计方案的合理性，而不是泛泛比较技术优劣",
+      "同时考虑金融投资研究场景的合规、审计与数据权限要求"
+    ],
+    "must_not": [],
+    "preferred_sources": [
+      "官方规范与文档",
+      "独立调查与一手产品文档",
+      "监管文本"
+    ],
+    "source_exclusions": [],
+    "budget": {
+      "max_search_calls": null,
+      "max_parallel_agents": null,
+      "notes": "单 Agent 执行；Gate 使用独立上下文、同底层模型，独立性有限"
+    }
+  },
+  "project_context": {
+    "facts": [
+      "用户已有一个新的金融投资研究 workbench 设计构想，包含两种备选形态（方案 A/B），需要判断 2027 年哪个更合理。"
+    ],
+    "existing_systems": [
+      "方案 A 拟采用 React dashboard + Snowflake 大数据分析 + BFF + AI Agent 组件服务",
+      "方案 B 拟参考 Claude Code / 豆包工作，采用 MCP Apps + mini app 的 Agent 原生形态"
+    ],
+    "architecture_decisions": [],
+    "assumptions": [
+      "假设目标用户为专业投资研究人员（买方/卖方/资管），需要处理授权数据、财务数据与合规留痕。",
+      "假设 2027 年指目标系统上线并服务生产的时间点。"
+    ]
+  },
+  "evidence": {
+    "important_sources": [],
+    "verified_findings": [],
+    "disputed_findings": [],
+    "evidence_gaps": []
+  },
+  "analysis": {
+    "quantitative_inputs": [],
+    "definitions_and_units": [],
+    "calculations": [],
+    "limitations": []
+  },
+  "decisions": [
+    {
+      "date": "2026-12-30",
+      "decision": "按用户原始问题与两方案范围推进；不单独等待 scope_confirmation",
+      "basis": "用户明确给出核心问题、两方案技术构成与 2027 时点并要求 deep research；SKILL 允许已明确给出完整范围时跳过；Gate 1 分歧经第二位独立审查者仲裁",
+      "status": "执行假设（非用户逐项确认）"
+    }
+  ],
+  "artifacts": {
+    "working_files": [
+      "runs/2026-12-30/research-plan.md",
+      "runs/2026-12-30/source-index.md",
+      "runs/2026-12-30/analysis.md",
+      "runs/2026-12-30/claim-evidence-matrix.md",
+      "runs/2026-12-30/insight-map.md",
+      "runs/2026-12-30/execution-log.md",
+      "runs/2026-12-30/research-journal.md",
+      "runs/2026-12-30/decision-log.md",
+      "runs/2026-12-30/gate-reviews.md"
+    ],
+    "final_outputs": [
+      "runs/2026-12-30/report.md",
+      "runs/2026-12-30/source-index.md",
+      "runs/2026-12-30/analysis.md",
+      "runs/2026-12-30/gate-reviews.md"
+    ],
+    "external_references": []
+  },
+  "execution": {
+    "active_skill": "deep-research",
+    "loaded_skills": [
+      "deep-research",
+      "research-gate",
+      "web-research"
+    ],
+    "completed_steps": [
+      "bootstrap",
+      "intake",
+      "research_design",
+      "research_discovery",
+      "research_analysis",
+      "research_synthesis",
+      "research_closure"
+    ],
+    "pending_steps": [],
+    "blocked_items": [],
+    "gate_reviews": [
+      {
+        "gate": "Gate 0",
+        "run_id": "2026-12-30",
+        "decision": "PASS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "notes": "两处 Major 修订后复审通过"
+      },
+      {
+        "gate": "Gate 1",
+        "run_id": "2026-12-30",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "notes": "方向项关闭；范围确认分歧经第二位独立审查者仲裁，按 SKILL 规则跳过 scope_confirmation，记为执行假设"
+      },
+      {
+        "gate": "Gate 2",
+        "run_id": "2026-12-30",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "notes": "补 Bloomberg 一手新闻稿 S17/WS-09，记录访问失败；剩余缺口已披露"
+      },
+      {
+        "gate": "Gate 3",
+        "run_id": "2026-12-30",
+        "decision": "PASS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "notes": "重命名 S11/S12 文件，补状态判据与 S17-S21 登记"
+      },
+      {
+        "gate": "Gate 4",
+        "run_id": "2026-12-30",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "notes": "区分 inline 与全屏能力，收回过度外推；修正证据等级与算术"
+      },
+      {
+        "gate": "Gate 5",
+        "run_id": "2026-12-30",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "notes": "修正脚注锚点 S19-S21 与 A2UI/宿主矩阵来源陈述；结构检查通过"
+      },
+      {
+        "gate": "Gate 6",
+        "run_id": "2026-12-30",
+        "decision": "PASS_WITH_ACTIONS",
+        "independence": "same-model-independent-context",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "notes": "可结束；暂存方向不阻塞交付；已新增 S22 并修正锚点"
+      },
+      {
+        "gate": "Gate 5",
+        "run_id": "2026-12-30",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "notes": "补查 1–3 与报告改写后的补充复审：修正 S23 勾选丢失说明、豆包权限继承改标媒体转述、FactSet 补有限发布、解释 BFF/CSP 等；报告重写为口语化表达"
+      }
+    ],
+    "model_routing": null,
+    "active_run_id": "2026-12-30",
+    "runs": [
+      {
+        "run_id": "2026-12-30",
+        "path": "runs/2026-12-30/",
+        "manifest": "runs/2026-12-30/run.json",
+        "kind": "research",
+        "status": "planned",
+        "started_at": "2026-12-30T00:12:01.879Z",
+        "previous_run": null,
+        "scope": {
+          "mode": "new",
+          "confirmed_by_user": false
+        },
+        "outputs": [],
+        "last_checkpoint_at": "2026-12-30T00:58:59.797Z",
+        "checkpoint_count": 21
+      }
+    ],
+    "latest_checkpoint": {
+      "run_id": "2026-12-30",
+      "at": "2026-12-30T00:58:59.797Z",
+      "type": "report",
+      "summary": "按 Gate 5 补充复审修订并重写报告：新增 S23–S31，去掉黑话与套话，补社区维护限定与有限发布说明",
+      "journal_path": "runs/2026-12-30/research-journal.md"
+    }
+  },
+  "handoff": {
+    "current_summary": "2027 年投研工作台更合理的设计是以方案 A 为主体（React 工作台 + Snowflake 语义层和数据 + BFF 鉴权审计），方案 B（MCP Apps + mini app）作为对话内任务和外部软件里的分发入口；两者共用同一套工具、权限和审计。依据：外部软件的官方设计规则区分对话内卡片（单步任务）与全屏（可做看板但有约束）；Claude Code 是终端，豆包工作是自带工作台的企业 Agent，官方文档显示其支持 MCP 连接器但不支持 MCP Apps 界面；MCP 工具投毒风险与投研审计要求；Deloitte 11% 生产落地率与 Gartner 40% 项目取消预测。已补查官方扩展支持矩阵（社区维护）、豆包工作官方文档、LSEG/FactSet 一手页面，并按用户要求把报告改写为直白表达。",
+    "next_actions": [
+      "按报告'什么情况下结论会改变'向用户确认机构类型、法域、Snowflake 使用深度与团队规模",
+      "若确认推进：先冻结指标定义与权限模型、定义 10–20 个受控工具并建立评估基线",
+      "补取金融业专门的 Agent 落地率与投入产出数据、A2UI 生产评测后再决定 MCP Apps 外部分发时机"
+    ],
+    "open_questions": [
+      "机构类型与法域（影响 A/B 权重与合规要求）",
+      "是否已深度使用 Snowflake（影响 App Runtime/CoWork/Dashboard 可复用性）",
+      "2027 年是否必须支持外部宿主（Claude/ChatGPT/Teams）分发",
+      "预算与团队规模（决定 A 的最小可行版本）"
+    ]
+  }
+}

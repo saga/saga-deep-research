@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "2026-12-30",
+  "kind": "research",
+  "status": "completed",
+  "started_at": "2026-12-30T00:12:01.879Z",
+  "completed_at": "2026-12-30T00:24:58.664098+00:00",
+  "previous_run": null,
+  "scope": {
+    "mode": "new",
+    "confirmed_by_user": false,
+    "rationale": "新建研究运行；用户给出的范围写入 context.json，不将脚本推断视为用户确认。"
+  },
+  "execution": {
+    "model_tiers": {
+      "flash": null,
+      "normal": null,
+      "power": null
+    },
+    "actual_execution": null,
+    "limits": [],
+    "persistence": {
+      "status": "active",
+      "journal_path": "runs/2026-12-30/research-journal.md"
+    },
+    "checkpoint_count": 21,
+    "last_checkpoint_at": "2026-12-30T00:58:59.797Z",
+    "last_checkpoint_type": "report",
+    "last_checkpoint_summary": "按 Gate 5 补充复审修订并重写报告：新增 S23–S31，去掉黑话与套话，补社区维护限定与有限发布说明"
+  },
+  "outputs": [
+    {
+      "type": "report",
+      "path": "runs/2026-12-30/report.md"
+    },
+    {
+      "type": "source-index",
+      "path": "runs/2026-12-30/source-index.md"
+    },
+    {
+      "type": "analysis",
+      "path": "runs/2026-12-30/analysis.md"
+    },
+    {
+      "type": "claim-evidence-matrix",
+      "path": "runs/2026-12-30/claim-evidence-matrix.md"
+    },
+    {
+      "type": "insight-map",
+      "path": "runs/2026-12-30/insight-map.md"
+    },
+    {
+      "type": "gate-reviews",
+      "path": "runs/2026-12-30/gate-reviews.md"
+    },
+    {
+      "type": "execution-log",
+      "path": "runs/2026-12-30/execution-log.md"
+    }
+  ],
+  "archive_audit": {
+    "status": "not_captured",
+    "note": "研究资料获取后，按来源索引与原始材料保存规则更新。"
+  }
+}

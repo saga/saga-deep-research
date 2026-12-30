@@ -85,6 +85,7 @@ npm run gate:research -- all
 | Skill | 用途 |
 |---|---|
 | `deep-research` | 声明端到端研究流程，协调阶段、Gate 和专项技能 |
+| `finish-the-job` | 要求任务一次做到能交付，不停在半路、不写静默兜底、交付前用真实命令核对 |
 | `web-research` | 搜索、打开和核对网页资料 |
 | `research-gate` | 独立审查各阶段产物，决定放行、返工或阻塞 |
 | `source-evidence-review` | 判断来源适用性，核对重要结论 |
