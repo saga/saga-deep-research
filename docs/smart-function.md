@@ -189,7 +189,7 @@ Advisor 对同一份已落盘的 `research-plan.md` 和 `context.json` 执行两
 
     npm run research:checkpoint -- topics/<topic-slug> --run <run-id> --type plan --summary 完成研究设计初稿 --path runs/<run-id>/smart-function-preflight.json --path runs/<run-id>/research-plan.md
 
-Advisor 输出写入 `runs/<run-id>/research-design-advisor-review.json`；若有 findings，再生成 `research-design-advisor-disposition.json`。Creator 必须逐条核实并填写 reviewer、UTC reviewed_at、accepted/rejected 和理由。采纳建议修改计划后重新执行 plan checkpoint；计划 SHA 发生变化时自动按新版本复核。相同 SHA 的 completed 记录会复用，不重复付费。Gate 0/1 只有在 Advisor 完成、findings 处置完毕后才能放行；脚本会核验 SHA、调用事件、输出清单和时间顺序。
+Advisor 输出写入 `runs/<run-id>/research-design-advisor-review.json`；若有 findings，再生成 `research-design-advisor-disposition.json`。Creator 必须逐条核实并填写 reviewer、UTC reviewed_at、accepted/rejected 和理由。采纳建议修改计划后重新执行 plan checkpoint；计划 SHA 发生变化时自动按新版本复核。相同 SHA 的 completed 记录会复用，不重复付费；每轮计划默认最多调用三次 Power Advisor（`RESEARCH_ADVISOR_MAX_CALLS_PER_RUN` 可在 1–10 间配置），超过上限后写入 skipped 原因，不再调用。Gate 0/1 只有在 Advisor 完成、findings 处置完毕后才能放行；脚本会核验 SHA、调用事件、输出清单和时间顺序。
 
 Advisor 不替 Creator 确认用户范围，也不自动扩张已确认边界。建议实质改变核心问题、范围或交付目标时，Creator 必须回到 scope confirmation 让用户确认。Advisor 的 skipped/failed 只允许在 preferred 策略下继续，并保留原因；required 策略失败会阻断计划阶段。`local-only` 或未配置数据策略时绝不外发输入。
 
