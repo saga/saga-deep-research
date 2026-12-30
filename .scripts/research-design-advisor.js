@@ -103,7 +103,7 @@ function resolveDataPolicy(env, run, context, override) {
 async function runResearchDesignAdvisor({
   workdir, planFile, contextFile = "context.json", outputFile,
   runtimeProfile = null, dataPolicy, executionPolicy = "preferred",
-  smartFuncImpl = smartFunc, env = process.env,
+  smartFuncImpl = smartFunc, env = process.env, skipReason = null, callBudget = null,
 } = {}) {
   if (!workdir || !planFile || !outputFile) throw new Error("Research Design Advisor 缺少必要参数。");
   if (!["preferred", "required"].includes(executionPolicy)) throw new Error("Advisor executionPolicy 只支持 preferred|required。");
@@ -169,6 +169,7 @@ async function runResearchDesignAdvisor({
     created_at: startedAt,
     started_at: startedAt,
     human_or_host_review_required: true,
+    advisor_call_budget: callBudget,
     gate_decision: null,
   };
   async function persist(record) {
@@ -201,8 +202,8 @@ async function runResearchDesignAdvisor({
     return record;
   }
 
-  let reason = null;
-  if (dataPolicy === "local-only") reason = "local-only 禁止向外部模型发送研究计划和上下文。";
+  let reason = skipReason;
+  if (!reason && dataPolicy === "local-only") reason = "local-only 禁止向外部模型发送研究计划和上下文。";
   else if (!reason && !["public-research-material", "user-approved-external-processing"].includes(dataPolicy)) reason = "未明确指定 Advisor 数据策略；为避免未经授权外发研究材料，已跳过。";
   else if (!reason && ["0", "false", "off", "no"].includes(String(env.SMART_FUNC_ENABLED || "").trim().toLowerCase())) reason = "SMART_FUNC_ENABLED 已关闭。";
   else if (!reason && ["0", "false", "off", "no"].includes(String(env.RESEARCH_ADVISOR_ENABLED || env.REPORT_ADVISOR_ENABLED || "").trim().toLowerCase())) reason = "Research Advisor 已关闭。";
