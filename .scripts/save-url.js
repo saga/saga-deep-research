@@ -55,10 +55,10 @@ function parseArgs(argv) {
     else if (arg === '--verify') options.verify = true;
     else if (arg === '--timeout') options.timeout = Number(argv[++i]);
     else if (arg === '--max-bytes') options.maxBytes = Number(argv[++i]);
-    else if (arg === '--batch') options.batchFile = path.resolve(argv[++i] || '');
-    else if (arg === '--manifest') options.manifest = path.resolve(argv[++i] || '');
-    else if (arg === '--concurrency') options.concurrency = Number(argv[++i]);
-    else if (arg === '--retries') options.retries = Number(argv[++i]);
+    else if (arg === '--batch') { if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error('--batch 必须指定 JSON 清单文件。'); options.batchFile = path.resolve(argv[++i]); }
+    else if (arg === '--manifest') { if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error('--manifest 必须指定输出文件。'); options.manifest = path.resolve(argv[++i]); }
+    else if (arg === '--concurrency') { if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error('--concurrency 必须指定并发数。'); options.concurrency = Number(argv[++i]); }
+    else if (arg === '--retries') { if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error('--retries 必须指定重试次数。'); options.retries = Number(argv[++i]); }
     else if (arg === '--help' || arg === '-h') options.help = true;
     else if (arg.startsWith('-')) throw new Error('不支持的参数：' + arg);
     else positional.push(arg);
@@ -280,6 +280,8 @@ async function main() {
     process.stdout.write(      '用法：node .scripts/save-url.js <url> <output-path> [--markdown] [--images-dir <dir>] [--source-header] [--force] [--timeout 30000] [--max-bytes 52428800] [--proxy <http(s)://host:port>] [--ca <pem>] [--insecure]\n' +
       '      node .scripts/save-url.js <url> --probe [--proxy ...]       只探查响应类型、大小与图片清单，不写文件\n' +
       '      node .scripts/save-url.js --verify <markdown...>            校验 Source 头、图片引用与占位 token\n' +
+      '      node .scripts/save-url.js --batch <list.json> [--manifest <file>] [--concurrency 4] [--retries 1] [--markdown] [--proxy ...]\n' +
+      '批量清单支持 JSON 数组或 { requests: [...] }；每项包含 url、output，可单独设置 markdown/sourceHeader。\n' +
       '直接流式保存 URL 响应到指定文件，不经过模型上下文。HTML 需显式加 --markdown 做轻量转换，保留全部原始内容、不做正文裁剪；纯文本/Markdown 直接保存。\n' +
       '--images-dir 下载页面图片到指定目录并改写为相对路径；不传时保留原始图片 URL。\n' +
       '代理：--proxy http://127.0.0.1:10809，或启动时设置 NODE_USE_ENV_PROXY=1 与 HTTPS_PROXY/HTTP_PROXY（不支持 SOCKS）。\n' +
