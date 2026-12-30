@@ -29,6 +29,27 @@ description: 搜索、保存并核对网页资料，区分原始捕获、工具�
 7. 对动态页面、折叠 FAQ、分页加载或抽取不完整的页面，不得把“当前抽取未出现”判断为“来源不支持”。影响关键结论时换可用方式交叉核对，并记录每种方式的覆盖限制。
 8. 对 PDF/附件无法获取全文时，明确记录实际检查层级（摘要、HTML、文本代理或文件全文）。许可、隐私或访问限制导致不能保存完整副本时，保存实际获准取得的完整响应并标明限制。
 
+## 使用批量捕获脚本
+
+同一批次需要获取多个 URL 时，优先使用仓库已有的 `.scripts/save-url.js`，不要临时编写 Python/curl 下载脚本。先在研究工作目录内建立 URL 清单，例如：
+
+```json
+{
+  "requests": [
+    { "url": "https://example.com/docs/page.md", "output": "raw/sources/S01-page.md" },
+    { "url": "https://example.com/docs/other.md", "output": "raw/sources/S02-other.md" }
+  ]
+}
+```
+
+然后执行：
+
+```sh
+npm run save:url -- --batch <研究工作目录>/capture-urls.json --manifest <研究工作目录>/raw/sources/capture-manifest.json --concurrency 4 --retries 1 --proxy <http(s)://代理地址>
+```
+
+批量清单中的 `output` 路径相对于清单文件所在目录。manifest 对成功和失败的每个 URL 都保留状态、最终 URL、HTTP 状态、Content-Type、捕获时间、原始响应和落盘文件的字节数及 SHA-256。单条失败不会抹掉其他成功记录；批次只要有一条失败，命令就以非零退出码结束。已有输出和 manifest 不会默认覆盖，确认需要重抓时再加 `--force`。
+
 ## checkpoint 与交接
 
 - 每次搜索返回后立即保存可取得的完整响应/工具原样结果，并执行 `research:checkpoint --type search`；每个来源正文保存后执行 `--type source`。在发起下一次搜索、打开下一个来源或开始分析前完成落盘。
