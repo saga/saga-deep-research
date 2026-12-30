@@ -38,7 +38,46 @@ description: 以声明式研究工作流组织复杂研究，协调研究设计�
 - 每个主要阶段结束前，使用 `.skills/research-gate/SKILL.md` 对应阶段进行审核。主 Agent 应提供原始简报、已确认范围、阶段产物、来源索引和必要原始证据，不得只提交自评摘要。
 - 仅加载当前任务需要的专项 Skill 和 Reference。不要为了形式创建所有文件，也不要把所有方法内容重新复制到本文件。例外：`.skills/no-ai-slop/SKILL.md` 是所有报告生成和修改在交付前必须加载并执行的专项 Skill。
 - 模型档位按任务的歧义、风险和复杂度选择；具体策略见 `references/model-routing.md`。
+- Smart Function 是可选的辅助模型执行器，不是主研究 Agent 或 Gate 的替代品。符合条件时按下文策略调用，不因 SDK 已安装就对每个阶段无条件调用。
 - 持续性研究的上下文、来源索引和报告约定见 `references/research-artifacts.md`。
+
+## Smart Function 条件调用
+
+Smart Function 通过 smart:task 提供可审计的脚本入口。它只处理有明确输入、有限步骤和可验证 JSON 输出的辅助子任务。
+
+### 允许调用的情况
+
+同时满足以下条件时，可将 Smart Function 设为 preferred 并尝试调用：
+
+- 任务属于批量来源初筛、元数据提取、结构化字段提取、Claim-Evidence 关系初筛或研究覆盖缺口候选提示；
+- 输入边界明确，输出字段和判定标签可以在调用前定义；
+- 错误容易通过原文抽查、规则校验或主 Agent 复核发现；
+- 使用的数据是公开研究材料，或用户明确批准发送给所配置的外部模型；
+- 调用能够减少重复处理工作，且不会替代关键原文阅读、独立 Gate 或最终判断。
+
+### 禁止或不应调用的情况
+
+- 用户要求本地处理、数据策略标记为 local-only，或材料包含未获准外发的敏感/机密信息；
+- 任务是最终研究问题重构、跨方向综合、关键因果判断、重大决策建议、正式报告最终写作或 Gate 放行决定；
+- 能用现有脚本、确定性规则或普通计算直接完成；
+- 输入过少、一次性简单任务，调用开销高于实际收益；
+- 无法定义输出结构、复核方式或错误处理方式。
+
+### 调用策略和持久化
+
+1. 在研究运行目录下创建独立输入文件和输出文件，例如 runs/<run-id>/analysis/smart-tasks/source-screening.input.json 与对应的 output.json；不得写入 raw/original。
+2. 输入 JSON 必须包含 version=1、task_id、task_type、execution_policy、data_policy、prompt、context 或 files，以及 output_contract.required_keys。task_type 仅支持 source-screening、metadata-extraction、structured-extraction、claim-evidence-triage、coverage-triage。
+3. execution_policy 采用三种值：
+   - preferred：允许调用；调用失败时记录失败产物，主 Agent 回退到自身处理或交由适当子代理，不把失败伪装成成功。
+   - required：用户明确要求必须使用 Smart Function；不可用、认证失败或输出不合格时，当前子任务标记 BLOCKED，不得静默改用其他模型。
+   - disabled：明确不调用。
+4. data_policy 必须是 public-research-material、user-approved-external-processing 或 local-only。后者永不外发；没有明确数据策略时拒绝调用。不要将个人敏感信息或机密材料发送到外部模型。
+5. prompt 要写明单一任务目标、输入字段含义、判定口径、边界案例、输出内容和 unknown 的处理方式。output_contract.required_keys 定义 JSON 根对象的必需字段；脚本执行确定性字段检查，具体字段类型和语义由调用方继续校验。
+6. 执行：npm run smart:task -- --input <输入 JSON> --output <输出 JSON> --workdir <研究工作目录>。脚本记录输入哈希、请求提供方、任务类型、状态和结果哈希；输出必须落在工作目录内，不能覆盖 raw/original。
+7. SMART_FUNC_ENABLED=false 可全局关闭。默认情况下，只有 Skill 明确判定任务符合条件并创建带策略的输入文件时才调用；不会自动扫描资料或后台启动。
+8. 所有 Smart Function 输出都标记为待复核模型建议。主 Agent 必须检查结果完整性、抽样回到原文核验，并在分析产物中记录采纳/驳回原因；不得直接把模型标签写成事实。
+
+Smart Function 的输出不是独立审核，不得作为 Gate 决策的唯一依据。preferred 失败后可由宿主 Agent 接续；required 失败必须如实阻塞。详细格式见 docs/smart-function.md。
 
 ## 运行状态与全项目审计
 
