@@ -74,8 +74,8 @@ function validateInput(input) {
   if (!TASK_TYPES.has(input.task_type)) {
     throw new Error('task_type 不受支持。可选：' + Array.from(TASK_TYPES).join(', '));
   }
-  if (!EXECUTION_POLICIES.has(input.execution_policy || 'preferred')) {
-    throw new Error('execution_policy 必须是 preferred、required 或 disabled。');
+  if (!EXECUTION_POLICIES.has(input.execution_policy)) {
+    throw new Error('execution_policy 必须显式设置为 preferred、required 或 disabled。');
   }
   if (!DATA_POLICIES.has(input.data_policy)) {
     throw new Error('data_policy 必须明确为 public-research-material、user-approved-external-processing 或 local-only。');
@@ -193,12 +193,38 @@ async function runSmartTask(options, smartFuncImpl = smartFunc) {
   if (inputBytes.length > 2 * 1024 * 1024) throw new Error('Smart Function 输入 JSON 不得超过 2 MiB。');
   const input = validateInput(JSON.parse(inputBytes.toString('utf8')));
   const files = [];
-  for (const file of input.files || []) files.push(await resolveInputFile(workdir, file));
+  const sourceFileManifest = [];
+  for (const relativeFile of input.files || []) {
+    const file = await resolveInputFile(workdir, relativeFile);
+    const stat = await fs.stat(file);
+    const buffer = await fs.readFile(file);
+    const digest = sha256(buffer);
+    const extension = path.extname(file).toLowerCase();
+    const isImage = ['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(extension);
+    let textCharacters = null;
+    let truncated = false;
+    if (!isImage && extension !== '.pdf') {
+      textCharacters = buffer.toString('utf8').length;
+      truncated = textCharacters > 20000;
+    }
+    sourceFileManifest.push({
+      path: relativeFile,
+      bytes: stat.size,
+      sha256: digest,
+      input_kind: isImage ? 'image_attachment' : extension === '.pdf' ? 'unsupported_pdf' : 'text_file',
+      text_characters: textCharacters,
+      truncated,
+      sent_text_characters: textCharacters === null ? null : Math.min(textCharacters, 20000),
+    });
+    files.push(file);
+  }
 
   const providerName = input.provider || process.env.SMART_FUNC_PROVIDER || 'copilot';
   const requestedModel = input.model || (
-    providerName === 'workbuddy' ? process.env.WORKBUDDY_MODEL : process.env.COPILOT_MODEL
-  ) || null;
+    providerName === 'workbuddy'
+      ? (process.env.WORKBUDDY_MODEL || null)
+      : (process.env.COPILOT_MODEL || 'auto')
+  );
   const base = {
     version: 1,
     task_id: input.task_id,
@@ -210,7 +236,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc) {
     requested_tier: providerName === 'workbuddy' ? (input.tier || process.env.WORKBUDDY_TIER || 'fast') : null,
     input_file: path.relative(workdir, inputPath).split(path.sep).join('/'),
     input_sha256: sha256(inputBytes),
-    source_files: (input.files || []).slice(),
+    source_files: sourceFileManifest,
     output_contract: input.output_contract,
     created_at: new Date().toISOString(),
     human_or_host_review_required: true,
