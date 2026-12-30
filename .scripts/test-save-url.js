@@ -123,5 +123,5 @@ test("显式 --proxy 通过 Node 环境代理转发内置 fetch", async (t) => {
   assert.equal(result.code, 0, result.stdout + result.stderr);
   assert.equal(await fs.readFile(output, "utf8"), "served by local proxy");
   assert.equal(requests.length, 1);
-  assert.match(String(requests[0].url), /example\\.test\\/proxy-check/);
+  assert.ok(String(requests[0].url).includes("example.test/proxy-check"));
 });
