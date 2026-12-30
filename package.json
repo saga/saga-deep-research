@@ -16,6 +16,8 @@
     "extract:office": "node .scripts/extract-office.js",
     "extract:pdf": "node .scripts/extract-pdf.js",
     "analyze:visual": "node .scripts/analyze-visual.js",
+    "smart:task": "node .scripts/smart-task.js",
+    "test:smart-task": "node --test .scripts/test-smart-task.js",
     "pre-analyze": "node .scripts/pre-analyze.js index",
     "pre-analyze:search": "node .scripts/pre-analyze.js search",
     "check:citations": "node .scripts/check-citations.js",
