@@ -1,63 +1,65 @@
 # 模型分层与任务路由
 
-本文件定义 Flash / Normal / Power 能力档位的选择原则。它们是任务能力类别，不是固定供应商或模型名称。宿主应映射到当前真实可用的模型及推理强度。
+本文件定义宿主 Agent 与 Smart Function 的模型档位分工。档位表示任务所需能力，不绑定某个供应商；启动检测确认客户端可用后，再映射到当前配置的模型。
 
 ## 选择原则
 
-按任务的复杂度、歧义、不确定性、错误影响和可逆性选择模型。优先使用满足验收标准的最低档位；Power 不能替代原始来源核验和独立审查。
+按任务复杂度、歧义、不确定性、错误影响和可逆性选择模型。优先使用满足验收标准的最低档位。Power 不能替代原始来源核验、人工决定或独立 Gate。
 
 | 档位 | 适用特征 | 典型任务 |
 |---|---|---|
-| **Flash / Fast** | 目标明确、步骤有限、重复量大、错误容易检测和纠正 | 查询词变体、搜索结果初筛、标题/日期/作者/URL 提取、格式转换、标签建议、重复候选识别、批量短摘要和索引元数据补全 |
-| **Normal** | 需要多步理解和判断，但研究问题、证据与输出要求明确 | 研究简报初稿、常规方向拆分、单来源阅读、按方向分析、资料比较、普通来源审查和阶段报告 |
-| **Power** | 高歧义、高不确定性、多方向综合、创新探索、重大证据冲突或高影响决策 | 问题重构、方向设计挑战、跨领域发散、替代解释、复杂证据分析、重大范围调整、跨方向综合、最终报告和关键 Gate |
+| **Fast / Flash** | 目标明确、步骤有限、重复量大、错误容易检测和纠正 | 查询词扩展、来源初筛、元数据抽取、结构化提取、批量短摘要 |
+| **Normal** | 需要多步理解和判断，但问题、证据与输出要求明确 | 单来源分析、Claim-Evidence 初筛、覆盖缺口分析、普通资料比较 |
+| **Power / Powerful** | 高歧义、高不确定性、多方向综合、创新探索、重大证据冲突或高影响决策 | 研究问题挑战、方向扩展、跨来源综合、复杂证据分析、正式报告 Advisor |
 
-## 按任务分配
+## 各阶段的默认模型分配
 
-| 任务 | 默认档位 | 升级或降级条件 |
-|---|---|---|
-| 用户请求理解、简报初稿 | Normal | 问题模糊、目标冲突或研究空间大时用 Power |
-| 研究方向设计 | Normal | 创新要求高、跨领域或容易遗漏关键维度时用 Power；重要方向由独立 Gate 挑战 |
-| 查询扩展 | Flash / Normal | 仅做同义词和格式扩展用 Flash；发现新领域或概念转变时升级 |
-| 候选来源初筛 | Flash | 涉及关键资料相关性、适用性和证据判断时升级 Normal/Power |
-| 原始来源阅读 | Normal | 复杂论文、技术细节、相互冲突或高影响主张时用 Power |
-| 来源索引 | 脚本优先，Flash 辅助 | 重要来源是否值得深入研究由 Normal 判断 |
-| 数据提取、去重和格式验证 | 脚本优先 | 含义或统计口径存在歧义时用 Normal/Power |
-| 单方向分析 | Normal | 因果判断、方法学争议、复杂数据或多方向证据冲突时用 Power |
-| 阶段报告 | Normal | 跨方向综合、权衡分析和最终建议由 Power 处理 |
-| Gate | 确定性项用代码；语义项用独立 Agent | 关键计划、重大争议和最终 Gate 优先 Power；Flash 不负责语义放行 |
-
-## Smart Function 与宿主 Agent 的分工
-
-Smart Function 是独立于宿主 Agent 模型档位的辅助执行通道。先由主 Agent 判断任务是否符合受限子任务条件：
-
-| 任务 | Smart Function 策略 | 主 Agent 职责 |
-|---|---|---|
-| 批量来源相关性初筛 | preferred | 定义标签口径、复核低置信度和重要来源 |
-| 标题/作者/日期/材料类型等元数据抽取 | preferred | 核查原文与缺失字段 |
-| 结构化字段抽取 | preferred | 定义字段和校验结果 |
-| Claim-Evidence 关系初筛 | 仅低风险、明确片段时 preferred | 回到来源判断是否真正支持/反驳 |
-| 潜在覆盖缺口分类 | preferred | 判断是否确为研究缺口 |
-| 研究设计、复杂推理、跨方向综合 | 不调用 | 由 Normal/Power 宿主 Agent 执行 |
-| Gate 和正式报告最终判断 | 不调用 | 保持独立语义审核与报告责任 |
-
-- 调用前必须同时确定 task_type、execution_policy、data_policy 和 JSON 输出契约；单独在 prompt 中写“可使用 Smart Function”不构成真正的调用动作。
-- preferred 表示尝试调用，失败后主 Agent 可以回退；required 仅用于用户明确要求必须通过该通道的任务，失败则阻塞；disabled 表示禁止调用。
-- Smart Function 的模型路由由 SMART_FUNC_PROVIDER、COPILOT_*、WORKBUDDY_* 配置决定，不改变宿主 Agent 的 Flash / Normal / Power 路由。
-- 对符合条件且存在批量/重复处理收益的任务，默认先尝试 Smart Function（preferred）；只有样本很少、数据策略不允许、成本不划算或运行环境不可用时才跳过，并记录原因。
-- 没有经评估的 Smart Function 结果时，主 Agent 继续使用宿主自身能力；不得为了使用工具而增加无价值调用。
-
-## 正式报告的 Advisor 审阅
-
-| 任务 | 默认档位 | 执行方式 | 边界 |
+| 研究任务 | 默认档位 | Smart Function 的工作 | 主 Agent 的工作 |
 |---|---|---|---|
-| 正式报告的独立顾问审阅 | Power / strong | Smart Function 独立会话；WorkBuddy power/strong 或显式配置的 Copilot 模型；要求 high effort/reasoning | 只提出结构化建议，不写报告、不调业务工具、不替代 Gate；必须绑定实际 Worker/Advisor 模型配对和数据策略 |
+| 搜索词扩展、来源初筛、元数据提取 | Fast | 批量分类、字段提取和候选整理 | 定义口径、抽查原文、判断关键来源 |
+| 结构化提取 | Fast | 按 Schema 输出字段 | 校验字段含义和原始位置 |
+| 单来源分析、证据关系初筛 | Normal | 提出解释、支持/反驳候选和缺口候选 | 回到原文判断证据是否成立 |
+| 研究问题挑战、方向扩展 | Power | 独立提出遗漏、反方观点和替代路径 | 决定是否调整研究范围与计划 |
+| 跨来源综合 | Power | 提供独立综合草案和反证候选 | 负责证据裁决、洞察和最终结论 |
+| 正式报告 Advisor | Power | 独立审阅报告并输出结构化 findings | 核实问题、决定修订和记录取舍 |
+| Gate 0–6 | Power 级独立语义审查 | 可提供挑战意见，但不是 Gate 决定 | Gate Agent 必须独立检查原始证据并签发决定 |
 
-报告顾问检查证据支撑、洞察和替代解释、量化方法、假精度、内部 ID 泄漏及 AI 套话。没有真实观测数据、可核查评分依据和经验证权重时，不做主观加权排名。报告修改后重新执行 no-ai-slop 和 Gate 5。
+Smart Function 是主 Agent 调用的受限子任务执行器，不负责整个研究生命周期。它的输入、输出、模型档位和调用结果均需落盘；不把一份长任务交给子模型后就把结果当成事实。
+
+## 启动检测与 Provider 选择
+
+持续性研究在创建本轮 run.json 后、开始研究计划前，执行 `npm run smart:preflight -- --workdir <研究目录> --run <run-id>`。
+
+- 检测只发送固定短提示和固定 JSON 输出要求，不发送主题、研究文件、来源或用户材料。它通过实际模型请求验证 SDK 能否启动、账号登录、模型请求和响应解析，而不只检查 npm 包是否安装。
+- 默认先检测 CodeBuddy CLI / WorkBuddy Agent SDK，再检测 Microsoft Copilot SDK；可通过 `SMART_FUNC_PROVIDER_ORDER` 调整顺序，通过 `SMART_FUNC_PROVIDER` 指定首选客户端。
+- 首选客户端失败时，在 `SMART_FUNC_PROVIDER_FALLBACK=true` 的情况下尝试另一个客户端。每次尝试及失败原因写入记录；不会假称不可用的客户端可用。
+- 成功后，将选择结果写入用户目录 `~/.saga-deep-research/smart-function-profile.json`，并写入本轮 `runs/<run-id>/smart-function-preflight.json`。默认有效期六小时；过期后应重新检测。
+- 当前研究使用 `local-only` 时，执行 `--local-only`。该选项不调用外部模型，也不会覆盖用户目录中的全局检测记录。
+- 两个客户端均不可用时，Smart Function 记为 unavailable；主 Agent 继续按原流程执行，不会因为辅助模型不可用而阻断普通研究。只有用户明确要求某子任务必须走 Smart Function（required）时才阻断该子任务。
+
+启动检测验证的是当前客户端在检测时间点可完成一次请求，不保证后续每个模型、额度或请求都可用。真实任务仍需记录其调用成败；WorkBuddy 模型链若发生内部回退，不能将请求模型冒充成实际模型。
+
+## Smart Function 任务档位
+
+任务没有显式指定档位时，按 task_type 使用以下默认分配：
+
+- Fast：`search-query-expansion`、`source-screening`、`metadata-extraction`、`structured-extraction`。
+- Normal：`source-analysis`、`claim-evidence-triage`、`coverage-triage`。
+- Power：`research-question-challenge`、`research-direction-expansion`、`cross-source-synthesis`、`report-advisor`。
+
+任务可显式覆盖 tier / model，但输出记录必须同时保存所选 provider、请求档位、请求模型、候选模型和路由来源。WorkBuddy 使用其 Provider 支持的档位模型链；Copilot 使用 `COPILOT_FAST_MODEL`、`COPILOT_NORMAL_MODEL`、`COPILOT_POWER_MODEL`，未配置分档模型时才使用 `COPILOT_MODEL`。
+
+Smart Function 调用必须带明确的 `execution_policy`、`data_policy` 和 JSON 输出契约。所有结果先作为模型建议处理，不直接作为已核实事实。数据为 `local-only` 时不探测、不调用、不自动回退到其他远程模型。
+
+## 正式报告 Advisor
+
+正式报告在 Gate 5 前默认尝试一次独立 Power Advisor。它使用启动检测选择的 Smart Function 客户端，但必须指定与 Creator 实际 Worker 不同的模型（同一 Provider 时必须是不同模型）。宿主需提供真实的 `REPORT_ADVISOR_WORKER_PROVIDER` 和 `REPORT_ADVISOR_WORKER_MODEL`；不允许用 `auto` 或猜测当前模型。
+
+Advisor 只返回带位置和依据的 findings，不改报告、不调用业务工具、不签发 Gate。Creator 逐项回到证据核实并记录采纳/拒绝理由；报告修改后重新执行 no-ai-slop、引用和结构检查，再交独立 Gate 5。
 
 ## 动态升级条件
 
-遇到以下情况时，从 Flash 升级 Normal，或从 Normal 升级 Power：
+遇到以下情况时，从 Fast 升级 Normal，或从 Normal 升级 Power：
 
 - 任务目标、术语或评价口径有歧义；
 - 重要结论只有单一来源，或资料之间存在实质冲突；
@@ -66,19 +68,10 @@ Smart Function 是独立于宿主 Agent 模型档位的辅助执行通道。先�
 - 结论将影响重大技术、业务、合规或投资决策；
 - Gate 指出 Blocker/Major，或 Creator 与 Gate 对重要结论存在无法通过原文解决的分歧。
 
-如果低档位结果稳定通过 Gate，可在同类任务中继续使用；模型、版本或提示词发生重大变化时重新抽样校准。
+低档位结果稳定通过抽查和 Gate 后，可在同类任务中继续使用；模型、版本、数据范围或提示词发生重大变化时重新抽样校准。
 
 ## 成本与质量校准
 
-新研究类型首次执行时，可用 Power 建立质量基线，再抽取相同任务与 Normal/Flash 结果比较。下放档位必须由验收结果支持。关注“每个通过 Gate 的有效研究产物成本”，而不是单次调用价格。
+新研究类型首次执行时，可用 Power 建立质量基线，再抽取相同任务与 Normal/Fast 结果比较。档位下放必须由验收结果支持。关注每个通过审核的有效研究产物成本，而不是单次调用价格。
 
 对高影响任务，优先增加独立来源和独立审查，而不是单纯提高生成模型档位。
-
-## 与宿主子代理的关系
-
-- `source-screening`：Flash/lite 批量初筛，结果由主 Agent 合并；不替代关键一手来源阅读。
-- `synthesis`：Power/reasoning 跨方向综合、报告修订和结论权衡。
-- `research-gate`：独立语义审核，优先使用与 Creator 不同的模型或供应商。
-- 子代理不可用时，主 Agent 按相同职责执行并说明独立性或能力限制。
-- 仓库不实现脚本级自动模型路由。模型名称和推理参数属于宿主 Agent 适配层。
-

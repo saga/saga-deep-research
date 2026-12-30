@@ -169,9 +169,9 @@ node .scripts/pre-analyze.js index --tags-from <批次目录> --dir ./topics/<to
 ```
 
 - Office/PDF 提取使用 `officeparser`。
-- Smart Function 默认使用 Microsoft Copilot SDK（配置 `COPILOT_GITHUB_TOKEN` 或 `GITHUB_TOKEN`，可选 `COPILOT_MODEL`、`COPILOT_HOME`）；也可切换到 Workbuddy SDK（`@tencent-ai/agent-sdk`）。
+- Smart Function 同时支持 Microsoft Copilot SDK 与 CodeBuddy CLI / WorkBuddy Agent SDK。持续性 Deep Research 会在 `research:run:init` 后执行一次实际连通性检测，默认先试 CodeBuddy 再试 Copilot，并把可用 Provider 记录到本轮运行和用户目录；普通研究任务按 Fast / Normal / Power 将受限子任务交给 Smart Function。详见 [Smart Function 使用说明](docs/smart-function.md)。
 - Workbuddy SDK 配置方式：
-  - 开关：`SMART_FUNC_PROVIDER=workbuddy`，或 `smartFunc({ provider: 'workbuddy', ... })`、`analyze-visual.js --provider workbuddy`。
+  - 可配置首选项与顺序：`SMART_FUNC_PROVIDER=auto`、`SMART_FUNC_PROVIDER_ORDER=workbuddy,copilot`；也可显式指定首选 Provider，保留另一个客户端作为回退。旧脚本仍可通过 `provider: 'workbuddy'` 或 `provider: 'copilot'` 显式覆盖。
   - 认证与环境：与 vocal-saga 一致，默认纯 `query()` 复用 CodeBuddy CLI 原生登录态（先在普通终端运行 `codebuddy` 并执行 `/login`），**不注入 `CODEBUDDY_AUTH_TOKEN`、`ACC_PRODUCT_CONFIG_PATH` 或 `CODEBUDDY_BASE_URL`**，不解密桌面凭据；同时清除宿主进程遗留的认证、网关、产品配置和 `CODEBUDDY_INTERNET_ENVIRONMENT` 等变量，避免污染共享登录态。子 CLI 默认在独立干净目录 `~/.saga-deep-research/workbuddy-workspace` 运行（`WORKBUDDY_WORKDIR` 可改），避免加载代码仓库上下文。`WORKBUDDY_BASE_URL` / `WORKBUDDY_AUTH_TOKEN` / `WORKBUDDY_AUTH_FILE_PATH` / `WORKBUDDY_PRODUCT_CONFIG_PATH` 仅在显式设置时才传给子进程（`WORKBUDDY_AUTH_TOKEN` 走不支持自动刷新的 `custom-token`）。
   - 模型：默认 `fast`（或 `flash`）链 `hy4.1-flash`（免费）→ `kimi-k3.2-flash` → `deepseek-v4.1-flash`（首模型为 `model`，下一个不同模型作为 SDK `fallbackModel` 传给单次 `query()`）；`normal` 链 `kimi-k3.2-flash` → `hy4.1-flash` → `deepseek-v4.1-flash`；`power`（或 `strong`）/`--tier power` 使用 `minimax-m4`；`--model` / `WORKBUDDY_MODEL` 可固定指定主模型。鉴权失败（401）直接报错并提示 `/login`，不为每个候选模型反复拉起子进程。
   - 思考设置：无显式配置时默认 `thinking: { type: 'disabled' }` + `effort: 'low'`（与 vocal-saga 无 taskProfile 的旧调用一致）；`WORKBUDDY_EFFORT` 或 `--effort` 控制 effort 并原样透传给 SDK。超时默认 `300000ms`（`WORKBUDDY_TIMEOUT_MS`）。
@@ -208,7 +208,7 @@ npm run research:metrics -- ./topics/<topic-slug> --run <run-id> --format json -
 
 ## Smart Function 辅助任务
 
-Deep Research 可在批量来源初筛、结构化提取、元数据抽取和证据关系初筛等限定子任务中调用 Smart Function；是否调用由 Skill 条件判断和输入文件策略控制，不会无条件参与 Gate 或最终报告综合。调用格式、数据策略、失败回退和示例见 [Smart Function 使用说明](docs/smart-function.md)。
+Deep Research 会先做无研究材料的 Smart Function 启动检测，再根据任务类型把查询扩展、来源初筛、单来源分析、研究问题挑战、跨来源综合草案和报告 Advisor 分配到 Fast / Normal / Power 子 Agent。Smart Function 不替代主 Agent 的证据裁决或 Gate。调用格式、数据策略、失败回退和示例见 [Smart Function 使用说明](docs/smart-function.md)。
 
 全局关闭方式：
 

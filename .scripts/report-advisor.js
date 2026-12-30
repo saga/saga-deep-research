@@ -4,6 +4,7 @@ const path=require("node:path");
 const crypto=require("node:crypto");
 const {z}=require("zod");
 const {smartFunc}=require("./smart_func");
+const {normalizeProvider,resolveModelRoute,getGlobalProfilePath,loadRuntimeProfile}=require("./smart-runtime");
 const {MODEL_TIERS}=require("./providers/workbuddy");
 
 const REVIEW_SCHEMA=z.object({
@@ -43,12 +44,12 @@ function isOriginal(file){const p=path.resolve(file).split(path.sep);return p.so
 function hash(v){return crypto.createHash("sha256").update(v).digest("hex");}
 function parseArgs(argv){
  const o={contextFiles:[],executionPolicy:"preferred",force:false};
- const valued=new Set(["--workdir","--report","--output","--context","--data-policy","--policy"]);
+ const valued=new Set(["--workdir","--report","--output","--context","--data-policy","--policy","--runtime-profile"]);
  for(let i=0;i<argv.length;i++){
   const a=argv[i];
   if(valued.has(a)){
    const v=argv[i+1];if(!v||v.startsWith("--"))throw new Error(a+" 必须提供值。");i++;
-   if(a==="--context")o.contextFiles.push(v);else if(a==="--workdir")o.workdir=v;else if(a==="--report")o.report=v;else if(a==="--output")o.output=v;else if(a==="--data-policy")o.dataPolicy=v;else o.executionPolicy=v;
+   if(a==="--context")o.contextFiles.push(v);else if(a==="--workdir")o.workdir=v;else if(a==="--report")o.report=v;else if(a==="--output")o.output=v;else if(a==="--data-policy")o.dataPolicy=v;else if(a==="--runtime-profile")o.runtimeProfile=v;else o.executionPolicy=v;
   }else if(a==="--force")o.force=true;else if(a==="--help"||a==="-h")o.help=true;else throw new Error("不支持的参数："+a);
  }
  if(!o.help){
@@ -59,11 +60,17 @@ function parseArgs(argv){
  }
  return o;
 }
-function resolveConfiguration(env=process.env){
- const provider=String(env.REPORT_ADVISOR_PROVIDER||"workbuddy").trim().toLowerCase();
+function resolveConfiguration(env=process.env,runtimeProfile=null){
+ const explicitProvider=String(env.REPORT_ADVISOR_PROVIDER||"").trim();
+ const profileProvider=runtimeProfile&&runtimeProfile.selected_provider;
+ const smartProvider=String(env.SMART_FUNC_PROVIDER||"auto").trim();
+ const selected=explicitProvider||profileProvider||(smartProvider.toLowerCase()!=="auto"?smartProvider:"");
+ if(!selected)return{available:false,reason:"尚未检测到可用 Smart Function 客户端；请先执行 smart:preflight，或显式配置 REPORT_ADVISOR_PROVIDER。"};
+ let provider;
+ try{provider=normalizeProvider(selected);}catch(e){return{available:false,reason:e.message};}
  const workerProvider=String(env.REPORT_ADVISOR_WORKER_PROVIDER||"").trim().toLowerCase();
  const workerModel=String(env.REPORT_ADVISOR_WORKER_MODEL||"").trim();
- const tier=String(env.REPORT_ADVISOR_TIER||"power").trim().toLowerCase();
+ const tier="power";
  const effort=String(env.REPORT_ADVISOR_EFFORT||"high").trim().toLowerCase();
  const reasoningEffort=String(env.REPORT_ADVISOR_REASONING_EFFORT||"high").trim().toLowerCase();
  let advisorModel=String(env.REPORT_ADVISOR_MODEL||"").trim();
@@ -71,18 +78,30 @@ function resolveConfiguration(env=process.env){
  if(!workerProvider)return{available:false,reason:"必须配置 REPORT_ADVISOR_WORKER_PROVIDER，填写 Creator 当前实际模型的供应商，不能默认猜测。"};
  if(!workerModel||workerModel.toLowerCase()==="auto")return{available:false,reason:"必须配置 REPORT_ADVISOR_WORKER_MODEL，明确 Creator 的实际模型。"};
  if(!["medium","high","xhigh","max"].includes(effort)||!["medium","high","xhigh","max"].includes(reasoningEffort))return{available:false,reason:"报告顾问必须使用 medium 或更高的推理强度。"};
+ let modelRoute=null;
  if(provider==="workbuddy"){
-  if(!["power","strong"].includes(tier))return{available:false,reason:"报告顾问只允许 WorkBuddy power/strong 档位。"};
-  if(!advisorModel)advisorModel=MODEL_TIERS.power[0];
-  if(!MODEL_TIERS.power.includes(advisorModel))return{available:false,reason:"WorkBuddy Advisor 模型不在已配置的 power/strong 模型列表中。"};
- }else if(!advisorModel||advisorModel.toLowerCase()==="auto")return{available:false,reason:"Copilot 顾问必须显式配置 REPORT_ADVISOR_MODEL，不能使用 auto。"};
+  if(!["power","strong"].includes(String(env.REPORT_ADVISOR_TIER||"power").trim().toLowerCase()))return{available:false,reason:"报告顾问只允许 WorkBuddy power/strong 档位。"};
+  const allowedModels=String(env.WORKBUDDY_POWER_MODEL||"").trim()
+   ? [String(env.WORKBUDDY_POWER_MODEL).trim()]
+   : MODEL_TIERS.power;
+  if(!advisorModel)advisorModel=allowedModels[0];
+  if(!allowedModels.includes(advisorModel))return{available:false,reason:"WorkBuddy Advisor 模型不在 Power 模型配置中；请设置 WORKBUDDY_POWER_MODEL 或选择支持的 Power 模型。"};
+  modelRoute=resolveModelRoute(provider,tier,env,advisorModel);
+ }else{
+  modelRoute=resolveModelRoute(provider,tier,env,advisorModel||undefined);
+  if(!advisorModel)advisorModel=modelRoute.model;
+  if(!advisorModel||advisorModel.toLowerCase()==="auto")return{available:false,reason:"Copilot 顾问必须显式指定 COPILOT_POWER_MODEL 或 REPORT_ADVISOR_MODEL，不能使用 auto。"};
+ }
  const sameProvider=workerProvider===provider;
  const sameModel=sameProvider&&workerModel.toLowerCase()===advisorModel.toLowerCase();
  if(sameModel)return{available:false,reason:"Worker 与 Advisor 不能使用同一供应商的同一模型；请选择该供应商的另一 power/strong 模型，或显式改用另一供应商。"};
  return{
   available:true,provider,workerProvider,workerModel,advisorModel,tier,effort,reasoningEffort,
   independence:sameProvider?"same-provider-different-model":"different-provider-different-model",
-  modelPair:{workerProvider,workerModel,advisorProvider:provider,advisorModel}
+  modelPair:{workerProvider,workerModel,advisorProvider:provider,advisorModel},
+  modelCandidates:modelRoute.modelCandidates,
+  modelRouteSource:modelRoute.routeSource,
+  routeSource:explicitProvider?"advisor-provider-config":profileProvider?"startup-preflight":"smart-function-provider-config",
  };
 }
 async function inputFile(root,relative){
@@ -133,15 +152,29 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
   sources.push({source_id:"context-"+String(sources.length+1).padStart(2,"0"),path:item.path,instruction_authority:"none",content});
  }
  if(report.length>80000||chars>150000)throw new Error("Advisor 输入超过 150000 字符；不允许静默截断。");
- const config=resolveConfiguration(env);
+ let profilePath=null,profileResult=null;
+ if(options.runtimeProfile){
+  if(path.isAbsolute(options.runtimeProfile))throw new Error("--runtime-profile 必须是研究工作目录内的相对路径。");
+  profilePath=path.resolve(root,options.runtimeProfile);
+  if(!within(root,profilePath)||isOriginal(profilePath))throw new Error("--runtime-profile 必须位于研究工作目录内且不能位于 raw/original。");
+ }else{
+  profilePath=getGlobalProfilePath(env);
+ }
+ profileResult=await loadRuntimeProfile(profilePath);
+ const runtimeProfile=profileResult.available?profileResult.profile:null;
+ const config=resolveConfiguration(env,runtimeProfile);
  const base={
   schema_version:"1.0.0",service:"report-advisor",architecture:"separate-session-no-business-tools",
   execution_policy:options.executionPolicy,data_policy:options.dataPolicy,
   report_file:options.report,report_sha256:hash(reportBuffer),input_manifest:manifest,input_characters:chars,
+  runtime_profile_file:profileResult.available?(options.runtimeProfile||"global-profile"):null,
+  runtime_profile_checked_at:profileResult.available?profileResult.profile.checked_at:null,
   worker_provider:config.workerProvider||String(env.REPORT_ADVISOR_WORKER_PROVIDER||"")||null,
   worker_model:config.workerModel||String(env.REPORT_ADVISOR_WORKER_MODEL||""),
-  advisor_provider:config.provider||String(env.REPORT_ADVISOR_PROVIDER||"workbuddy"),
-  advisor_model:config.advisorModel||null,model_pair:config.modelPair||null,
+  advisor_provider:config.provider||String(env.REPORT_ADVISOR_PROVIDER||runtimeProfile?.selected_provider||env.SMART_FUNC_PROVIDER||"unknown"),
+  advisor_model:config.advisorModel||null,advisor_tier:config.tier||null,
+  model_candidates:config.modelCandidates||[],routing_source:config.routeSource||null,
+  model_routing_source:config.modelRouteSource||null,model_pair:config.modelPair||null,
   independence:config.independence||null,created_at:new Date().toISOString(),
   human_or_host_review_required:true,gate_decision:null
  };
@@ -179,7 +212,7 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
 async function main(argv=process.argv.slice(2),smartFuncImpl=smartFunc){
  const options=parseArgs(argv);
  if(options.help){
-  process.stdout.write("用法：npm run report:advisor -- --workdir <研究目录> --report <report.md> --output <review.json> --data-policy <public-research-material|user-approved-external-processing|local-only> [--context <file>] [--policy preferred|required] [--force]\n");
+  process.stdout.write("用法：npm run report:advisor -- --workdir <研究目录> --report <report.md> --output <review.json> --data-policy <public-research-material|user-approved-external-processing|local-only> [--runtime-profile <检测记录>] [--context <file>] [--policy preferred|required] [--force]\n");
   return;
  }
  const result=await runReportAdvisor(options,smartFuncImpl);

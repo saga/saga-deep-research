@@ -19,6 +19,8 @@ jobs:
         run: npm ci
       - name: 测试 Smart Function 任务策略
         run: npm run test:smart-task
+      - name: 测试 Smart Function 启动检测与模型路由
+        run: npm run test:smart-runtime
       - name: 测试报告 Advisor 审阅策略
         run: npm run test:report-advisor
       - name: 回归检查当前 r2 报告的定量方法、引用与 no-ai-slop

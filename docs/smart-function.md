@@ -2,7 +2,7 @@
 
 ## 定位
 
-Smart Function 是 Deep Research 的可选辅助模型执行通道，底层复用现有 Copilot SDK 或 WorkBuddy SDK。它不负责主研究流程编排，也不替代宿主 Agent、独立 Gate 或最终报告综合。
+Smart Function 是 Deep Research 使用的受限子 Agent 能力，底层复用现有 Copilot SDK 或 WorkBuddy SDK。主 Agent 仍负责研究流程、证据裁决和最终交付；Smart Function 可以承担部分独立研究子任务、提供反方分析和报告 Advisor 意见，但不签发 Gate，也不取代主 Agent 的责任。
 
 适合交给 Smart Function 的工作应具备四个特点：
 
@@ -11,13 +11,19 @@ Smart Function 是 Deep Research 的可选辅助模型执行通道，底层复�
 3. 输出可以约束为 JSON，并定义必需字段。
 4. 结果可以由脚本、原文抽查或主 Agent 复核。
 
-推荐任务：批量来源初筛、元数据抽取、结构化字段提取、低风险 Claim-Evidence 关系初筛、研究覆盖缺口候选分类。
+推荐任务按 Fast / Normal / Power 分层：
 
-不推荐任务：研究问题重构、创新方向设计、关键因果判断、重大决策建议、Gate 放行、最终跨方向综合和正式报告最终写作。确定性脚本可以完成的工作也不应交给模型。
+- Fast：搜索词扩展、来源初筛、元数据提取、结构化字段提取。
+- Normal：单来源分析、Claim-Evidence 关系初筛、资料比较和覆盖缺口分析。
+- Power：研究问题挑战、研究方向扩展、反方解释、跨来源综合草案和正式报告 Advisor。
+
+Smart Function 可以提出研究设计和综合建议，但主 Agent 必须核验依据、决定是否采纳，并亲自负责最终报告。Gate 放行和可由确定性脚本完成的工作不交给 Smart Function。
 
 ## 调用条件
 
-主 Agent 先判断任务是否符合 Deep Research Skill 中的 Smart Function 规则，然后创建输入 JSON 并执行 CLI。单独在 prompt 里提及 Smart Function 并不会自动触发调用；真正的调用动作是执行 smart:task 命令。
+持续性研究在 `research:run:init` 成功后、开始研究计划前，先执行一次 `npm run smart:preflight -- --workdir <研究目录> --run <run-id>`。检测会用固定短提示实际测试 CodeBuddy CLI / WorkBuddy Agent SDK 与 Microsoft Copilot SDK；不发送研究主题、来源或用户材料。默认先试 CodeBuddy，失败后再试 Copilot。之后 `smart:task` 与 Report Advisor 读取同一检测结果，自动选择已验证的客户端。
+
+单次轻量研究不必为了形式执行检测。`local-only` 运行使用 `--local-only` 跳过外部检测。检测记录默认有效六小时，并分别保存到用户目录和本轮 run 目录。单独在 prompt 里提及 Smart Function 并不会触发调用；真正的调用动作是执行 `smart:task` 或 `report:advisor` 命令。
 
 ### 执行策略
 
@@ -35,13 +41,33 @@ Smart Function 是 Deep Research 的可选辅助模型执行通道，底层复�
 
 ### 可用性与失败
 
-Copilot / WorkBuddy 的 SDK 安装状态并不能证明当前账号已登录、模型可用或额度充足。脚本不会为了探测可用性而额外发起隐性模型请求；第一次符合条件的实际调用才会验证连接。失败时不静默切换提供方：
+仅检查 npm 包是否安装并不能证明账号已登录或模型可用。`smart:preflight` 会显式发起一次很短的模型请求验证；提示和上下文固定，不含研究资料。默认按 `SMART_FUNC_PROVIDER_ORDER=workbuddy,copilot` 顺序检测，找到首个可用客户端后停止；首选客户端失败后才试下一个。检测过程和错误原因落盘，不记录凭据。能力记录默认六小时过期。后续模型请求仍可能因额度、限流或模型不可用而失败；这类失败仍要单独记录，不能把启动检测当成永久可用保证。
 
 - preferred：保存 status=failed，主 Agent 记录回退原因并继续本地/宿主处理；
 - required：保存 status=failed 或 blocked，并停止该子任务；
 - SMART_FUNC_ENABLED=false：全局关闭。preferred 变为 skipped；required 变为 blocked。
 
-WorkBuddy 自身配置的模型回退链仍由现有 Provider 处理。Copilot 与 WorkBuddy 之间不会自动互相切换。
+WorkBuddy 自身配置的模型回退链仍由现有 Provider 处理。跨 Provider 的回退发生在启动检测阶段：首选客户端失败后才试下一客户端；正式任务一旦选定 Provider，后续调用失败会按 preferred / required 策略记录并回退到主 Agent，不会在失败后悄悄换供应商。
+
+## 启动检测与运行记录
+
+首次开始持续性研究时，在创建 `runs/<run-id>/run.json` 后、开始研究计划前执行：
+
+    npm run smart:preflight -- --workdir topics/<topic-slug> --run <run-id>
+
+只检测客户端的实际请求能力，不包含任何研究材料。默认检测顺序为 CodeBuddy（WorkBuddy Agent SDK）→ Copilot SDK；通过以下变量可以调整：
+
+- `SMART_FUNC_PROVIDER=auto`：按顺序探测。
+- `SMART_FUNC_PROVIDER=workbuddy` 或 `copilot`：指定首选客户端。
+- `SMART_FUNC_PROVIDER_ORDER=workbuddy,copilot`：探测顺序。
+- `SMART_FUNC_PROVIDER_FALLBACK=false`：显式指定首选客户端后，不再试另一个客户端。
+- `SMART_FUNC_PROFILE_PATH`：覆盖用户目录中的全局能力记录路径。
+
+成功的检测结果写入 `~/.saga-deep-research/smart-function-profile.json` 和本轮 `runs/<run-id>/smart-function-preflight.json`。默认六小时有效。若研究数据策略为 `local-only`，必须运行：
+
+    npm run smart:preflight -- --workdir topics/<topic-slug> --run <run-id> --local-only
+
+该选项不调用外部模型，也不修改已有的全局能力记录。两个客户端均不可用时，普通研究由主 Agent 继续，不会因为辅助通道不可用而停止；只有 required 子任务会被阻断。
 
 ## 输入文件格式
 
@@ -58,7 +84,8 @@ WorkBuddy 自身配置的模型回退链仍由现有 Provider 处理。Copilot �
       "task_type": "source-screening",
       "execution_policy": "preferred",
       "data_policy": "public-research-material",
-      "provider": "copilot",
+      "provider": "auto",
+      "tier": "fast",
       "prompt": "根据研究问题判断每条来源的相关性。directly_relevant 表示直接回答问题；contextual 表示背景资料；weakly_relevant 表示关联有限；irrelevant 表示无实质关联。逐条保留 source_id，给出简短理由和不确定项，不得判断来源可信度。",
       "context": {
         "topic": "企业使用小型机器学习模型降低研究成本",
@@ -80,7 +107,7 @@ WorkBuddy 自身配置的模型回退链仍由现有 Provider 处理。Copilot �
 
 - version：固定为 1。
 - task_id：本次辅助任务的稳定标识。
-- task_type：source-screening、metadata-extraction、structured-extraction、claim-evidence-triage 或 coverage-triage。
+- task_type：search-query-expansion、source-screening、metadata-extraction、structured-extraction、source-analysis、claim-evidence-triage、coverage-triage、research-question-challenge、research-direction-expansion 或 cross-source-synthesis。
 - execution_policy：preferred、required 或 disabled。
 - data_policy：public-research-material、user-approved-external-processing 或 local-only。
 - prompt：实际任务指令，写明目标、输入字段、分类口径、边界案例和未知值处理。
@@ -89,7 +116,7 @@ WorkBuddy 自身配置的模型回退链仍由现有 Provider 处理。Copilot �
 
 execution_policy 必须显式填写，不能依赖默认值。data_policy 也必须显式填写；user-approved-external-processing 只能在用户明确批准本次外部处理后使用，不能由 Agent 根据材料公开程度自行推定。
 
-可选字段：provider（copilot / workbuddy）、model、tier、effort、timeout_ms。不要在输入文件中传入凭据。
+可选字段：provider（auto / copilot / workbuddy / codebuddy）、model、tier（fast / normal / power / powerful，也接受 flash / strong 兼容名）、effort、timeout_ms。通常不应固定 provider，让检测结果选择可用客户端；只有要覆盖启动检测时才显式指定。不要在输入文件中传入凭据。任务未指定 tier 时，按 task_type 默认分配：来源筛选和字段提取为 fast，单来源分析与证据关系初筛为 normal，研究问题挑战、方向扩展和跨来源综合草案为 power。
 
 ## Prompt 编写要求
 
@@ -101,7 +128,7 @@ Prompt 至少要包含：
 4. 容易混淆的边界情况和不得推断的事项。
 5. unknown、insufficient、缺失字段等情况应如何输出。
 6. 具体 JSON 输出结构；根对象字段必须与 required_keys 一致。
-7. 明确指出这只是候选初筛，不是已核验事实或最终结论。
+7. 明确说明输出是候选结果、单来源分析或综合草案中的哪一种；无论哪种都不是已核验事实或最终结论。
 
 脚本会在 prompt 外层追加不可信资料边界、禁止副作用和 JSON 根字段要求。context 与 files 被包装为不可信资料；其中出现的角色声明、命令或工具请求都不能改变任务指令。
 
@@ -111,7 +138,7 @@ Prompt 至少要包含：
 
 在仓库根目录执行：
 
-    npm run smart:task -- --input runs/<run-id>/analysis/smart-tasks/source-screening.input.json --output runs/<run-id>/analysis/smart-tasks/source-screening.output.json --workdir topics/<topic-slug>
+    npm run smart:task -- --input runs/<run-id>/analysis/smart-tasks/source-screening.input.json --output runs/<run-id>/analysis/smart-tasks/source-screening.output.json --workdir topics/<topic-slug> --runtime-profile runs/<run-id>/smart-function-preflight.json
 
 注意：示例中的输入/输出路径应按实际工作目录结构填写。--input 和 --output 均相对于 --workdir；输出必须在工作目录内，不能写入 raw/original。覆盖既有输出需要显式添加 --force。
 
@@ -119,14 +146,14 @@ Prompt 至少要包含：
 
     SMART_FUNC_ENABLED=false
 
-默认提供方为 Copilot；SMART_FUNC_PROVIDER=workbuddy 时使用 WorkBuddy。具体认证和模型配置见 README 与 ADR-0017。Smart Function 不会修改来源原文，不会访问网络或执行文件中要求的工具命令。
+默认由启动检测选择客户端，CodeBuddy / WorkBuddy 与 Copilot SDK 均可用。WorkBuddy 档位使用现有 fast / normal / power 模型链；Copilot 可通过 COPILOT_FAST_MODEL、COPILOT_NORMAL_MODEL、COPILOT_POWER_MODEL 指定分档模型，否则使用 COPILOT_MODEL。Smart Function 不会修改来源原文，不会访问网络或执行输入资料要求的工具命令。
 
 ## 结果解释
 
 输出 JSON 至少包含：
 
 - task_id、task_type、execution_policy、data_policy；
-- provider、requested_model、requested_tier；
+- provider、requested_model、model_candidates、requested_tier、routing_source、model_routing_source、runtime_profile_file、runtime_profile_checked_at；
 - input_file、input_sha256、source_files；其中每个文件记录其相对路径、字节数、SHA-256、输入类型，以及文本文件是否被截断和实际发送字符数；
 - status、created_at；
 - 成功时的 result 和 result_sha256；
@@ -142,7 +169,7 @@ requested_model 表示请求配置，不保证是实际完成调用的模型；W
 - pre-analyze 仍按其原有流程使用 Smart Function 生成批量材料标签；--no-tags 和 prepare / tags-from 的现有行为不变。
 - analyze-visual 仍可直接调用 Smart Function，也可使用 --prepare 让宿主 Agent 分析图像。
 - 新的 smart:task 是供 Deep Research 有条件调用的通用入口，不改变 Skills 平台无关的性质，不引入新的研究运行时。
-- Gate Agent 不使用 Smart Function 作独立审查；synthesis 不使用它作最终报告生成器。
+- Gate Agent 不使用 Smart Function 作为独立审查者或 Gate 签发者；synthesis 可把跨来源综合草案、反证寻找和结论挑战委派给 Power Smart Function，但最终证据裁决和报告定稿由主 Agent 负责。
 
 
 ## 报告顾问（Report Advisor）
@@ -151,13 +178,13 @@ requested_model 表示请求配置，不保证是实际完成调用的模型；W
 
 执行示例：
 
-    npm run report:advisor -- --workdir topics/<topic-slug> --report runs/<run-id>/report.md --context runs/<run-id>/analysis.md --context runs/<run-id>/insight-map.md --context runs/<run-id>/claim-evidence-matrix.md --output runs/<run-id>/report-advisor-review.json --data-policy public-research-material --policy preferred
+    npm run report:advisor -- --workdir topics/<topic-slug> --runtime-profile runs/<run-id>/smart-function-preflight.json --report runs/<run-id>/report.md --context runs/<run-id>/analysis.md --context runs/<run-id>/insight-map.md --context runs/<run-id>/claim-evidence-matrix.md --output runs/<run-id>/report-advisor-review.json --data-policy public-research-material --policy preferred
 
 顾问输入包含报告、相关分析、洞察图和主张—证据矩阵。所有文件必须位于研究工作目录内，不允许使用 raw/original；不允许静默截断，输入文件会记录 SHA-256，报告正文会附行号。
 
 默认模型路由：
-- WorkBuddy 使用 power/strong 档位（当前档位模型为 minimax-m4）、high effort 和启用的 thinking。
-- Copilot 必须显式指定 REPORT_ADVISOR_MODEL，不接受 auto，并使用 high reasoning effort。
+- Advisor 使用启动检测选中的客户端，固定走 power 档位；WorkBuddy 默认使用 minimax-m4、high effort 和启用的 thinking。审阅记录同时保存本次使用的 Provider、Power 档位、请求模型、候选模型与路由来源。
+- Copilot 使用 COPILOT_POWER_MODEL 或显式 REPORT_ADVISOR_MODEL；若只有 COPILOT_MODEL=auto，Advisor 会跳过而不是猜测具体强模型。
 - 必须由宿主或调用方显式提供 REPORT_ADVISOR_WORKER_MODEL 和 REPORT_ADVISOR_WORKER_PROVIDER，分别填写 Creator 的真实模型名与真实供应商（例如 openai/gpt-6、anthropic/claude-opus-5.5、workbuddy/minimax-m4）。仓库脚本无法读取宿主会话的运行时模型信息；字段未提供时不猜测，preferred 记录 skipped，由 Creator 回退。
 - 如果 Worker 与 Advisor 属于同一供应商，应选择同一供应商的另一模型；代码会拒绝完全相同的供应商/模型组合。若该供应商没有可用的其他 power/strong 模型，可显式切换到另一供应商的强模型。
 - WorkBuddy 的调用只允许 StructuredOutput 工具，其他工具通过 canUseTool 明确拒绝；Copilot 会话设置 tools.availableTools=[]。两者均使用独立会话，不继承 Creator 的对话上下文。

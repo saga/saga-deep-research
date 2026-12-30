@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { runSmartTask } = require('./smart-task');
+const { runSmartTask, resolveTaskRoute, TASK_DEFAULT_TIERS } = require('./smart-task');
 
 async function fixture() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'smart-task-'));
@@ -15,6 +15,8 @@ async function fixture() {
     task_type: 'source-screening',
     execution_policy: 'preferred',
     data_policy: 'public-research-material',
+    provider: 'copilot',
+    tier: 'fast',
     prompt: '按研究问题筛选来源相关性。',
     context: { topic: '小模型在研究流程中的应用' },
     output_contract: { required_keys: ['items', 'summary'] }
@@ -32,6 +34,9 @@ test('执行 Smart Function 并校验必需顶层字段', async () => {
     workdir: root
   }, async (request) => {
     called = true;
+    assert.equal(request.provider, 'copilot');
+    assert.equal(request.tier, 'fast');
+    assert.equal(request.reasoningEffort, 'low');
     assert.match(request.prompt, /items, summary/);
     assert.equal(request.context.topic, '小模型在研究流程中的应用');
     return { items: [], summary: '完成初筛' };
@@ -41,6 +46,56 @@ test('执行 Smart Function 并校验必需顶层字段', async () => {
   const saved = JSON.parse(await fs.readFile(path.join(root, 'analysis/output.json'), 'utf8'));
   assert.equal(saved.result.summary, '完成初筛');
   assert.equal(saved.human_or_host_review_required, true);
+});
+
+test('研究子任务按类型分配 fast、normal 和 power', () => {
+  assert.equal(TASK_DEFAULT_TIERS['source-screening'], 'fast');
+  assert.equal(TASK_DEFAULT_TIERS['source-analysis'], 'normal');
+  assert.equal(TASK_DEFAULT_TIERS['cross-source-synthesis'], 'power');
+  assert.equal(TASK_DEFAULT_TIERS['research-question-challenge'], 'power');
+});
+
+test('任务读取本轮预检记录并路由到可用 Provider 与分档模型', async () => {
+  const root = await fixture();
+  const profile = {
+    schema_version: 1,
+    status: 'available',
+    selected_provider: 'workbuddy',
+    checked_at: '2026-12-30T00:00:00.000Z',
+    expires_at: '2026-12-31T00:00:00.000Z',
+    attempts: [{ provider: 'workbuddy', status: 'available' }],
+  };
+  await fs.writeFile(path.join(root, 'analysis/preflight.json'), JSON.stringify(profile));
+  const route = await resolveTaskRoute(root, { runtimeProfile: 'analysis/preflight.json' }, {
+    task_type: 'cross-source-synthesis',
+  }, {});
+  assert.equal(route.available, true);
+  assert.equal(route.provider, 'workbuddy');
+  assert.equal(route.tier, 'power');
+  assert.equal(route.requestedModel, 'minimax-m4');
+  assert.equal(route.routeSource, 'startup-preflight');
+});
+
+test('没有预检结果且 Provider 为 auto 时，preferred 不允许假装已调用', async () => {
+  const root = await fixture();
+  const inputPath = path.join(root, 'analysis/input.json');
+  const input = JSON.parse(await fs.readFile(inputPath, 'utf8'));
+  input.provider = 'auto';
+  delete input.tier;
+  await fs.writeFile(inputPath, JSON.stringify(input));
+  let called = false;
+  const record = await runSmartTask({
+    input: 'analysis/input.json',
+    output: 'analysis/no-runtime.json',
+    workdir: root,
+  }, async () => { called = true; throw new Error('不应调用'); }, {
+    SMART_FUNC_PROVIDER: 'auto',
+    SMART_FUNC_ENABLED: 'true',
+    SMART_FUNC_PROFILE_PATH: path.join(root, 'missing-profile.json'),
+  });
+  assert.equal(called, false);
+  assert.equal(record.status, 'skipped');
+  assert.match(record.reason, /smart:preflight/);
 });
 
 test('必须显式声明 execution_policy', async () => {

@@ -61,7 +61,7 @@
 - 重要结论应回到已保存的原始内容核验；区分已核实事实、来源陈述、计算结果、推断、争议和未知。不要以来源数量代替证据质量。
 - 主要阶段结束执行 Gate 0–6：确定性检查优先交给代码，语义和证据质量审查使用 `research-gate`，研究范围和重大决策由用户确认。Gate 0/1、2/3 可以一次调用，但必须分别决策并分别记录。宿主不支持项目子代理时可使用独立审查上下文降级，若与 Creator 同底层模型必须标记独立性有限，不能称为模型独立 Gate。
 - 默认由当前 Agent 负责研究设计、协调、证据综合和报告维护；只有方向可以独立调查且并行确有收益时才使用多 Agent。
-- 模型按任务复杂度动态分配，具体规则见 `.skills/deep-research/references/model-routing.md`；仓库不实现脚本级自动模型路由。
+- 模型按任务复杂度动态分配，具体规则见 `.skills/deep-research/references/model-routing.md`。持续性研究在 run:init 后执行 Smart Function 启动检测；检测可用时，允许 smart-task 按 Fast / Normal / Power 档位路由受限子任务。Smart Function 路由不改变宿主 Agent 的主流程职责，也不取代独立 Gate。
 - 能用确定性代码完成的计算和检查，不交给模型猜测；代码检查、模型 Gate 和人工判断各有边界，不能互相替代。
 - 持续性研究交付前运行 `npm run check:topic -- <研究工作目录> --run <run-id>`；它补充而不替代 `check:citations` 和语义 Gate。
 
@@ -73,7 +73,7 @@
 - 两套定义保持同名、同契约；模型字段按宿主语法填写（WorkBuddy 用 `model` / `effort`，Copilot 用 `model` / `reasoning-effort`），不要假设两边 frontmatter 可直接互换。
 - 子代理只写主 Agent 指定路径，不并发覆盖 `context.json`、来源索引或报告；共享上下文由主 Agent 合并。
 - 完整研究/重跑使用 `topics/<topic-slug>/runs/<run-id>/`，每轮写 `run.json`，不得覆盖旧轮产物。`context.json.execution.active_run_id` 指向最新交付；状态按 `draft/in_progress/completed/reopened/blocked/cancelled` 管理。
-- 不引入新的编排运行时、Provider 注册系统或自动模型路由脚本。
+- 不引入新的通用编排运行时、Provider 注册系统或任务数据库；轻量 Smart Function 启动检测和 Fast / Normal / Power 路由按 ADR-0031 执行。
 
 ## 研究产物编辑与上下文读取
 
@@ -139,4 +139,4 @@
 
 - `topics/<topic-slug>/raw/original/` 是只读目录：不得修改、移动、重命名或删除。
 - 行为变化时同步更新对应 Skill 和必要文档。
-- 不引入研究运行时、任务编排器、Provider 注册系统、任务数据库或 CLI 工作流。
+- 不引入完整研究运行时、通用任务编排器、Provider 注册系统或任务数据库。允许使用现有 Copilot / WorkBuddy SDK 实现轻量启动能力检测、受限子任务调用和 Fast / Normal / Power 模型路由；这不改变 Markdown Workflow 由宿主 Agent 执行的约定。

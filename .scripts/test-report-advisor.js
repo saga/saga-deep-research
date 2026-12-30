@@ -71,9 +71,42 @@ test("同一供应商可以选择不同模型，但绝不允许同一模型重�
  assert.match(sameModel.reason,/不能使用同一供应商的同一模型/);
 });
 
+test("Report Advisor 从本轮启动检测读取 Provider，并记录 Power 路由",async()=>{
+ const root=await fixture();
+ const profilePath="runs/test/smart-function-preflight.json";
+ await fs.writeFile(path.join(root,profilePath),JSON.stringify({
+  schema_version:1,status:"available",selected_provider:"copilot",
+  checked_at:"2026-12-30T00:00:00.000Z",expires_at:"2026-12-31T00:00:00.000Z",
+  attempts:[{provider:"copilot",status:"available"}]
+ }));
+ let called=false;
+ const result=await runReportAdvisor(options(root,{
+  runtimeProfile:profilePath,output:"runs/test/copilot-review.json"
+ }),async req=>{
+  called=true;
+  assert.equal(req.provider,"copilot");
+  assert.equal(req.model,"copilot-power-model");
+  assert.equal(req.tier,"power");
+  assert.equal(req.reasoningEffort,"high");
+  return response();
+ },env({REPORT_ADVISOR_PROVIDER:"",REPORT_ADVISOR_MODEL:"",COPILOT_POWER_MODEL:"copilot-power-model"}));
+ assert.equal(called,true);
+ assert.equal(result.status,"completed");
+ assert.equal(result.advisor_provider,"copilot");
+ assert.equal(result.advisor_tier,"power");
+ assert.equal(result.routing_source,"startup-preflight");
+ assert.equal(result.runtime_profile_file,profilePath);
+});
+
 test("Copilot Advisor 不允许 auto",()=>{
  const result=resolveConfiguration({REPORT_ADVISOR_PROVIDER:"copilot",REPORT_ADVISOR_WORKER_PROVIDER:"anthropic",REPORT_ADVISOR_WORKER_MODEL:"claude-opus-5.5",REPORT_ADVISOR_MODEL:"auto"});
  assert.equal(result.available,false);assert.match(result.reason,/不能使用 auto/);
+});
+
+test("WorkBuddy Advisor 拒绝非 Power 模型",()=>{
+ const result=resolveConfiguration(env({REPORT_ADVISOR_MODEL:"kimi-k3.2-flash"}));
+ assert.equal(result.available,false);
+ assert.match(result.reason,/Power 模型配置/);
 });
 
 test("拒绝上下文路径越界",async()=>{
