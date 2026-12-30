@@ -111,7 +111,13 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  ctx.execution.gate_reviews=["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5","Gate 6"].map((gate,i)=>({gate,run_id:"run-complete",decision:"PASS",reviewed_at:gateTimes[i],...(gate==="Gate 5"?{reviewed_report_sha256:reportHash}:{})}));
  fs.writeFileSync(ctxPath,JSON.stringify(ctx));
  ctx.handoff={current_summary:"本轮研究完成，报告已交付。",current_run_id:"run-complete",current_run_status:"in_progress",next_actions:[],open_questions:[]};fs.writeFileSync(ctxPath,JSON.stringify(ctx));
+ ctx.artifacts.final_outputs=[{type:"report",path:"runs/run-complete/report.md"}];
+ fs.writeFileSync(ctxPath,JSON.stringify(ctx));
+ fs.writeFileSync(path.join(root,"report-advisor-review.json"),JSON.stringify({schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",report_sha256:reportHash,reason:"测试环境未配置独立 Advisor，按 preferred 策略跳过"}));
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"handoff",summary:"交接完成",paths:["context.json"],now:new Date("2026-12-30T12:00:00.000Z")});
+ assert.throws(()=>completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",now:new Date("2026-12-30T13:00:00.000Z")}),/run.json outputs 不能为空/);
+ run.outputs=[{type:"report",path:"runs/run-complete/report.md"},{type:"source-index",path:"runs/run-complete/source-index.md"},{type:"analysis",path:"runs/run-complete/analysis.md"},{type:"no-ai-slop-review",path:"runs/run-complete/no-ai-slop-review.json"},{type:"report-advisor-review",path:"runs/run-complete/report-advisor-review.json"}];
+ fs.writeFileSync(runPath,JSON.stringify(run));ctx.execution.runs[0].outputs=run.outputs;fs.writeFileSync(ctxPath,JSON.stringify(ctx));
  const result=completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",now:new Date("2026-12-30T13:00:00.000Z")});
  assert.equal(result.passed,true);assert.equal(JSON.parse(fs.readFileSync(runPath,"utf8")).status,"completed");
  cleanup(f.repoRoot);

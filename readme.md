@@ -57,7 +57,7 @@ npm run gate:research -- all
 
 ## 持久化与报告质量
 
-持续性研究不允许只依赖模型上下文。run:init 会创建 research-journal.md、decision-log.md、claim-evidence-matrix.md、insight-map.md。搜索、来源阅读、计算、判断、Gate、报告修订和交接后，立即写入产物并调用 research:checkpoint；恢复工作一律以磁盘为准。
+持续性研究不允许只依赖模型上下文。run:init 会创建 research-journal.md、decision-log.md、claim-evidence-matrix.md、insight-map.md 和空的 execution-events.jsonl。仓库脚本实际执行的 Smart Function、Advisor 与批量来源捕获会把调用元数据追加到 JSONL；宿主直接执行的搜索、文件读取和 Gate 仍按现有 journal / gate-reviews 记录，不声称 JSONL 自动覆盖所有宿主行为。搜索、来源阅读、计算、判断、Gate、报告修订和交接后，立即写入产物并调用 research:checkpoint；恢复工作一律以磁盘为准。
 
 报告不是来源索引的扩写。每条核心洞察要有跨来源证据、推理桥梁、反证/替代解释、决策含义和置信边界。Gate 5 调用报告质量脚本，检查摘要、洞察章节、解释性论证和洞察图引用。
 

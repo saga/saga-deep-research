@@ -5,7 +5,7 @@ const { verifyNoAiSlopReview } = require("./check-no-ai-slop");
 const {
   TOPIC_STATES, RUN_STATES, GATE_DECISIONS, SOURCE_STATES, ARCHIVE_STATES,
   REQUIRED_DIRECTORIES, ACCEPTED_GATE_DECISIONS, REQUIRED_GATES,
-  LIFECYCLE_CONTRACT_VERSION, isUtcIsoTimestamp, sha256File, isWithin
+  LIFECYCLE_CONTRACT_VERSION, isUtcIsoTimestamp, sha256File, isWithin, validateDeliveryArtifacts
 } = require("./lib/research-contract");
 const { findMarkdownTable, extractFootnoteReferences } = require("./lib/markdown");
 const fileSha256 = sha256File;
@@ -72,6 +72,7 @@ function auditTopicRuns({ repoRoot, topicDir }) {
 
       const id = entry.name;
       const strict = run.lifecycle_contract === LIFECYCLE_CONTRACT_VERSION;
+      if (strict && run.status === "completed") errors.push(...validateDeliveryArtifacts({topicDir,runRoot,run,context}).map(message => "runs/" + id + "：" + message));
       const legacyIssue = (message) => {
         const value = "runs/" + id + "：" + message;
         if (strict) errors.push(value);
@@ -437,6 +438,7 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
         if (run.run_id !== runId) errors.push("run.json run_id 与目录名不一致");
         if (!RUN_STATES.has(run.status)) errors.push("run.json status 无效：" + run.status);
         for (const [i, output] of (run.outputs || []).entries()) checkPaths([output], "run.outputs");
+        if (stage === "delivery" && run.lifecycle_contract === LIFECYCLE_CONTRACT_VERSION && run.status !== "completed") errors.push(...validateDeliveryArtifacts({topicDir,runRoot,run,context:ctx}));
         const summary = ((ctx.execution && ctx.execution.runs) || []).find((v) => v.run_id === runId);
         if (!summary) errors.push("context.execution.runs 未登记运行：" + runId);
         else {

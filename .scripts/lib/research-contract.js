@@ -37,6 +37,49 @@ function readJson(file, label = path.basename(file)) {
   }
 }
 
+function validateDeliveryArtifacts({ topicDir, runRoot, run, context }) {
+  if (!run || run.lifecycle_contract !== LIFECYCLE_CONTRACT_VERSION) return [];
+  const errors = [];
+  const reportFile = path.join(runRoot, "report.md");
+  const reportPath = path.relative(topicDir, reportFile).split(path.sep).join("/");
+  if (!fs.existsSync(reportFile) || !fs.statSync(reportFile).isFile()) errors.push("当前运行缺少 report.md，不能交付。");
+
+  const outputs = Array.isArray(run.outputs) ? run.outputs : [];
+  if (!outputs.length) errors.push("run.json outputs 不能为空；至少登记正式报告。");
+  if (!outputs.some(item => item && item.type === "report" && item.path === reportPath)) errors.push("run.json outputs 必须登记当前运行的 report.md：" + reportPath);
+  for (const [index, item] of outputs.entries()) {
+    if (!item || typeof item.path !== "string" || !item.path.trim()) { errors.push("run.json outputs[" + index + "] 缺少有效 path。"); continue; }
+    const absolute = path.resolve(topicDir, item.path);
+    if (!isWithin(topicDir, absolute)) errors.push("run.json outputs[" + index + "] 路径越出研究工作目录：" + item.path);
+    else if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) errors.push("run.json outputs[" + index + "] 文件不存在：" + item.path);
+  }
+
+  const finalOutputs = context && context.artifacts && Array.isArray(context.artifacts.final_outputs) ? context.artifacts.final_outputs : [];
+  if (!finalOutputs.length) errors.push("context.artifacts.final_outputs 不能为空；必须登记最终交付物。");
+  if (!finalOutputs.some(item => item && item.type === "report" && item.path === reportPath)) errors.push("context.artifacts.final_outputs 必须登记当前运行的 report.md：" + reportPath);
+
+  const advisorFile = path.join(runRoot, "report-advisor-review.json");
+  if (!fs.existsSync(advisorFile) || !fs.statSync(advisorFile).isFile()) {
+    errors.push("缺少 report-advisor-review.json；必须实际审阅或留下明确的跳过/失败记录。");
+  } else {
+    try {
+      const advisor = readJson(advisorFile, "report-advisor-review.json");
+      if (advisor.report_sha256 !== sha256File(reportFile)) errors.push("Report Advisor 记录与当前 report.md 哈希不一致，必须重新审阅或重新记录跳过原因。");
+      if (advisor.status === "completed") {
+        if (!advisor.reviewed_at) errors.push("Report Advisor completed 记录缺少 reviewed_at。");
+      } else if (advisor.status === "skipped" || advisor.status === "failed") {
+        if (advisor.execution_policy !== "preferred") errors.push("Advisor skipped/failed 只有在 preferred 策略下才允许继续交付。");
+        if (!advisor.reason || !String(advisor.reason).trim()) errors.push("Advisor skipped/failed 必须填写原因。");
+      } else {
+        errors.push("Report Advisor 状态不能交付：" + String(advisor.status || "missing"));
+      }
+    } catch (error) {
+      errors.push("report-advisor-review.json 无法校验：" + error.message);
+    }
+  }
+  return errors;
+}
+
 module.exports = {
   LIFECYCLE_CONTRACT_VERSION,
   TOPIC_STATES,
@@ -51,5 +94,6 @@ module.exports = {
   isWithin,
   isUtcIsoTimestamp,
   sha256File,
-  readJson
+  readJson,
+  validateDeliveryArtifacts
 };
