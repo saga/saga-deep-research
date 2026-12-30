@@ -79,6 +79,70 @@ function resolveModelRoute(provider, tierValue, env = process.env, explicitModel
   };
 }
 
+
+function resolveAdvisorConfiguration(prefix, env = process.env, runtimeProfile = null) {
+  const key = (name) => prefix + "_" + name;
+  const fallback = (name) => prefix === "RESEARCH_ADVISOR"
+    ? env[key(name)] || env["REPORT_ADVISOR_" + name]
+    : env[key(name)];
+  const profileProvider = runtimeProfile && runtimeProfile.selected_provider;
+  const explicitProvider = String(fallback("PROVIDER") || "").trim();
+  const smartProvider = String(env.SMART_FUNC_PROVIDER || "auto").trim();
+  const selected = explicitProvider || profileProvider
+    || (smartProvider.toLowerCase() !== "auto" ? smartProvider : "");
+  if (!selected) {
+    return { available: false, reason: "尚未检测到可用 Smart Function 客户端；请先执行 smart:preflight，或显式配置 Advisor Provider。" };
+  }
+
+  let provider;
+  try { provider = normalizeProvider(selected); }
+  catch (error) { return { available: false, reason: error.message }; }
+
+  const workerProvider = String(fallback("WORKER_PROVIDER") || "").trim().toLowerCase();
+  const workerModel = String(fallback("WORKER_MODEL") || "").trim();
+  const tier = normalizeTier(fallback("TIER") || "power");
+  const effort = String(fallback("EFFORT") || "high").trim().toLowerCase();
+  const reasoningEffort = String(fallback("REASONING_EFFORT") || "high").trim().toLowerCase();
+  let advisorModel = String(fallback("MODEL") || "").trim();
+
+  if (!["copilot", "workbuddy"].includes(provider)) {
+    return { available: false, reason: "Advisor Provider 只支持已接入的 Copilot 或 WorkBuddy。" };
+  }
+  if (!workerProvider) return { available: false, reason: "必须配置 Advisor Worker Provider，不能猜测 Creator 当前模型供应商。" };
+  if (!workerModel || workerModel.toLowerCase() === "auto") {
+    return { available: false, reason: "必须配置 Advisor Worker Model，明确 Creator 当前实际模型。" };
+  }
+  if (tier !== "power") return { available: false, reason: "Advisor 必须使用 Power 档位。" };
+  if (!["medium", "high", "xhigh", "max"].includes(effort)
+    || !["medium", "high", "xhigh", "max"].includes(reasoningEffort)) {
+    return { available: false, reason: "Advisor 必须使用 medium 或更高的推理强度。" };
+  }
+
+  const defaultRoute = resolveModelRoute(provider, tier, env);
+  if (!advisorModel) advisorModel = defaultRoute.requestedModel;
+  if (provider === "workbuddy" && !defaultRoute.modelCandidates.includes(advisorModel)) {
+    return { available: false, reason: "Advisor 模型不在 WorkBuddy Power 候选列表中；请设置 WORKBUDDY_POWER_MODEL 或选择当前配置的 Power 模型。" };
+  }
+  const modelRoute = resolveModelRoute(provider, tier, env, advisorModel);
+  if (!advisorModel || advisorModel.toLowerCase() === "auto") {
+    return { available: false, reason: "Advisor 必须指定具体的 Power 模型，不能使用 auto。" };
+  }
+  const sameProvider = workerProvider === provider;
+  if (sameProvider && workerModel.toLowerCase() === advisorModel.toLowerCase()) {
+    return { available: false, reason: "Worker 与 Advisor 不能使用同一供应商的同一模型；请选择另一模型或另一供应商。" };
+  }
+
+  return {
+    available: true, provider, workerProvider, workerModel, advisorModel, tier,
+    effort, reasoningEffort,
+    independence: sameProvider ? "same-provider-different-model" : "different-provider-different-model",
+    modelPair: { workerProvider, workerModel, advisorProvider: provider, advisorModel },
+    modelCandidates: modelRoute.modelCandidates,
+    modelRouteSource: modelRoute.routeSource,
+    routeSource: explicitProvider ? "advisor-provider-config" : profileProvider ? "startup-preflight" : "smart-function-provider-config",
+  };
+}
+
 function getGlobalProfilePath(env = process.env) {
   const configured = String(env.SMART_FUNC_PROFILE_PATH || '').trim();
   return configured ? path.resolve(configured) : path.join(os.homedir(), '.saga-deep-research', 'smart-function-profile.json');
@@ -148,6 +212,7 @@ module.exports = {
   normalizeTier,
   resolveProviderOrder,
   resolveModelRoute,
+  resolveAdvisorConfiguration,
   getGlobalProfilePath,
   resolveRuntimeProfilePath,
   loadRuntimeProfile,
