@@ -9,3 +9,7 @@ coverage/
 
 # WorkBuddy 本地模型/权限覆盖，不提交
 .codebuddy/settings.local.json
+
+# WorkBuddy 本机记忆仅保留在本机，不进入公开仓库。
+.workbuddy/memory/
+.workbuddy-ai/memory/

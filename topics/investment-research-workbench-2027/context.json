@@ -538,16 +538,46 @@
         "path": "runs/2026-12-30/",
         "manifest": "runs/2026-12-30/run.json",
         "kind": "research",
-        "status": "planned",
+        "status": "completed",
         "started_at": "2026-12-30T00:12:01.879Z",
         "previous_run": null,
         "scope": {
           "mode": "new",
           "confirmed_by_user": false
         },
-        "outputs": [],
+        "outputs": [
+          {
+            "type": "report",
+            "path": "runs/2026-12-30/report.md"
+          },
+          {
+            "type": "source-index",
+            "path": "runs/2026-12-30/source-index.md"
+          },
+          {
+            "type": "analysis",
+            "path": "runs/2026-12-30/analysis.md"
+          },
+          {
+            "type": "claim-evidence-matrix",
+            "path": "runs/2026-12-30/claim-evidence-matrix.md"
+          },
+          {
+            "type": "insight-map",
+            "path": "runs/2026-12-30/insight-map.md"
+          },
+          {
+            "type": "gate-reviews",
+            "path": "runs/2026-12-30/gate-reviews.md"
+          },
+          {
+            "type": "execution-log",
+            "path": "runs/2026-12-30/execution-log.md"
+          }
+        ],
         "last_checkpoint_at": "2026-12-30T00:58:59.797Z",
-        "checkpoint_count": 21
+        "checkpoint_count": 21,
+        "completed_at": "2026-12-30T00:24:58.664098+00:00"
       },
       {
         "run_id": "2026-12-30-r2",

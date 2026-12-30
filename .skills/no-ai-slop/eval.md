@@ -45,6 +45,20 @@
 4. What changed 改动说明是否放在回复或决策/日志文件中，而不是混进报告正文？
 5. 确定性检查脚本是否已在最终文稿上实际运行并通过，审查记录的 `report_sha256` 是否对应当前文件？
 
+## 结构化记录要求
+
+持续性研究的语义自检不能只用一个布尔值表示。逐项检查以下八项，并在 `no-ai-slop-eval.json` 留下证据：
+1. `audience-purpose`：读者是谁、报告支持什么决策，正文是否回应。
+2. `facts-and-uncertainty`：事实、来源陈述、计算、推断、争议和未知是否分清，限定是否保留。
+3. `author-voice`：是否保留必要的直接判断、犹豫和作者风格。
+4. `concrete-language`：表述是否具体，是否有空泛表达或无根据的具体化。
+5. `sentence-rhythm`：是否有模板化句式、重复的句型或机械节奏。
+6. `repeated-templates`：标题、段落推进和结尾是否重复套用同一模板。
+7. `terms-and-tables`：内部 ID 是否泄露给读者，术语是否解释，表格是否可读且未塞入长段落。
+8. `citations-and-structure`：引用、洞察 ID、论证结构及报告目标是否完整。
+
+每项填写 `verdict`（`pass` 或有理由的 `not_applicable`）和可复查的 `evidence`，注明相关章节/表格/行；同时写入 `reviewer`、`independence`、实际审查时间 `reviewed_at` 和当时报告的 `report_sha256`。缺少任一项或报告哈希不一致，不能生成新运行的语义自检通过记录。
+
 ## 最后通读
 
 1. 是否避免了机械对称、重复句式和连续堆砌的短促排比？

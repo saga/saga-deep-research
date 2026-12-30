@@ -126,14 +126,66 @@ function inspectNoAiSlop(markdown) {
   return { passed: errors.length === 0, errors, warnings, findings };
 }
 
+const SEMANTIC_REVIEW_CRITERIA = [
+  "audience-purpose",
+  "facts-and-uncertainty",
+  "author-voice",
+  "concrete-language",
+  "sentence-rhythm",
+  "repeated-templates",
+  "terms-and-tables",
+  "citations-and-structure"
+];
+
+function validateSemanticReview(review) {
+  const errors = [];
+  if (!review || typeof review !== "object") return { passed: false, errors: ["缺少结构化语义自检记录。"] };
+  if (typeof review.reviewer !== "string" || !review.reviewer.trim()) errors.push("语义自检记录缺少 reviewer。");
+  if (!["independent-model", "same-model-independent-context", "same-model-self-review", "human"].includes(review.independence)) {
+    errors.push("语义自检记录 independence 无效。");
+  }
+  if (typeof review.reviewed_at !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(review.reviewed_at) || !Number.isFinite(Date.parse(review.reviewed_at))) {
+    errors.push("语义自检记录 reviewed_at 必须是 UTC ISO 8601 且以 Z 结尾。");
+  }
+  if (!Array.isArray(review.checklist)) errors.push("语义自检记录 checklist 必须是数组。");
+  const items = new Map();
+  for (const item of review.checklist || []) {
+    if (!item || typeof item.id !== "string") continue;
+    if (items.has(item.id)) errors.push("语义自检条目重复：" + item.id);
+    items.set(item.id, item);
+  }
+  for (const id of SEMANTIC_REVIEW_CRITERIA) {
+    const item = items.get(id);
+    if (!item) { errors.push("语义自检缺少条目：" + id); continue; }
+    if (!["pass", "not_applicable"].includes(item.verdict)) errors.push("语义自检条目未通过：" + id);
+    if (typeof item.evidence !== "string" || item.evidence.trim().length < 8) errors.push("语义自检条目缺少可复查说明：" + id);
+  }
+  for (const id of items.keys()) if (!SEMANTIC_REVIEW_CRITERIA.includes(id)) errors.push("语义自检包含未知条目：" + id);
+  return { passed: errors.length === 0, errors };
+}
+
 function atomicWriteJson(file, value) {
   const tmp = file + ".tmp-" + process.pid;
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + "\n", "utf8");
   fs.renameSync(tmp, file);
 }
 
-function recordNoAiSlopReview({ reportPath, recordPath, evalPassed }) {
-  if (evalPassed !== true) throw new Error("写入审查记录必须显式传 --eval-passed，表示已按 .skills/no-ai-slop/eval.md 完成语义自检。脚本不会替代语义检查。");
+function recordNoAiSlopReview({ reportPath, recordPath, evalPassed, evalEvidence }) {
+  if (!fs.existsSync(reportPath)) throw new Error("报告文件不存在：" + reportPath);
+  const reportText = fs.readFileSync(reportPath, "utf8");
+  const reportHash = sha256(reportText);
+  let semanticReview = null;
+  if (evalEvidence) {
+    const validation = validateSemanticReview(evalEvidence);
+    if (!validation.passed) throw new Error("语义自检记录不完整：\\n" + validation.errors.map((item) => "  - " + item).join("\\n"));
+    if (evalEvidence.report_sha256 !== reportHash) throw new Error("语义自检记录 report_sha256 与当前报告不一致。");
+    semanticReview = { ...evalEvidence, status: "completed" };
+  } else if (evalPassed === true) {
+    // 兼容旧运行；新 lifecycle contract 会要求有逐项依据的结构化记录。
+    semanticReview = { status: "legacy_boolean_only", reviewer: null, independence: null, reviewed_at: null, checklist: [] };
+  } else {
+    throw new Error("必须提供 --eval-evidence <json>，包含逐项自检结论和依据；旧运行兼容模式才接受 --eval-passed。");
+  }
   if (!fs.existsSync(reportPath)) throw new Error("报告文件不存在：" + reportPath);
   const text = fs.readFileSync(reportPath, "utf8");
   const scan = inspectNoAiSlop(text);
@@ -153,6 +205,7 @@ function recordNoAiSlopReview({ reportPath, recordPath, evalPassed }) {
     report_sha256: sha256(text),
     checked_at: new Date().toISOString(),
     eval_passed: true,
+    semantic_review: semanticReview,
     deterministic_passed: true,
     passed: true,
     warning_count: scan.warnings.length,
@@ -162,11 +215,11 @@ function recordNoAiSlopReview({ reportPath, recordPath, evalPassed }) {
   return { record, scan };
 }
 
-function verifyNoAiSlopReview({ reportPath, recordPath }) {
+function verifyNoAiSlopReview({ reportPath, recordPath, requireSemanticEvidence = false }) {
   const errors = [];
   if (!fs.existsSync(reportPath)) errors.push("缺少报告文件：" + reportPath);
   if (!fs.existsSync(recordPath)) {
-    errors.push("缺少 no-ai-slop 审查记录：" + recordPath + "；报告生成或修改后必须执行 no-ai-slop Skill 并用 --record ... --eval-passed 生成记录。");
+    errors.push("缺少 no-ai-slop 审查记录：" + recordPath + "；报告生成或修改后必须执行 no-ai-slop Skill 并用 --record ... --eval-evidence ... 生成逐项语义审查记录。");
     return { passed: false, errors };
   }
   let record;
@@ -175,6 +228,13 @@ function verifyNoAiSlopReview({ reportPath, recordPath }) {
 
   if (record.skill !== "no-ai-slop") errors.push("no-ai-slop 记录 skill 字段不是 no-ai-slop。");
   if (record.passed !== true || record.eval_passed !== true || record.deterministic_passed !== true) errors.push("no-ai-slop 记录未标记语义自检与确定性检查同时通过。");
+  if (requireSemanticEvidence) {
+    if (!record.semantic_review || record.semantic_review.status !== "completed") errors.push("新流程要求逐项结构化语义自检记录，旧版 eval_passed 布尔值不足以放行。");
+    else {
+      errors.push(...validateSemanticReview(record.semantic_review).errors);
+      if (record.semantic_review.report_sha256 !== record.report_sha256) errors.push("语义自检报告哈希与审查记录 report_sha256 不一致。");
+    }
+  }
   if (errors.length || !fs.existsSync(reportPath)) return { passed: false, errors };
 
   const text = fs.readFileSync(reportPath, "utf8");
@@ -189,16 +249,18 @@ function verifyNoAiSlopReview({ reportPath, recordPath }) {
 function main() {
   const args = process.argv.slice(2);
   const reportArg = args.shift();
-  let recordPath = null, verifyPath = null, evalPassed = false;
+  let recordPath = null, verifyPath = null, evalPath = null, evalPassed = false, requireSemanticEvidence = false;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--record") { recordPath = args[++i]; if (!recordPath) throw new Error("--record 必须指定记录文件路径。"); }
     else if (a === "--verify") { verifyPath = args[++i]; if (!verifyPath) throw new Error("--verify 必须指定记录文件路径。"); }
     else if (a === "--eval-passed") evalPassed = true;
+    else if (a === "--require-semantic-evidence") requireSemanticEvidence = true;
+    else if (a === "--eval-evidence") { evalPath = args[++i]; if (!evalPath) throw new Error("--eval-evidence 必须指定 JSON 文件路径。"); }
     else throw new Error("未知参数：" + a);
   }
-  if (!reportArg || (recordPath && verifyPath)) {
-    process.stderr.write("用法：\n  node .scripts/check-no-ai-slop.js <报告.md>\n  node .scripts/check-no-ai-slop.js <报告.md> --record <记录.json> --eval-passed\n  node .scripts/check-no-ai-slop.js <报告.md> --verify <记录.json>\n");
+  if (!reportArg || (recordPath && verifyPath) || (recordPath && evalPassed && evalPath)) {
+    process.stderr.write("用法：\n  node .scripts/check-no-ai-slop.js <报告.md>\n  node .scripts/check-no-ai-slop.js <报告.md> --record <记录.json> --eval-evidence <语义自检.json>\n  node .scripts/check-no-ai-slop.js <报告.md> --record <记录.json> --eval-passed（仅兼容旧运行）\n  node .scripts/check-no-ai-slop.js <报告.md> --verify <记录.json> [--require-semantic-evidence]\n");
     process.exitCode = 2;
     return;
   }
@@ -206,7 +268,7 @@ function main() {
   if (!fs.existsSync(reportPath)) { process.stderr.write("✗ 报告文件不存在：" + reportPath + "\n"); process.exitCode = 1; return; }
 
   if (verifyPath) {
-    const result = verifyNoAiSlopReview({ reportPath, recordPath: path.resolve(verifyPath) });
+    const result = verifyNoAiSlopReview({ reportPath, recordPath: path.resolve(verifyPath), requireSemanticEvidence });
     if (!result.passed) { process.stderr.write("✗ no-ai-slop 审查记录校验未通过\n" + result.errors.map(x => "  - " + x).join("\n") + "\n"); process.exitCode = 1; return; }
     process.stdout.write("✓ no-ai-slop 审查记录与当前报告匹配\n");
     return;
@@ -214,7 +276,8 @@ function main() {
 
   if (recordPath) {
     try {
-      const { record, scan } = recordNoAiSlopReview({ reportPath, recordPath, evalPassed });
+      const evalEvidence = evalPath ? JSON.parse(fs.readFileSync(path.resolve(evalPath), "utf8")) : null;
+      const { record, scan } = recordNoAiSlopReview({ reportPath, recordPath, evalPassed, evalEvidence });
       process.stdout.write("✓ no-ai-slop 检查通过并已写入记录：" + recordPath + "（sha256 " + record.report_sha256.slice(0, 12) + "…，warning " + scan.warnings.length + "）\n");
     } catch (e) {
       process.stderr.write("✗ " + e.message + "\n");
@@ -237,4 +300,4 @@ if (require.main === module) {
   try { main(); } catch (e) { process.stderr.write("✗ " + e.message + "\n"); process.exitCode = 2; }
 }
 
-module.exports = { UPSTREAM_COMMIT, UPSTREAM_ZH_COMMIT, RECORD_FILENAME, inspectNoAiSlop, recordNoAiSlopReview, verifyNoAiSlopReview };
+module.exports = { UPSTREAM_COMMIT, UPSTREAM_ZH_COMMIT, RECORD_FILENAME, SEMANTIC_REVIEW_CRITERIA, validateSemanticReview, inspectNoAiSlop, recordNoAiSlopReview, verifyNoAiSlopReview };

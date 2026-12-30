@@ -3,10 +3,26 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { inspectNoAiSlop, recordNoAiSlopReview, verifyNoAiSlopReview } = require("./check-no-ai-slop");
+const { inspectNoAiSlop, recordNoAiSlopReview, verifyNoAiSlopReview, SEMANTIC_REVIEW_CRITERIA } = require("./check-no-ai-slop");
 const { initResearchWorkdir, initResearchRun, gateResearchStage } = require("./research-workdir");
 
 function tempDir(prefix) { return fs.mkdtempSync(path.join(os.tmpdir(), prefix)); }
+
+function semanticEvidence(reportPath) {
+  const crypto = require("node:crypto");
+  const report = fs.readFileSync(reportPath);
+  return {
+    reviewer: "独立语义审查测试",
+    independence: "same-model-independent-context",
+    reviewed_at: "2026-12-30T12:00:00.000Z",
+    report_sha256: crypto.createHash("sha256").update(report).digest("hex"),
+    checklist: SEMANTIC_REVIEW_CRITERIA.map((id) => ({
+      id,
+      verdict: "pass",
+      evidence: id + "：已按 eval.md 检查并记录可复查依据。"
+    }))
+  };
+}
 
 test("正常中文研究论证通过确定性检查，代码/引用/来源脚注不误报", () => {
   const text = [
@@ -148,6 +164,21 @@ test("脏文本即使手改记录为通过也无法过 verify（verify 会重扫
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test("结构化语义自检必须覆盖全部条目并绑定当前报告", () => {
+  const dir = tempDir("no-slop-semantic-");
+  const report = path.join(dir, "report.md"), record = path.join(dir, "no-ai-slop-review.json");
+  fs.writeFileSync(report, "## 核心结论\\n\\n权限校验必须发生在检索前。\\n");
+  const evidence = semanticEvidence(report);
+  recordNoAiSlopReview({ reportPath: report, recordPath: record, evalEvidence: evidence });
+  assert.equal(verifyNoAiSlopReview({ reportPath: report, recordPath: record, requireSemanticEvidence: true }).passed, true);
+  evidence.checklist.pop();
+  assert.throws(() => recordNoAiSlopReview({ reportPath: report, recordPath: record, evalEvidence: evidence }), /语义自检记录不完整/);
+  const wrongHash = semanticEvidence(report);
+  wrongHash.report_sha256 = "0".repeat(64);
+  assert.throws(() => recordNoAiSlopReview({ reportPath: report, recordPath: record, evalEvidence: wrongHash }), /report_sha256/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test("report 与 delivery 阶段 Gate 强制检查 no-ai-slop 记录，报告修改后 Gate 重新拦截", () => {
   const repoRoot = tempDir("no-slop-gate-");
   const workdir = "topics/test-topic", topicDir = path.join(repoRoot, workdir), runId = "run-slop";
@@ -160,7 +191,8 @@ test("report 与 delivery 阶段 Gate 强制检查 no-ai-slop 记录，报告修
   assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "report", runId })), true);
   assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "delivery", runId })), true);
 
-  recordNoAiSlopReview({ reportPath: report, recordPath: record, evalPassed: true });
+  recordNoAiSlopReview({ reportPath: report, recordPath: record, evalEvidence: semanticEvidence(report) });
+  assert.equal(verifyNoAiSlopReview({ reportPath: report, recordPath: record, requireSemanticEvidence: true }).passed, true);
   assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "report", runId })), false);
   assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "delivery", runId })), false);
 

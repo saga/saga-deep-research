@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { validateTopic } = require("./check-topic-consistency");
+const { validateTopic, auditTopicRuns } = require("./check-topic-consistency");
+const { recordNoAiSlopReview, SEMANTIC_REVIEW_CRITERIA } = require("./check-no-ai-slop");
 
 function fixture() {
   const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "topic-check-"));
@@ -32,6 +33,163 @@ function fixture() {
 test("有效主题通过交叉文件检查", () => {
   const d = fixture();
   assert.deepEqual(validateTopic(d).errors, []);
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+test("分析阶段检查不要求报告提前存在", () => {
+  const d = fixture();
+  fs.rmSync(path.join(d.topicDir, "report.md"));
+  for (const name of ["analysis.md", "claim-evidence-matrix.md", "insight-map.md", "report-brief.md"]) {
+    fs.writeFileSync(path.join(d.topicDir, name), "已落盘的阶段分析");
+  }
+  const result = validateTopic({ ...d, stage: "analysis" });
+  assert.deepEqual(result.errors, []);
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+test("运行清单与 context 中的状态不一致时审计失败", () => {
+  const d = fixture();
+  const runRoot = path.join(d.topicDir, "runs", "run-a");
+  fs.mkdirSync(runRoot, { recursive: true });
+  fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify({
+    run_id: "run-a", status: "completed", started_at: "2026-12-30T09:00:00.000Z",
+    completed_at: "2026-12-30T11:00:00.000Z", execution: {}
+  }));
+  const contextPath = path.join(d.topicDir, "context.json");
+  const context = JSON.parse(fs.readFileSync(contextPath, "utf8"));
+  context.execution.active_run_id = "run-a";
+  context.execution.runs = [{ run_id: "run-a", status: "planned", started_at: "2026-12-30T09:00:00.000Z" }];
+  fs.writeFileSync(contextPath, JSON.stringify(context));
+  const result = auditTopicRuns(d);
+  assert.ok(result.errors.some((message) => message.includes("运行状态不同步")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
+  const d = fixture();
+  const runId = "run-strict";
+  const runRoot = path.join(d.topicDir, "runs", runId);
+  fs.mkdirSync(runRoot, { recursive: true });
+  const write = (relative, content) => {
+    const file = path.join(d.topicDir, relative);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+  };
+  write("runs/run-strict/research-plan.md", "研究计划");
+  write("raw/search-responses/search.md", "完整搜索响应");
+  write("raw/sources/source.html", "<html>原始来源</html>");
+  write("runs/run-strict/source-index.md", [
+    "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 |",
+    "|---|---|---|---|---|---|---|---|",
+    "| S01 | 来源 | 已获取 | raw/sources/source.html | HTTP 原始响应 | complete | http_raw_bytes | — |"
+  ].join("\n"));
+  write("runs/run-strict/analysis.md", "分析");
+  write("runs/run-strict/claim-evidence-matrix.md", "证据矩阵");
+  write("runs/run-strict/insight-map.md", "| ID | 洞察 |\n|---|---|\n| I01 | 洞察一 |\n| I02 | 洞察二 |\n| I03 | 洞察三 |");
+  write("runs/run-strict/report-brief.md", "读者：研究负责人；用途：决策支持。");
+  write("runs/run-strict/report.md", "# 最终报告\n\n结论来自已归档证据。");
+  const reportPath = path.join(runRoot, "report.md");
+  const report = fs.readFileSync(reportPath);
+  const reportHash = require("node:crypto").createHash("sha256").update(report).digest("hex");
+  const reviewPath = path.join(runRoot, "no-ai-slop-review.json");
+  recordNoAiSlopReview({
+    reportPath,
+    recordPath: reviewPath,
+    evalEvidence: {
+      reviewer: "独立语义审查测试",
+      independence: "same-model-independent-context",
+      reviewed_at: "2026-12-30T10:05:00.000Z",
+      report_sha256: reportHash,
+      checklist: SEMANTIC_REVIEW_CRITERIA.map((id) => ({
+        id, verdict: "pass", evidence: id + "：测试记录了逐项核验依据。"
+      }))
+    }
+  });
+
+  const journalEntries = [
+    ["2026-12-30T08:30:00.000Z", "plan", "runs/run-strict/research-plan.md"],
+    ["2026-12-30T08:45:00.000Z", "search", "raw/search-responses/search.md"],
+    ["2026-12-30T09:00:00.000Z", "source", "runs/run-strict/source-index.md"],
+    ["2026-12-30T09:30:00.000Z", "analysis", "runs/run-strict/analysis.md、runs/run-strict/claim-evidence-matrix.md、runs/run-strict/insight-map.md、runs/run-strict/report-brief.md"],
+    ["2026-12-30T10:00:00.000Z", "report", "runs/run-strict/report.md、runs/run-strict/no-ai-slop-review.json"],
+    ["2026-12-30T10:20:00.000Z", "handoff", "context.json"]
+  ];
+  const journal = journalEntries.map(([at, type, file]) => [
+    "## " + at, "- 类型：" + type, "- 摘要：" + type + " 已落盘", "- 文件：" + file, ""
+  ].join("\n")).join("\n");
+  fs.writeFileSync(path.join(runRoot, "research-journal.md"), journal);
+  const completedAt = "2026-12-30T10:30:00.000Z";
+  const lastCheckpointAt = journalEntries[journalEntries.length - 1][0];
+  const outputs = [
+    { type: "report", path: "runs/run-strict/report.md" },
+    { type: "source-index", path: "runs/run-strict/source-index.md" },
+    { type: "analysis", path: "runs/run-strict/analysis.md" },
+    { type: "claim-evidence-matrix", path: "runs/run-strict/claim-evidence-matrix.md" },
+    { type: "insight-map", path: "runs/run-strict/insight-map.md" },
+    { type: "report-brief", path: "runs/run-strict/report-brief.md" },
+    { type: "no-ai-slop-review", path: "runs/run-strict/no-ai-slop-review.json" }
+  ];
+  const run = {
+    lifecycle_contract: "2.0.0",
+    run_id: runId,
+    status: "completed",
+    started_at: "2026-12-30T08:00:00.000Z",
+    completed_at: completedAt,
+    execution: {
+      checkpoint_count: journalEntries.length,
+      last_checkpoint_at: lastCheckpointAt,
+      actual_execution: "单 Agent 执行",
+      model_tiers_note: "测试未调用模型",
+      persistence: { status: "completed" }
+    },
+    archive_audit: { status: "captured", note: "来源捕获状态已逐项核对" },
+    outputs
+  };
+  fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run));
+  const contextPath = path.join(d.topicDir, "context.json");
+  const context = JSON.parse(fs.readFileSync(contextPath, "utf8"));
+  context.status = "completed";
+  context.handoff = {
+    current_summary: "研究和报告已完成。",
+    current_run_id: runId,
+    current_run_status: "completed",
+    next_actions: [],
+    open_questions: []
+  };
+  context.execution.active_run_id = runId;
+  context.execution.runs = [{
+    run_id: runId, status: "completed", started_at: run.started_at,
+    completed_at: completedAt, last_checkpoint_at: lastCheckpointAt,
+    checkpoint_count: journalEntries.length, outputs
+  }];
+  const gateTimes = [
+    "2026-12-30T08:31:00.000Z",
+    "2026-12-30T08:32:00.000Z",
+    "2026-12-30T09:01:00.000Z",
+    "2026-12-30T09:02:00.000Z",
+    "2026-12-30T09:31:00.000Z",
+    "2026-12-30T10:01:00.000Z",
+    "2026-12-30T10:10:00.000Z"
+  ];
+  context.execution.gate_reviews = ["Gate 0", "Gate 1", "Gate 2", "Gate 3", "Gate 4", "Gate 5", "Gate 6"].map((gate, i) => ({
+    gate,
+    run_id: runId,
+    decision: "PASS",
+    reviewed_at: gateTimes[i],
+    ...(gate === "Gate 5" ? { reviewed_report_sha256: reportHash } : {})
+  }));
+  fs.writeFileSync(contextPath, JSON.stringify(context));
+
+  let result = auditTopicRuns(d);
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.warnings, []);
+
+  run.completed_at = "2026-12-30T09:00:00.000Z";
+  fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run));
+  context.execution.runs[0].completed_at = run.completed_at;
+  fs.writeFileSync(contextPath, JSON.stringify(context));
+  result = auditTopicRuns(d);
+  assert.ok(result.errors.some((message) => message.includes("completed_at 早于最后一个 checkpoint")));
   fs.rmSync(d.repoRoot, { recursive: true, force: true });
 });
 
