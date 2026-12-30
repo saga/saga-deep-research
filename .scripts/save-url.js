@@ -177,8 +177,8 @@ async function downloadImages(urls, imagesDir, output, timeout, maxBytes) {
 
 async function probeUrl(options) {
   const response = await fetch(options.url, { signal: AbortSignal.timeout(options.timeout) });
-  if (!response.ok) { const error = new Error('请求失败：HTTP ' + response.status + ' ' + response.statusText); error.http_status = response.status; error.final_url = response.url; error.content_type = contentType; throw error; }
   const contentType = String(response.headers.get('content-type') || '');
+  if (!response.ok) { const error = new Error('请求失败：HTTP ' + response.status + ' ' + response.statusText); error.http_status = response.status; error.final_url = response.url; error.content_type = contentType; throw error; }
   const raw = Buffer.from(await response.arrayBuffer());
   if (raw.length > options.maxBytes) throw new Error('响应超过 --max-bytes 限制：' + raw.length + ' 字节');
   const isHtml = contentType.includes('text/html') || /^\s*<!doctype html|<html\b/i.test(raw.toString('utf8', 0, 512));
