@@ -24,7 +24,7 @@ function fixture(){
  return{topicDir,runId,runDir};
 }
 test("有洞察图和解释性论证的报告通过",()=>{const f=fixture(),r=inspectReportQuality(f);assert.equal(r.passed,true,JSON.stringify(r.errors));assert.equal(r.metrics.insightCount,3);fs.rmSync(f.topicDir,{recursive:true,force:true});});
-test("只有表格/列表、没有洞察图的资料清单失败",()=>{const f=fixture();fs.writeFileSync(path.join(f.runDir,"insight-map.md"),"| ID | 事实 |\n|---|---|\n");fs.writeFileSync(path.join(f.runDir,"report.md"),"# 报告\n\n## 核心结论\n1. 条目一\n2. 条目二\n3. 条目三\n\n## 数据\n| 来源 | 数值 |\n|---|---|\n| S01 | 1 |\n");const r=inspectReportQuality(f);assert.equal(r.passed,false);assert.ok(r.errors.some(x=>x.includes("洞察图"))||r.errors.some(x=>x.includes("论证段落")));fs.rmSync(f.topicDir,{recursive:true,force:true});});
+test("只有表格/列表、没有洞察图的资料清单失败",()=>{const f=fixture();fs.writeFileSync(path.join(f.runDir,"insight-map.md"),"| ID | 事实 |\n|---|---|\n");fs.writeFileSync(path.join(f.runDir,"report.md"),"# 报告\n\n## 核心结论\n1. 条目一\n2. 条目二\n3. 条目三\n\n## 数据\n| 来源 | 数值 |\n|---|---|\n| S01 | 1 |\n");const r=inspectReportQuality(f);assert.equal(r.passed,false);assert.ok(r.errors.some(x=>x.includes("洞察命题"))||r.errors.some(x=>x.includes("洞察图")));fs.rmSync(f.topicDir,{recursive:true,force:true});});
 
 
 test("紧凑洞察索引要求每条洞察保留完整详情字段",()=>{
@@ -74,7 +74,7 @@ test("少于原有段落/因果阈值或较高列表占比只产生提示，不�
  fs.writeFileSync(path.join(f.runDir,"report.md"),report);
  const result=inspectReportQuality(f);
  assert.equal(result.passed,true,JSON.stringify(result.errors));
- assert.ok(result.warnings.some(item=>item.includes("少于 6 段")));
+ assert.ok(result.warnings.some(item=>item.includes("少于 6 段")),JSON.stringify({warnings:result.warnings,metrics:result.metrics}));
  assert.ok(result.warnings.some(item=>item.includes("少于 5 次")));
  assert.ok(result.warnings.some(item=>item.includes("比例较高")));
  fs.rmSync(f.topicDir,{recursive:true,force:true});
@@ -99,7 +99,7 @@ test("窄范围研究的一到两条洞察不被报告质量脚本硬性拒绝",
   "## 核心结论",
   "1. 当前范围内存在一个主要机制。",
   "## 综合分析",
-  "该机制得到来源支持，但仍有边界。",
+  "I01 说明该机制得到来源支持，但仍有边界。",
   "## 参考来源",
   "[^S01]: 来源。"
  ].join("\n\n");
