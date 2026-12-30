@@ -198,4 +198,4 @@ preferred 调用失败或配置不可用时，输出文件保留 skipped/failed 
 
 Creator 必须逐项处理 findings，并记录采纳/拒绝原因；顾问不能自行修改报告、调用业务工具或签发 Gate 决定。报告发生修改后，必须重新运行 no-ai-slop、引用/结构检查，并重新执行 Gate 5。
 
-Advisor 输出固定保存为 `runs/<run-id>/report-advisor-review.json`。新生命周期运行在 Gate 6 / delivery 前必须存在该记录：`completed` 需绑定当前报告 SHA-256；`skipped` 或 `failed` 仅在 `preferred` 策略下允许继续，并必须记录原因；`blocked` 不得交付。
+Advisor 输出固定保存为 `runs/<run-id>/report-advisor-review.json`。新生命周期运行在报告阶段 Gate 与最终交付前都必须存在该记录；Gate 5 的审查时间必须晚于 Advisor 记录的完成时间，否则报告阶段 Gate 不通过。`completed` 需绑定当前报告 SHA-256；`skipped` 或 `failed` 仅在 `preferred` 策略下允许继续，并必须记录原因；`blocked` 不得交付。
