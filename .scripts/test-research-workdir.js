@@ -114,7 +114,7 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  ctx.artifacts.final_outputs=[{type:"report",path:"runs/run-complete/report.md"}];
  fs.writeFileSync(ctxPath,JSON.stringify(ctx));
  fs.writeFileSync(path.join(root,"report-advisor-review.json"),JSON.stringify({schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",report_sha256:reportHash,reason:"测试环境未配置独立 Advisor，按 preferred 策略跳过"}));
- fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_call",task_type:"research-question-challenge",status:"completed",requested_tier:"power",provider:"workbuddy",requested_model:"minimax-m4"})+"\\n");
+ fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_call",task_type:"research-question-challenge",status:"completed",requested_tier:"power",provider:"workbuddy",requested_model:"minimax-m4"})+"\n");
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"handoff",summary:"交接完成",paths:["context.json"],now:new Date("2026-12-30T12:00:00.000Z")});
  let latestContext=JSON.parse(fs.readFileSync(ctxPath,"utf8"));
  latestContext.artifacts.final_outputs=[{type:"report",path:"runs/run-complete/report.md"}];
