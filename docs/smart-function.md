@@ -51,11 +51,15 @@ WorkBuddy 自身配置的模型回退链仍由现有 Provider 处理。跨 Provi
 
 ## 启动检测与运行记录
 
-首次开始持续性研究时，在创建 `runs/<run-id>/run.json` 后、开始研究计划前执行：
+首次开始持续性研究时，执行：
+
+    npm run research:run:init -- topics/<topic-slug> --run <run-id>
+
+该入口创建 `run.json` 后自动检测客户端实际请求能力，不包含任何研究材料，并把结果写入本轮目录、`run.json.outputs` 和 `execution-events.jsonl`。正常研究无需再单独运行 `smart:preflight`。只有刷新过期记录或排障时才单独执行：
 
     npm run smart:preflight -- --workdir topics/<topic-slug> --run <run-id>
 
-只检测客户端的实际请求能力，不包含任何研究材料。默认检测顺序为 CodeBuddy（WorkBuddy Agent SDK）→ Copilot SDK；通过以下变量可以调整：
+默认检测顺序为 CodeBuddy（WorkBuddy Agent SDK）→ Copilot SDK；通过以下变量可以调整：
 
 - `SMART_FUNC_PROVIDER=auto`：按顺序探测。
 - `SMART_FUNC_PROVIDER=workbuddy` 或 `copilot`：指定首选客户端。
@@ -63,9 +67,9 @@ WorkBuddy 自身配置的模型回退链仍由现有 Provider 处理。跨 Provi
 - `SMART_FUNC_PROVIDER_FALLBACK=false`：显式指定首选客户端后，不再试另一个客户端。
 - `SMART_FUNC_PROFILE_PATH`：覆盖用户目录中的全局能力记录路径。
 
-成功的检测结果写入 `~/.saga-deep-research/smart-function-profile.json` 和本轮 `runs/<run-id>/smart-function-preflight.json`。默认六小时有效。若研究数据策略为 `local-only`，必须运行：
+成功的检测结果写入 `~/.saga-deep-research/smart-function-profile.json` 和本轮 `runs/<run-id>/smart-function-preflight.json`。默认六小时有效。若研究数据策略为 `local-only`，必须在 run:init 时执行：
 
-    npm run smart:preflight -- --workdir topics/<topic-slug> --run <run-id> --local-only
+    npm run research:run:init -- topics/<topic-slug> --run <run-id> --local-only
 
 该选项不调用外部模型，也不修改已有的全局能力记录。两个客户端均不可用时，普通研究由主 Agent 继续，不会因为辅助通道不可用而停止；只有 required 子任务会被阻断。
 

@@ -43,7 +43,7 @@ description: 以声明式研究工作流组织复杂研究，协调研究设计�
 
 ## Smart Function 条件调用
 
-Smart Function 通过 smart:preflight、smart:task 和 report:advisor 提供可审计的子任务入口。启动检测只发送固定短提示，不发送研究资料；检测结果供本轮所有 Smart Function 子任务复用。每个子任务仍须有明确输入、数据策略、模型档位和可验证 JSON 输出。
+Smart Function 通过 `research:run:init` 自动执行的 `smart:preflight`、`smart:task` 和 `research:checkpoint --type report` 自动调度的 Report Advisor 提供可审计的子 Agent 能力。启动检测只发送固定短提示，不发送研究资料；检测结果供本轮所有 Smart Function 子任务复用。每个子任务仍须有明确输入、数据策略、模型档位和可验证 JSON 输出。
 
 ### 允许调用的情况
 
@@ -67,7 +67,7 @@ Smart Function 通过 smart:preflight、smart:task 和 report:advisor 提供可�
 
 ### 调用策略和持久化
 
-1. 持续性研究在执行 `research:run:init`、确认 `runs/<run-id>/run.json` 已建立后，立即执行 `npm run smart:preflight -- --workdir <研究目录> --run <run-id>`，再创建研究计划或本轮其他产物。检测只发起固定短模型请求，不发送主题或研究材料；默认先测 CodeBuddy CLI / WorkBuddy Agent SDK，再测 Microsoft Copilot SDK。能力结果写入用户目录全局记录和本轮 `smart-function-preflight.json`，有效期六小时。单次轻量查询无需检测。
+1. 持续性研究执行 `npm run research:run:init -- <研究目录> --run <run-id>` 时，CLI 会在创建 run.json 后自动执行客户端 preflight；正常流程不再手动重复调用 `smart:preflight`。检测只发起固定短模型请求，不发送主题或研究材料；默认先测 CodeBuddy CLI / WorkBuddy Agent SDK，再测 Microsoft Copilot SDK。能力结果写入用户目录全局记录、本轮 `smart-function-preflight.json`、`execution-events.jsonl` 和 `run.json.outputs`，有效期六小时。数据策略为 `local-only` 时，必须在 run:init 命令追加 `--local-only`。单次轻量查询无需检测。
 2. 在研究运行目录下创建每项任务独立的输入和输出文件，例如 `runs/<run-id>/analysis/smart-tasks/source-screening.input.json` 与对应的 output.json；不得写入 raw/original。输入 JSON 必须包含 version=1、task_id、task_type、execution_policy、data_policy、prompt、context 或 files，以及 output_contract.required_keys。task_type 支持 search-query-expansion、source-screening、metadata-extraction、structured-extraction、source-analysis、claim-evidence-triage、coverage-triage、research-question-challenge、research-direction-expansion 和 cross-source-synthesis。
 3. 默认模型档位按任务类型选择：Fast 处理搜索扩展、来源筛选和字段提取；Normal 处理单来源分析、证据关系初筛和覆盖缺口；Power 处理研究问题挑战、方向扩展、反方解释和跨来源综合草案。任务可显式覆盖 tier/model，但必须在输出记录中保留实际选择的客户端、请求档位、请求模型、模型候选和路由来源。Advisor 固定使用 Power。
 4. execution_policy 采用三种值：
@@ -84,7 +84,7 @@ Smart Function 的输出不是独立审核，不得作为 Gate 决策的唯一�
 
 ## 正式报告的独立 Advisor 审阅
 
-正式研究报告完成初稿、引用检查和报告质量自检后，在最终 Gate 5 前默认尝试一次 Power Advisor 审阅。Advisor 复用启动检测选中的 Smart Function 客户端，使用与 Creator 不同的模型。调用命令见 docs/smart-function.md 的“报告顾问”部分。
+正式研究报告完成初稿、引用检查和报告质量自检后，执行 `report` checkpoint 会自动触发 Power Advisor。Advisor 复用本轮启动检测选中的 Smart Function 客户端，使用与 Creator 不同的模型。必须读取审阅结果并逐条处理 findings，具体顺序见本 Skill 的报告交付步骤。
 
 - 输入包含当前 report.md、analysis.md、insight-map.md 和 claim-evidence-matrix.md；如需补充来源索引，只提供与核心结论有关的可公开材料。所有材料须已落盘，绝不把 raw/original 作为输入或输出目录。
 - 默认 execution_policy 为 preferred。研究材料允许外部处理时，明确使用 public-research-material；只有用户明确批准本次外部处理时才使用 user-approved-external-processing；local-only 禁止调用。

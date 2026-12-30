@@ -53,6 +53,11 @@ test("Report Advisor 必须在 Gate 5 前完成，按完成时间而非创建时
   assert.ok(errors.some(message=>message.includes("必须在 Gate 5 审查前")));
   advisor.completed_at="2026-12-30T10:00:30.000Z";
   fs.writeFileSync(advisorFile,JSON.stringify(advisor));
+  fs.writeFileSync(path.join(runRoot,"execution-events.jsonl"),JSON.stringify({
+    event_type:"model_task",task_type:"report-advisor",status:"skipped",
+    report_sha256:reportHash,output_ref:"runs/run-a/report-advisor-review.json",
+    completed_at:advisor.completed_at
+  })+"\n");
   errors=validateReportAdvisorReview({topicDir,runRoot,run,context});
   assert.deepEqual(errors,[]);
   fs.rmSync(repoRoot,{recursive:true,force:true});
