@@ -48,7 +48,7 @@ test("独立 power 会话返回严格结构化的报告审阅建议",async()=>{
 
 test("local-only 不调用外部模型；required 将其标记为 blocked",async()=>{
  const root=await fixture();let called=false;
- const skipped=await runReportAdvisor(options(root),async()=>{called=true;return response();},env());
+ const skipped=await runReportAdvisor(options(root,{dataPolicy:"local-only"}),async()=>{called=true;return response();},env());
  assert.equal(called,false);assert.equal(skipped.status,"skipped");
  const blocked=await runReportAdvisor(options(root,{output:"runs/test/required.json",dataPolicy:"local-only",executionPolicy:"required"}),async()=>response(),env());
  assert.equal(blocked.status,"blocked");
