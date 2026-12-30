@@ -235,6 +235,7 @@ if(run&&stage==="delivery"){
   checkGateCheckpointOrder(c,["Gate 4"],run.id,run.root,"report","before",errors);
   checkGateCheckpointOrder(c,["Gate 5"],run.id,run.root,"report","after",errors);
   requireGateAfterGate(c,"Gate 6","Gate 5",run.id,errors);
+  checkGateCheckpointOrder(c,["Gate 6"],run.id,run.root,"handoff","before",errors);
   if(!run.run.archive_audit||!ARCHIVE_AUDIT_STATES.has(run.run.archive_audit.status)||!run.run.archive_audit.note||!run.run.archive_audit.note.trim())errors.push("archive_audit 必须使用 captured/partial/restricted 状态并填写说明。");
   if(!run.run.execution||!run.run.execution.actual_execution||!run.run.execution.actual_execution.trim())errors.push("actual_execution 缺失。");
   if(!run.run.execution||!run.run.execution.model_tiers_note||!run.run.execution.model_tiers_note.trim())errors.push("model_tiers_note 缺失；未暴露模型档位时必须说明。");
@@ -254,6 +255,8 @@ function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   checkGateCheckpointOrder(context,["Gate 4"],runId,root,"report","before",errors);
   checkGateCheckpointOrder(context,["Gate 5"],runId,root,"report","after",errors);
   checkGateCheckpointOrder(context,["Gate 6"],runId,root,"report","after",errors);
+  checkGateCheckpointOrder(context,["Gate 6"],runId,root,"handoff","before",errors);
+  if(context.execution.active_run_id!==runId)errors.push("context.execution.active_run_id 必须指向当前 run。");
   if(!journalCheckpointTimes(root,"handoff").length)errors.push("complete 前必须先完成 handoff checkpoint。");
   if(!run.archive_audit||!ARCHIVE_AUDIT_STATES.has(run.archive_audit.status)||!run.archive_audit.note||!run.archive_audit.note.trim())errors.push("archive_audit 必须使用 captured/partial/restricted 状态并填写说明。");
   if(!run.execution||!run.execution.actual_execution||!run.execution.actual_execution.trim())errors.push("actual_execution 必须填写。");
