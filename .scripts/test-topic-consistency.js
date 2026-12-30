@@ -52,6 +52,7 @@ test("运行清单与 context 中的状态不一致时审计失败", () => {
   const runRoot = path.join(d.topicDir, "runs", "run-a");
   fs.mkdirSync(runRoot, { recursive: true });
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify({
+    lifecycle_contract: "2.0.0",
     run_id: "run-a", status: "completed", started_at: "2026-12-30T09:00:00.000Z",
     completed_at: "2026-12-30T11:00:00.000Z", execution: {}
   }));
