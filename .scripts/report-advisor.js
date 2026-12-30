@@ -4,7 +4,7 @@ const path=require("node:path");
 const crypto=require("node:crypto");
 const {z}=require("zod");
 const {smartFunc}=require("./smart-task");
-const {normalizeProvider,resolveModelRoute,resolveRuntimeProfilePath,loadRuntimeProfile}=require("./smart-runtime");
+const {resolveAdvisorConfiguration,resolveRuntimeProfilePath,loadRuntimeProfile}=require("./smart-runtime");
 const {appendExecutionEvent}=require("./lib/execution-events");
 
 const REVIEW_SCHEMA=z.object({
@@ -61,47 +61,7 @@ function parseArgs(argv){
  return o;
 }
 function resolveConfiguration(env=process.env,runtimeProfile=null){
- const explicitProvider=String(env.REPORT_ADVISOR_PROVIDER||"").trim();
- const profileProvider=runtimeProfile&&runtimeProfile.selected_provider;
- const smartProvider=String(env.SMART_FUNC_PROVIDER||"auto").trim();
- const selected=explicitProvider||profileProvider||(smartProvider.toLowerCase()!=="auto"?smartProvider:"");
- if(!selected)return{available:false,reason:"尚未检测到可用 Smart Function 客户端；请先执行 smart:preflight，或显式配置 REPORT_ADVISOR_PROVIDER。"};
- let provider;
- try{provider=normalizeProvider(selected);}catch(e){return{available:false,reason:e.message};}
- const workerProvider=String(env.REPORT_ADVISOR_WORKER_PROVIDER||"").trim().toLowerCase();
- const workerModel=String(env.REPORT_ADVISOR_WORKER_MODEL||"").trim();
- const tier="power";
- const effort=String(env.REPORT_ADVISOR_EFFORT||"high").trim().toLowerCase();
- const reasoningEffort=String(env.REPORT_ADVISOR_REASONING_EFFORT||"high").trim().toLowerCase();
- let advisorModel=String(env.REPORT_ADVISOR_MODEL||"").trim();
- if(!["copilot","workbuddy"].includes(provider))return{available:false,reason:"REPORT_ADVISOR_PROVIDER 只支持 copilot 或 workbuddy。"};
- if(!workerProvider)return{available:false,reason:"必须配置 REPORT_ADVISOR_WORKER_PROVIDER，填写 Creator 当前实际模型的供应商，不能默认猜测。"};
- if(!workerModel||workerModel.toLowerCase()==="auto")return{available:false,reason:"必须配置 REPORT_ADVISOR_WORKER_MODEL，明确 Creator 的实际模型。"};
- if(!["medium","high","xhigh","max"].includes(effort)||!["medium","high","xhigh","max"].includes(reasoningEffort))return{available:false,reason:"报告顾问必须使用 medium 或更高的推理强度。"};
- let modelRoute=null;
- if(provider==="workbuddy"){
-  if(!["power","strong"].includes(String(env.REPORT_ADVISOR_TIER||"power").trim().toLowerCase()))return{available:false,reason:"报告顾问只允许 WorkBuddy power/strong 档位。"};
-  const defaultRoute=resolveModelRoute(provider,tier,env);
-  const allowedModels=defaultRoute.modelCandidates;
-  if(!advisorModel)advisorModel=defaultRoute.requestedModel;
-  if(!allowedModels.includes(advisorModel))return{available:false,reason:"Advisor 模型不在当前 Provider 的 Power 候选列表中；请通过该 Provider 的 Power 模型配置或 REPORT_ADVISOR_MODEL 指定。"};
-  modelRoute=resolveModelRoute(provider,tier,env,advisorModel);
- }else{
-  modelRoute=resolveModelRoute(provider,tier,env,advisorModel||undefined);
-  if(!advisorModel)advisorModel=modelRoute.model;
-  if(!advisorModel||advisorModel.toLowerCase()==="auto")return{available:false,reason:"Copilot 顾问必须显式指定 COPILOT_POWER_MODEL 或 REPORT_ADVISOR_MODEL，不能使用 auto。"};
- }
- const sameProvider=workerProvider===provider;
- const sameModel=sameProvider&&workerModel.toLowerCase()===advisorModel.toLowerCase();
- if(sameModel)return{available:false,reason:"Worker 与 Advisor 不能使用同一供应商的同一模型；请选择该供应商的另一 power/strong 模型，或显式改用另一供应商。"};
- return{
-  available:true,provider,workerProvider,workerModel,advisorModel,tier,effort,reasoningEffort,
-  independence:sameProvider?"same-provider-different-model":"different-provider-different-model",
-  modelPair:{workerProvider,workerModel,advisorProvider:provider,advisorModel},
-  modelCandidates:modelRoute.modelCandidates,
-  modelRouteSource:modelRoute.routeSource,
-  routeSource:explicitProvider?"advisor-provider-config":profileProvider?"startup-preflight":"smart-function-provider-config",
- };
+ return resolveAdvisorConfiguration("REPORT_ADVISOR",env,runtimeProfile);
 }
 async function inputFile(root,relative){
  if(path.isAbsolute(relative))throw new Error("输入文件必须使用工作目录内的相对路径。");
