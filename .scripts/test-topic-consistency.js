@@ -104,7 +104,7 @@ test("来源表示标明为模型转写时不得登记到 raw/，partial 原始�
   "| S02 | 部分原始响应 | 已获取 | raw/sources/partial.html | HTTP 原始响应字节 | partial | http_raw_bytes | — |"
  ].join("\n"));
  const result=validateTopic(d);
- assert.ok(result.errors.some(x=>x.includes("模型转写")&&x.includes("raw/")));
+ assert.ok(result.errors.some(x=>x.includes("S01")&&x.includes("raw/")));
  assert.ok(!result.errors.some(x=>x.includes("S02")&&x.includes("raw/")));
  fs.rmSync(d.topicDir,{recursive:true,force:true});
 });
