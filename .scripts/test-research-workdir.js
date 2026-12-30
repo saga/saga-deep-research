@@ -58,9 +58,11 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  run.execution.actual_execution="单 Agent 执行；测试环境";
  run.execution.model_tiers_note="测试未调用模型，不适用";
  fs.writeFileSync(runPath,JSON.stringify(run));
+ recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"analysis",summary:"分析完成",now:new Date("2026-12-30T09:00:00.000Z")});
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"report",summary:"报告检查完成",now:new Date("2026-12-30T10:00:00.000Z")});
  const ctxPath=path.join(f.topicDir,"context.json"),ctx=JSON.parse(fs.readFileSync(ctxPath,"utf8"));
- ctx.execution.gate_reviews=["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5","Gate 6"].map((gate,i)=>({gate,run_id:"run-complete",decision:"PASS",reviewed_at:new Date(Date.parse("2026-12-30T10:10:00.000Z")+i*60000).toISOString()}));
+ const gateTimes=["2026-12-30T07:00:00.000Z","2026-12-30T07:05:00.000Z","2026-12-30T08:00:00.000Z","2026-12-30T08:05:00.000Z","2026-12-30T09:30:00.000Z","2026-12-30T10:10:00.000Z","2026-12-30T10:20:00.000Z"];
+ ctx.execution.gate_reviews=["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5","Gate 6"].map((gate,i)=>({gate,run_id:"run-complete",decision:"PASS",reviewed_at:gateTimes[i]}));
  fs.writeFileSync(ctxPath,JSON.stringify(ctx));
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"handoff",summary:"交接完成",now:new Date("2026-12-30T12:00:00.000Z")});
  const result=completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",now:new Date("2026-12-30T13:00:00.000Z")});
