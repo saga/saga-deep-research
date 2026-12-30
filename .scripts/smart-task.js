@@ -124,6 +124,20 @@ async function resolveOutputPath(root, relativePath) {
   const candidate = path.resolve(root, relativePath);
   if (!isWithin(root, candidate)) throw new Error('输出文件超出研究工作目录。');
   if (isRawOriginalPath(candidate)) throw new Error('raw/original 是只读目录，不能写入 Smart Function 结果。');
+  let parent = path.dirname(candidate);
+  while (isWithin(root, parent)) {
+    try {
+      const realParent = await fs.realpath(parent);
+      if (!isWithin(root, realParent)) throw new Error('输出目录符号链接指向研究工作目录之外。');
+      if (isRawOriginalPath(realParent)) throw new Error('raw/original 是只读目录，不能写入 Smart Function 结果。');
+      break;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      const next = path.dirname(parent);
+      if (next === parent) throw error;
+      parent = next;
+    }
+  }
   return candidate;
 }
 
@@ -156,9 +170,13 @@ async function writeJson(filePath, value) {
 
 async function runSmartTask(options, smartFuncImpl = smartFunc) {
   const workdir = await fs.realpath(path.resolve(options.workdir));
-  const inputPath = path.resolve(workdir, options.input);
-  if (!isWithin(workdir, inputPath) || isRawOriginalPath(inputPath)) {
+  const inputCandidate = path.resolve(workdir, options.input);
+  if (!isWithin(workdir, inputCandidate) || isRawOriginalPath(inputCandidate)) {
     throw new Error('输入 JSON 必须位于研究工作目录内，不能位于 raw/original。');
+  }
+  const inputPath = await fs.realpath(inputCandidate);
+  if (!isWithin(workdir, inputPath) || isRawOriginalPath(inputPath)) {
+    throw new Error('输入 JSON 符号链接必须仍位于研究工作目录内且不能指向 raw/original。');
   }
   const outputPath = await resolveOutputPath(workdir, options.output);
   if (inputPath === outputPath) throw new Error('输出文件不能覆盖输入 JSON。');
