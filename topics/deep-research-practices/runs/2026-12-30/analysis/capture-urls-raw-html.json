@@ -1,0 +1,104 @@
+{
+  "requests": [
+    {
+      "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S01-anthropic-multi-agent-research-system.html"
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S02-anthropic-effective-context-engineering.html"
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S03-anthropic-effective-harnesses.html"
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S04-anthropic-demystifying-evals.html"
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S05-anthropic-building-effective-agents.html"
+    },
+    {
+      "url": "https://cognition.ai/blog/dont-build-multi-agents",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S06-cognition-dont-build-multi-agents.html"
+    },
+    {
+      "url": "https://cognition.ai/blog/multi-agents-working",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S07-cognition-multi-agents-working.html"
+    },
+    {
+      "url": "https://manus.im/en/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S08-manus-context-engineering.html"
+    },
+    {
+      "url": "https://www.trychroma.com/research/context-rot",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S09-chroma-context-rot.html"
+    },
+    {
+      "url": "https://openai.com/index/browsecomp/",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S10-openai-browsecomp.html"
+    },
+    {
+      "url": "https://arxiv.org/html/2307.03172",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S11-lost-in-the-middle-arxiv-html.html"
+    },
+    {
+      "url": "https://arxiv.org/abs/2503.13657",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S12-mast-why-multi-agent-fail.html"
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/guides/agents/orchestration",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S14-openai-orchestration-handoffs.html"
+    },
+    {
+      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S18-owasp-llm01-prompt-injection.html"
+    },
+    {
+      "url": "https://arxiv.org/abs/2605.11868",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S19-ipi-proxy-red-teaming.html"
+    },
+    {
+      "url": "https://arxiv.org/abs/2605.05242",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S20-direct-corpus-interaction.html"
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13622311/",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S21-litbench-pmc.html"
+    },
+    {
+      "url": "https://www.perplexity.ai/zh/hub/blog/architecting-and-evaluating-an-ai-first-search-api",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S22-perplexity-ai-first-search-api.html"
+    },
+    {
+      "url": "https://blog.google/intl/zh-tw/company-news/technology/io-2025-keynote/",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S23-google-io-2025-keynote.html"
+    },
+    {
+      "url": "https://www.perplexity.ai/zh/hub/blog/search-api-better-extraction-dynamic-benchmarks",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S24-perplexity-search-api-extraction.html"
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12572390",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S25-llm-vs-human-researchers-medical.html"
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12003634",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S26-medical-reference-citation-framework.html"
+    },
+    {
+      "url": "https://arxiv.org/abs/2406.16008",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S27-found-in-the-middle.html"
+    },
+    {
+      "url": "https://arxiv.org/abs/2410.01985",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S28-lost-in-distance.html"
+    },
+    {
+      "url": "https://deepresearch-bench.github.io/",
+      "output": "/Users/saga/code-repos/saga-deep-research/topics/deep-research-practices/raw/sources/S29-deepresearch-bench-site.html"
+    }
+  ]
+}

@@ -478,6 +478,7 @@ function main() {
   }
   const root = path.resolve(__dirname, "..");
   const dir = path.resolve(topic);
+  const rel = path.relative(root, dir);
   if (!isWithin(root, dir)) {
     process.stderr.write("研究工作目录必须位于当前仓库内。\n");
     process.exitCode = 2;

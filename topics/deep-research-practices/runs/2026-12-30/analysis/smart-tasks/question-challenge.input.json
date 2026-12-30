@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "task_id": "question-challenge-001",
+  "task_type": "research-question-challenge",
+  "execution_policy": "preferred",
+  "data_policy": "public-research-material",
+  "tier": "power",
+  "prompt": "任务目标：挑战一份关于「Deep Research 系统实践要点」的研究问题定义，找出盲点、遗漏的重要维度、反例和替代研究路径。输出只是待核验的建议，不是已确认范围或事实。\n\n输入字段说明：context.question 是用户原始问题；context.directions 是主 Agent 初步设计的六个方向；context.excluded 是初步排除项。\n\n判定口径：只提出会实质影响核心结论或实践清单的遗漏，不提出纯措辞问题；每条建议必须说明为什么它会影响「构建和运行 Deep Research 系统时的注意点」，并给出可检索的验证方向。\n\n边界案例：不要凭空声称具体产品具备或不具备某能力；不要把自己推测写成用户要求；不要把某个方向说成必须纳入。\n\nunknown 处理：无法判断是否有实质影响时放入 uncertain，并说明原因。\n\n输出 JSON 根对象必须包含：blind_spots（数组，每项含 id、issue、why_it_matters、verification_angle）、alternative_paths（数组）、uncertain（数组）、summary（字符串）。",
+  "context": {
+    "question": "构建和运行 Deep Research 系统时需要注意哪些关键问题？业界实践与研究在 context 管理、prompt 优化、multi-agent、搜索与召回等方面有哪些可核实的做法、失败模式和边界？",
+    "directions": [
+      "D1 Context 管理与长程信息保真",
+      "D2 任务规划、Prompt 优化与停止条件",
+      "D3 Multi-Agent 编排与模型分层",
+      "D4 搜索、召回与来源质量",
+      "D5 证据核验、引用与幻觉控制",
+      "D6 评测、失败模式、成本与安全"
+    ],
+    "excluded": ["垂直行业合规", "未公开内部实现", "具体商业定价"]
+  },
+  "output_contract": {
+    "required_keys": ["blind_spots", "alternative_paths", "uncertain", "summary"]
+  }
+}

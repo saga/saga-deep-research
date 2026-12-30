@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "task_id": "question-challenge-001",
+  "task_type": "research-question-challenge",
+  "execution_policy": "preferred",
+  "data_policy": "public-research-material",
+  "provider": "workbuddy",
+  "requested_model": "minimax-m4",
+  "model_candidates": [
+    "minimax-m4"
+  ],
+  "requested_tier": "power",
+  "routing_source": "startup-preflight",
+  "model_routing_source": "provider-tier-default",
+  "runtime_profile_file": "runs/2026-12-30/smart-function-preflight.json",
+  "runtime_profile_checked_at": "2026-12-30T09:25:37.289Z",
+  "input_file": "runs/2026-12-30/analysis/smart-tasks/question-challenge.input.json",
+  "input_sha256": "c5cf631479b84805dc8839c40ad65d339290422f06fe244c54c6e070cb3189fb",
+  "source_files": [],
+  "output_contract": {
+    "required_keys": [
+      "blind_spots",
+      "alternative_paths",
+      "uncertain",
+      "summary"
+    ]
+  },
+  "created_at": "2026-12-30T09:26:39.412Z",
+  "human_or_host_review_required": true,
+  "status": "completed",
+  "result": {
+    "blind_spots": [
+      {
+        "id": "B1",
+        "issue": "需求澄清与问题框定（研究问题本身可能歧义、范围过宽或公开证据不足）未作为独立维度；六个方向默认问题已给定且可解。",
+        "why_it_matters": "若系统不先澄清就开跑，会把错误框定的问题研究到底，产出看似完整但答非所问的报告；同时「证据不足时应诚实拒答/收窄」也是运行期必须设计的分支，会直接改变实践清单中「何时开始检索」「何时停止并说明缺口」的条目。",
+        "verification_angle": "检索 research agent / deep research 中关于 clarification、ask-before-plan、ambiguous query 消歧的公开做法与评测；核对是否存在「先澄清 vs 直接执行」的对照结果，以及不可解问题的处理规范。若只有厂商功能描述而无可复现实验，标注为 unknown。"
+      },
+      {
+        "id": "B2",
+        "issue": "上下文压缩造成的长程信息丢失与不可回溯，与 D1「长程信息保真」相邻但未被显式区分：压缩后是否仍能回到原始证据片段。",
+        "why_it_matters": "摘要式压缩若只保留结论而不保留指向原文的可回溯指针，后续引用与核验环节会失败；实践清单若只写「要做压缩/摘要」，会掩盖「压缩策略必须可回溯」这一实现约束。",
+        "verification_angle": "查找 context compression、summarization faithfulness、long-context degradation 的实证与失败案例；核对是否有针对「压缩后引用仍可对齐原文」的评测方法或报告。"
+      },
+      {
+        "id": "B3",
+        "issue": "非搜索的抓取与解析管道：反爬、付费墙、JS 渲染、限流、robots/ToS、页面结构变化、PDF/OCR 解析失败。D4 只覆盖「搜索、召回与来源质量」。",
+        "why_it_matters": "证据可得性的上限常由抓取/解析决定而非检索排序；「取不到」与「解析错」是一类独立于召回的失败模式，缺失会让实践清单漏掉整条工具链环节。",
+        "verification_angle": "检索 browsing/web agent 的失败模式分析、网页抓取鲁棒性、PDF 与表格抽取错误率研究；核对公开基准或错误分析中「抓取/解析失败」的归因占比是否可查，不可查则标 unknown。"
+      },
+      {
+        "id": "B4",
+        "issue": "非文本与数值证据的保真：表格、图表、单位与货币换算、时间区间、量级与四舍五入。",
+        "why_it_matters": "研究报告中的数字错误常来自解析与换算而非模型编造；若只按 D5 的幻觉控制处理，会漏掉工具链层面的数值失真，导致清单把问题定位错。",
+        "verification_angle": "查找 table/figure QA、numeric fidelity、单位换算错误的评测；核对是否存在针对长报告数值一致性的自动检查做法及其可靠性证据。"
+      },
+      {
+        "id": "B5",
+        "issue": "时间性：模型知识截止、检索日期过滤、事件时间与发布时间不一致、recency 偏置。",
+        "why_it_matters": "Deep Research 常被用于「现状/最新」类问题；缺少时间约束会让系统引用过时信息且难以被用户发现，直接影响结论正确性与清单中检索过滤与标注的设计。",
+        "verification_angle": "检索 temporal QA、freshness-aware retrieval、时间敏感查询的失败案例；核对搜索引擎日期过滤的已知局限，以及事件时间抽取的公开方法。"
+      },
+      {
+        "id": "B6",
+        "issue": "跨语言与多语言检索：查询语言与证据语言不一致、翻译引入的语义漂移。",
+        "why_it_matters": "跨语言场景下召回与语义对齐错误会成为主要失败源，且翻译偏差不会在引用环节暴露；若清单只给单一语言的 query 改写建议，会在多语言任务上系统性失效。",
+        "verification_angle": "查找 multilingual retrieval、cross-lingual RAG 的召回与翻译漂移实证；核对「用原语言检索」与「翻译查询」两种策略的公开对比结果。"
+      },
+      {
+        "id": "B7",
+        "issue": "来源独立性与生态偏差：多个引用实为同一原始来源的转载、SEO/内容农场支配、少数高排名站点主导。",
+        "why_it_matters": "「多源交叉验证」在来源互相转载时形同虚设；若清单只要求引用数量或域名权威性，会漏掉独立来源计数与原始出处追溯，直接影响 D5 的核验强度。",
+        "verification_angle": "检索 source diversity、near-duplicate detection、primary source tracing 的做法；核对是否存在可复现的「独立来源数」度量及其在研究任务上的应用。"
+      },
+      {
+        "id": "B8",
+        "issue": "引用可追溯性工程：claim 级对齐、引用存在但不支持该论断（引用幻觉）、链接失效与快照留存。D5 提到引用，但未区分「有没有引用」与「引用能否被核验」。",
+        "why_it_matters": "引用是用户核验的唯一入口；引用错位、粒度过粗或链接失效会让整份报告不可核验，这是比引用覆盖率更影响实践的失败模式。",
+        "verification_angle": "查找 citation precision/recall、attribution evaluation、引用支持度自动评测的方法与失败模式；核对长报告场景下链接失效与引用错位的发生率证据，不可得则标 unknown。"
+      },
+      {
+        "id": "B9",
+        "issue": "不可信检索内容带来的间接 prompt injection，以及出站数据泄露（用户问题、私有上下文被发往外部搜索或日志）。D6 只写「安全」，未具体化。",
+        "why_it_matters": "检索到的网页内容是不可信输入，其中的指令可能劫持研究流程；私有语料或用户问题外发会构成隐私风险。这两点会实质改变系统架构（隔离、权限最小化、出站过滤、日志脱敏），属于构建期决策而非附加项。",
+        "verification_angle": "检索 indirect prompt injection、retrieval-augmented 攻击面的公开研究与缓解措施；核对 agent 系统对出站数据流与日志中敏感信息的处理实践与已知绕过案例。"
+      },
+      {
+        "id": "B10",
+        "issue": "长时运行的可恢复性与预算耗尽时的优雅降级：checkpoint、断点续跑、幂等重试、缓存复用、部分结果加已知缺口披露。",
+        "why_it_matters": "研究任务通常是长时、多外部调用的流程；崩溃或预算耗尽后无法续跑会让成本与体验不可接受，而「部分结果 + 明确缺口」是必须设计的输出形态，与 D2 的停止条件互补但不同。",
+        "verification_angle": "检索长时 agent 任务的 checkpoint/resume、幂等重试、限流与缓存策略的公开工程实践；核对是否有对「预算耗尽时诚实披露缺口」的评测或产品行为描述。"
+      },
+      {
+        "id": "B11",
+        "issue": "失败归因与可观测性：区分检索失败、规划失败、核验失败、写作失败，trajectory 日志、回归集与线上漂移监控。",
+        "why_it_matters": "没有归因分类时，总分无法指导改进，实践清单会缺少运维侧条目；不同失败类别对应的修复手段完全不同，混为一谈会误导优化方向。",
+        "verification_angle": "查找 agent trajectory 错误分析、failure taxonomy、LLM agent 线上监控与漂移检测的公开方法；核对是否存在被广泛复用的研究任务失败分类。"
+      },
+      {
+        "id": "B12",
+        "issue": "交付形态与信任校准：报告结构与长度、不确定性表达、用户过度信任（automation bias）、中途纠偏与人在环检查点。",
+        "why_it_matters": "用户是否信任并正确使用报告取决于表达与交互，而不仅是事实正确率；缺这一维会让「运行系统」的注意点缺少交付面与可控性面（例如是否允许中途注入约束、是否提供审阅点）。",
+        "verification_angle": "检索人因/HCI 关于 AI 报告信任校准与不确定性呈现的研究；核对 research agent 是否公开过交互式纠偏、中途审阅的做法及其效果证据。"
+      },
+      {
+        "id": "B13",
+        "issue": "模型版本漂移与可复现性：外部模型静默更新导致的行为回归、版本锁定、fallback 与降级路径。D3 提到模型分层但未含此。",
+        "why_it_matters": "依赖外部模型时，同一流程在不同时间产出不同结果；若实践清单不含版本锁定与回归测试，系统无法稳定运行，也无法解释线上质量变化。",
+        "verification_angle": "检索 LLM 行为漂移、模型更新导致回归的实证报告；核对 agent 系统版本锁定、回归测试与降级策略的公开做法。"
+      },
+      {
+        "id": "B14",
+        "issue": "评测外部效度：自建基准与真实任务分布差距、基准污染、LLM-as-judge 偏置（长度、引用数、流畅度）、开放式研究问题无唯一答案时的 rubric 与专家盲评。",
+        "why_it_matters": "若评测依赖自评或与训练分布重叠的基准，各做法的有效性会被系统性高估，直接影响「哪些做法值得采纳」的结论；这是 D6 中最可能改变结论方向的一项。",
+        "verification_angle": "检索 LLM-as-judge 偏置研究、基准污染证据、开放式报告的 rubric 与专家盲评设计；核对现有 deep research 基准的任务分布、评分方式与已知局限。"
+      }
+    ],
+    "alternative_paths": [
+      {
+        "id": "A1",
+        "path": "失败模式/事故驱动的路径：先收集公开的错误分析、基准 bad case、工程 postmortem，再反推实践清单。",
+        "why_consider": "成功实践综述容易只呈现有效做法；失败归因能直接对应「注意点」，且更容易找到可核验证据。",
+        "verification_angle": "检索公开基准的错误分析章节、agent 事故报告与复盘文章；核对其中失败类别是否可映射到 D1–D6。"
+      },
+      {
+        "id": "A2",
+        "path": "关键假设的探测实验路径：对少数高影响假设做小规模对照（如长上下文直读 vs 检索压缩、单 agent vs 多 agent、引用生成 vs 引用核验分离）。",
+        "why_consider": "这些假设决定架构选型，二手结论常互相矛盾；自建可复现实验比堆叠文献更能支撑清单。",
+        "verification_angle": "先定义可测指标（事实正确率、引用支持度、成本、延迟）与固定预算，再设计对照；核对是否已有公开可复现的同类实验可复用。"
+      },
+      {
+        "id": "A3",
+        "path": "成本-质量帕累托路径：在固定 token、搜索调用次数与墙钟时间预算下比较策略，输出单位成本质量而非绝对质量。",
+        "why_consider": "很多实践（多 agent、多次核验）在质量上有收益但成本非线性；只看质量会得出无法落地的清单。",
+        "verification_angle": "检索包含成本/延迟维度的 agent 评测；核对是否存在统一的预算口径与可比指标。"
+      },
+      {
+        "id": "A4",
+        "path": "工程运维路径：把 Deep Research 当作长时分布式任务研究（队列、幂等、checkpoint、限流、缓存、可观测性、回归测试）。",
+        "why_consider": "六个方向偏模型与算法侧，而运行期的可靠性问题往往才是落地瓶颈。",
+        "verification_angle": "检索长时 agent 服务的工程实践与可靠性模式；核对哪些模式有公开案例而非仅有博客描述。"
+      },
+      {
+        "id": "A5",
+        "path": "安全威胁建模路径：以不可信检索内容与出站数据流为核心建立 threat model，再推导防护清单。",
+        "why_consider": "安全在 D6 中只是子项，威胁建模能系统化暴露架构级约束（隔离、权限、出站过滤）。",
+        "verification_angle": "检索 agent 系统的威胁模型与攻击面综述；核对间接注入与数据外泄的公开缓解措施及其残余风险。"
+      },
+      {
+        "id": "A6",
+        "path": "人因与交付路径：从用户如何核验和使用报告出发，反推引用粒度、报告结构、不确定性表达与交互检查点。",
+        "why_consider": "研究质量最终由用户能否有效核验决定，这是一条与模型能力正交的主线。",
+        "verification_angle": "检索用户对 AI 研究报告的信任与核验行为研究；核对引用粒度与可读性对核验效率的实证影响。"
+      },
+      {
+        "id": "A7",
+        "path": "评测方法论先行路径：先定义错误分类、可复现 rubric 与污染控制，再评估各方向的做法。",
+        "why_consider": "若评测口径不统一，不同做法的比较结论不可信，先立口径可避免后续结论返工。",
+        "verification_angle": "检索研究类任务的 rubric 设计、专家盲评与 judge 偏置控制；核对现有基准的评分一致性与已知缺陷。"
+      },
+      {
+        "id": "A8",
+        "path": "能力边界与拒答路径：聚焦「何时不该用 Deep Research」、证据不足或来源冲突时如何输出。",
+        "why_consider": "边界与反例本身就是任务目标的一部分，但当前六个方向都以「能做成」为隐含前提。",
+        "verification_angle": "检索研究任务中证据不足、来源冲突、不可解问题的处理做法与评测；核对是否有系统性的边界描述。"
+      }
+    ],
+    "uncertain": [
+      {
+        "id": "U1",
+        "issue": "系统范围是否包含私有语料/企业检索（而非仅公开网页）。",
+        "why_uncertain": "输入未说明数据源边界；这会显著改变 D4 的召回讨论、权限模型与隐私条目，但在当前信息下无法判断是否属于本次范围。",
+        "verification_angle": "向调用方确认数据源范围；若含私有语料，补充检索权限与隔离、索引更新、敏感信息处理相关做法。"
+      },
+      {
+        "id": "U2",
+        "issue": "excluded 中的「垂直行业合规」是否也排除通用层面的版权、robots/ToS 与隐私要求。",
+        "why_uncertain": "通用抓取与引用的版权/ToS 约束并非垂直行业合规，但两者边界由调用方定义；不同理解会让 B3、B9 的范围相差很大。",
+        "verification_angle": "确认排除项的精确含义；核对通用网页抓取与内容引用的公开规范与常见工程约束。"
+      },
+      {
+        "id": "U3",
+        "issue": "交互形态是一次性报告还是多轮交互。",
+        "why_uncertain": "这决定 B1（澄清）与 B12（中途纠偏、人在环）是否为核心条目还是可选；输入未指明。",
+        "verification_angle": "确认交付形态；检索两种形态下澄清与纠偏的做法差异。"
+      },
+      {
+        "id": "U4",
+        "issue": "单次任务的时长量级（分钟级 vs 小时级）与并发规模。",
+        "why_uncertain": "影响 B10（checkpoint、续跑、优雅降级）与成本/限流条目的权重；量级未知时无法判断是否有实质影响。",
+        "verification_angle": "确认运行时长与并发目标；检索对应规模下的可靠性与成本实践。"
+      },
+      {
+        "id": "U5",
+        "issue": "是否需要覆盖多模态证据（图像、视频、音频）与代码执行环境。",
+        "why_uncertain": "若系统需要处理图像/视频证据或运行代码验证，B3/B4 需扩展；当前问题文本只提到 context、prompt、multi-agent、搜索召回，无法判断。",
+        "verification_angle": "确认证据模态范围；检索多模态证据抽取与代码执行型研究 agent 的失败模式。"
+      },
+      {
+        "id": "U6",
+        "issue": "D3 的「模型分层」是否已隐含版本锁定、可复现性与降级策略。",
+        "why_uncertain": "若已覆盖，B13 属于重复而非盲点；方向描述过简，无法判断覆盖深度。",
+        "verification_angle": "向主 Agent 确认 D3 的子项清单；检索模型分层实践中是否常规包含版本管理与回归测试。"
+      },
+      {
+        "id": "U7",
+        "issue": "是否要求流式/增量交付（边研究边呈现中间结论）。",
+        "why_uncertain": "增量交付会引入额外的架构与一致性约束（中间结论撤回、引用未定稿），但问题文本未涉及，无法判断是否影响清单。",
+        "verification_angle": "确认交付要求；检索流式研究输出的做法与已知问题。"
+      }
+    ],
+    "summary": "本输出为待核验的挑战建议，未读取任何原始来源，不构成已确认范围或事实。D1–D6 覆盖了主干（上下文、规划与停止、编排、检索召回、证据核验、评测与成本安全），但从「构建和运行注意点」看，遗漏集中在五类：一是不可信检索输入的工程面（抓取与解析、非文本与数值保真、时间性、跨语言、来源独立性），这些失败模式独立于召回质量且不会被引用环节发现；二是可核验性工程（引用可对齐到原文片段、链接失效、压缩后仍可回溯），比引用覆盖率更决定报告能否被核验；三是运行期可靠性（checkpoint 与续跑、幂等、缓存、预算耗尽时的缺口披露、失败归因与可观测性、模型版本漂移与回归）；四是安全对抗的具体化（间接 prompt injection、出站数据泄露）；五是交付与信任（不确定性表达、过度信任、中途纠偏）以及评测外部效度（judge 偏置、基准污染、真实任务分布差距）。建议优先用失败模式驱动与关键假设探测实验两条路径补充证据，并对 U1–U7 的范围问题先行确认，否则部分条目的重要性无法定级。所有条目均需按 verification_angle 检索原始来源后再纳入正式清单；无法核实的内容应保持 unknown。"
+  },
+  "result_sha256": "8eb368772a6501242b78e86a4ecdc679827952c8d589b104d5a0fee99bd56096"
+}

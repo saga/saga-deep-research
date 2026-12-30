@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "skill": "no-ai-slop",
+  "upstream_commit": "000650b156983f5159695b441477f4e63b25dc85",
+  "upstream_zh_commit": "89d6fab9079bb249c25a254924c418885e964d34",
+  "report_file": "report.md",
+  "report_sha256": "29732a6e19e3ec877742db2dcabdeca08ee34681f463b06ab6067808525641a5",
+  "checked_at": "2026-12-30T10:06:50.362Z",
+  "eval_passed": true,
+  "semantic_review": {
+    "reviewer": "main-agent (hy4.1-flash)",
+    "independence": "same-model-self-review",
+    "reviewed_at": "2026-12-30T10:05:40.000Z",
+    "report_sha256": "29732a6e19e3ec877742db2dcabdeca08ee34681f463b06ab6067808525641a5",
+    "checklist": [
+      {
+        "id": "audience-purpose",
+        "verdict": "pass",
+        "evidence": "开篇说明读者是设计或改进 Deep Research 系统的人；核心结论 6 条与实践清单按必须做/按条件做/不要做给出可执行判断，回应原问题。"
+      },
+      {
+        "id": "facts-and-uncertainty",
+        "verdict": "pass",
+        "evidence": "开篇四档证据说明；第三节明确 S01 90.2% 为厂商内部评测未独立复现，第五节标注 S17 为预印本，局限 6 条列出中文一手来源、公开事故复盘、澄清与拒答未覆盖与成本口径缺口；第二节末段把幂等提交等明确标为推断且未取得一手来源。"
+      },
+      {
+        "id": "author-voice",
+        "verdict": "pass",
+        "evidence": "保留直率判断，如第三节「模型分层不能想当然」、第六节「评测口径先要认清自己测了什么」，以及局限中用「未完全落实」表达真实不确定性。"
+      },
+      {
+        "id": "concrete-language",
+        "verdict": "pass",
+        "evidence": "第一节给出 100:1 输入输出比、10 倍价差、56.1% 闭卷对比；第五节给出 GPT-5.4 78.6%→45.9%→16.7% 与 Opus 4.6 80.0%→74.4%→57.9%；没有自造数字或空泛形容词。"
+      },
+      {
+        "id": "sentence-rhythm",
+        "verdict": "pass",
+        "evidence": "29 个解释性段落长短不等，综合分析用四组编号段落串联；已删去六处重复的「对应洞察 I0x」旁白与多处「不是 X 而是 Y」对比架。"
+      },
+      {
+        "id": "repeated-templates",
+        "verdict": "pass",
+        "evidence": "六个关键注意点小节按环节推进但内部组织不同（位置实验、停止条件、立场冲突、检索接口、引用分层、评测与安全），综合分析不是摘要复读而是四组取舍。"
+      },
+      {
+        "id": "terms-and-tables",
+        "verdict": "pass",
+        "evidence": "KV-cache、BM25、pass@k/pass^k、groundedness、CitationAgent 保留原词；实践清单表格仅 9 行短条目，无作者自定权重或虚假排名；洞察 ID 在综合分析引用而非堆在每节末尾。"
+      },
+      {
+        "id": "citations-and-structure",
+        "verdict": "pass",
+        "evidence": "26 个脚注定义全部在正文引用且在 source-index.md 中存在；I01–I06 全在综合分析出现；check:citations 与 check-report-quality 均通过且零警告。"
+      }
+    ],
+    "status": "completed"
+  },
+  "deterministic_passed": true,
+  "passed": true,
+  "warning_count": 1,
+  "warnings": [
+    {
+      "rule": "cn-soft-adverb",
+      "line": 106,
+      "match": "其实"
+    }
+  ]
+}

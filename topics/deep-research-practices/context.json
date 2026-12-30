@@ -1,0 +1,374 @@
+{
+  "schema_version": "1.0.0",
+  "context_id": "deep-research-practices",
+  "status": "completed",
+  "updated_at": "2026-12-30",
+  "language": "zh-CN",
+  "topic": {
+    "title": "Deep Research 实践要点与业界研究综述",
+    "slug": "deep-research-practices",
+    "question": "构建和运行 Deep Research 系统时需要注意哪些关键问题？业界实践与研究在 context 管理、prompt 优化、multi-agent、搜索与召回等方面有哪些可核实的做法、失败模式和边界？",
+    "background": "Deep Research 从单次问答转向多步检索、阅读、综合与核验，工程上集中暴露上下文膨胀、提示词与停止条件、多 Agent 协作成本、搜索召回质量、证据追溯与评测等难点。用户希望同时看到业界产品/工程实践和学术研究的证据，且不限于其举出的四类主题。",
+    "decision_or_use": "作为设计或改进 Deep Research 系统与研究方法时的实践清单与风险依据；报告应说清哪些做法有原文依据、哪些只是厂商自述或推断，以及各自的适用条件。"
+  },
+  "scope": {
+    "include": [
+      "业界产品与工程实践（OpenAI、Anthropic、Google、Perplexity、Microsoft、开源框架等公开文档与工程博客）",
+      "学术与行业研究（深度研究 Agent、检索增强、多 Agent 协作、上下文工程、评测与失败模式）",
+      "context 管理、prompt 优化与任务规划、multi-agent 编排、搜索与召回、证据核验与引用、评测与成本延迟、安全与失败模式"
+    ],
+    "exclude": [
+      "具体某个商业产品的内部未公开实现或价格细节",
+      "不针对金融、医疗等垂直行业做专门合规分析"
+    ],
+    "time_range": {
+      "from": "2023-01-01",
+      "to": "2026-12-30",
+      "as_of": "2026-12-30"
+    },
+    "geography": [
+      "全球公开资料（执行假设，用户未指定）"
+    ],
+    "domains": [
+      "AI Agent",
+      "Deep Research",
+      "信息检索与 RAG",
+      "评测与可靠性（执行假设，用户未指定）"
+    ],
+    "definitions": [
+      {
+        "term": "Deep Research",
+        "definition": "由模型驱动、围绕一个研究目标自主执行多步检索、阅读、核验与综合并产出带引用报告的系统或工作流；不局限于某个单一产品。"
+      },
+      {
+        "term": "权威来源",
+        "definition": "产品/组织自身官方文档或工程博客、论文原文、可复核的方法与评测原文；渠道转述不单独作为能力判定依据。"
+      }
+    ]
+  },
+  "research_plan": {
+    "questions": [
+      "Q1 各关键环节（context、prompt/规划、multi-agent、搜索召回）决定成败的注意点是什么？",
+      "Q2 哪些做法有可核实证据、哪些只是厂商自述或经验之谈？",
+      "Q3 各做法在什么条件下失效或需要取舍？",
+      "S1 证据核验与引用如何落地？",
+      "S2 评测口径与失败模式如何指导迭代？",
+      "S3 成本、延迟与人工介入如何平衡？"
+    ],
+    "directions": [
+      {
+        "id": "D1",
+        "name": "Context 管理与长程信息保真",
+        "status": "planned",
+        "scope": "长上下文、压缩后回溯原文、摘要、持久化、引用定位与信息丢失"
+      },
+      {
+        "id": "D2",
+        "name": "任务规划、Prompt 优化与停止/恢复条件",
+        "status": "planned",
+        "scope": "问题澄清与拒答、分解、查询生成、工具使用、反思、预算与停止/降级准则；checkpoint、断点续跑、幂等重试、缓存复用、部分结果加缺口披露"
+      },
+      {
+        "id": "D3",
+        "name": "Multi-Agent 编排与模型分层",
+        "status": "planned",
+        "scope": "单 Agent 与多 Agent 分工、交接、错误传播、成本延迟、独立审查、版本漂移"
+      },
+      {
+        "id": "D4",
+        "name": "搜索、召回与来源质量",
+        "status": "planned",
+        "scope": "查询扩展、混合检索、重排、多源覆盖、时间新鲜度、跨语言、抓取与解析失败、来源独立性；基准 bad case 与错误分析"
+      },
+      {
+        "id": "D5",
+        "name": "证据核验、引用与幻觉控制",
+        "status": "planned",
+        "scope": "原文 grounding、引用可核验与支持度、数值保真、事实核查、置信标注、反证；引用错位案例"
+      },
+      {
+        "id": "D6",
+        "name": "评测、失败模式、成本与安全",
+        "status": "planned",
+        "scope": "benchmark、judge 偏置与污染、失败归因与可观测性、成本延迟、间接 prompt injection 与出站数据泄露；公开事故复盘"
+      }
+    ],
+    "exploration_leads": [
+      {
+        "lead": "记忆与跨会话持久化",
+        "status": "待调查",
+        "related_question": "Q1",
+        "reopen_condition": "出现影响 context 策略的一手工程资料时"
+      },
+      {
+        "lead": "人机协同与人工决策节点",
+        "status": "待调查",
+        "related_question": "S3",
+        "reopen_condition": "出现可核实的实践或评测数据时"
+      },
+      {
+        "lead": "开源框架具体实现细节",
+        "status": "暂存",
+        "related_question": "Q3",
+        "reopen_condition": "需要验证某个具体编排机制时"
+      }
+    ],
+    "success_criteria": [
+      "每个方向 D1–D6 至少有可定位的一手或权威来源并保存完整原始内容；权威来源=官方文档/工程博客、论文原文、可复核方法与评测原文",
+      "报告每条关键注意点（进入结论、清单或建议的条目）对应具体来源 ID，标注证据等级与适用条件/反例",
+      "至少形成 3 条跨来源洞察，含冲突与边界条件",
+      "覆盖用户点名的 context 管理、prompt 优化、multi-agent、搜索与召回，并补充证据、评测、安全与成本"
+    ],
+    "deliverables": [
+      {
+        "type": "report",
+        "path": "runs/2026-12-30/report.md",
+        "status": "completed"
+      },
+      {
+        "type": "source-index",
+        "path": "runs/2026-12-30/source-index.md",
+        "status": "completed"
+      },
+      {
+        "type": "analysis",
+        "path": "runs/2026-12-30/analysis.md",
+        "status": "completed"
+      },
+      {
+        "type": "claim-evidence-matrix",
+        "path": "runs/2026-12-30/claim-evidence-matrix.md",
+        "status": "completed"
+      },
+      {
+        "type": "insight-map",
+        "path": "runs/2026-12-30/insight-map.md",
+        "status": "completed"
+      },
+      {
+        "type": "report-brief",
+        "path": "runs/2026-12-30/report-brief.md",
+        "status": "completed"
+      },
+      {
+        "type": "research-plan",
+        "path": "runs/2026-12-30/research-plan.md",
+        "status": "completed"
+      }
+    ]
+  },
+  "constraints": {
+    "must": [
+      "区分官方原文、厂商自述、独立研究、计算与推断",
+      "搜索响应与来源原文先完整落盘再分析",
+      "报告与交付前执行 no-ai-slop 流程"
+    ],
+    "must_not": [
+      "把搜索未命中写成产品不支持",
+      "把厂商自述当独立事实",
+      "用主观评分或加权制造伪精确排名"
+    ],
+    "preferred_sources": [
+      "官方工程博客与开发者文档",
+      "论文原文",
+      "可复核的独立评测"
+    ],
+    "source_exclusions": [],
+    "budget": {
+      "max_search_calls": null,
+      "max_parallel_agents": null,
+      "notes": "按覆盖与信息增益决定检索量，不设硬性次数"
+    }
+  },
+  "project_context": {
+    "facts": [
+      "本仓库自身就是一套 Deep Research 方法与 Skill 集合，研究可参考其已落地的方法约束，但报告须以外部业界与研究证据为主"
+    ],
+    "existing_systems": [
+      ".skills/deep-research/SKILL.md 与其 references、专项 Skill"
+    ],
+    "architecture_decisions": [],
+    "assumptions": [
+      "用户希望得到可核实的实践要点清单，而非某一产品的使用教程"
+    ]
+  },
+  "evidence": {
+    "important_sources": [],
+    "verified_findings": [],
+    "disputed_findings": [],
+    "evidence_gaps": []
+  },
+  "analysis": {
+    "quantitative_inputs": [],
+    "definitions_and_units": [],
+    "calculations": [],
+    "limitations": []
+  },
+  "decisions": [
+    {
+      "date": "2026-12-30",
+      "decision": "研究范围采用六个方向 D1–D6，并把 Power Smart Function 问题挑战的 B1–B3、B5、B7–B11、B13–B14 并入对应方向子项，不新增方向，不修改用户核心问题",
+      "source": "runs/2026-12-30/analysis/smart-tasks/question-challenge.output.json；runs/2026-12-30/research-plan.md",
+      "status": "执行假设"
+    },
+    {
+      "date": "2026-12-30",
+      "decision": "时间边界、全球公开资料与中英文并重、D5/D6 扩展方向标为执行假设，不写成用户确认的约束",
+      "source": "Gate 0 审查；runs/2026-12-30/research-plan.md §1",
+      "status": "执行假设"
+    },
+    {
+      "date": "2026-12-30",
+      "decision": "补齐 B10 长时运行恢复子项并逐条记录 A1–A8 替代路径处置；采纳 A1/A8，部分采纳 A3–A5/A7，A2 不采纳，A6 观察线索",
+      "source": "Gate 1 审查；runs/2026-12-30/research-plan.md §2、§3",
+      "status": "执行假设"
+    }
+  ],
+  "artifacts": {
+    "working_files": [],
+    "final_outputs": [],
+    "external_references": []
+  },
+  "execution": {
+    "active_skill": "deep-research",
+    "loaded_skills": [
+      "deep-research",
+      "finish-the-job",
+      "web-research",
+      "research-gate",
+      "no-ai-slop"
+    ],
+    "completed_steps": [
+      "bootstrap",
+      "intake",
+      "research_design",
+      "scope_confirmation",
+      "research_discovery",
+      "research_analysis",
+      "research_synthesis",
+      "research_closure",
+      "final_delivery"
+    ],
+    "pending_steps": [],
+    "blocked_items": [],
+    "gate_reviews": [
+      {
+        "gate": "Gate 0",
+        "run_id": "2026-12-30",
+        "reviewed_at": "2026-12-30T09:33:10.000Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "PASS_WITH_ACTIONS",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理（minimax-m4）独立只读审查；其自报无法确认 Creator 底层模型，故按独立性有限记录",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "notes": "3 项 Minor 全部关闭（执行假设标注、定义同步、扩展方向披露）"
+      },
+      {
+        "gate": "Gate 1",
+        "run_id": "2026-12-30",
+        "reviewed_at": "2026-12-30T09:33:20.000Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理（minimax-m4）独立只读审查；其自报无法确认 Creator 底层模型，故按独立性有限记录",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "notes": "初审 2 Major + 3 Minor 修订后复审 PASS_WITH_ACTIONS；2 项收尾 Minor（context.decisions 同步、plan checkpoint）已关闭"
+      },
+      {
+        "run_id": "2026-12-30",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理（minimax-m4）独立只读审查；自报无法确认 Creator 底层模型，按独立性有限记录",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "gate": "Gate 2",
+        "reviewed_at": "2026-12-30T09:54:03.000Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "notes": "初审 3 Major 全部关闭；2 Minor（中文一手来源缺口、公开事故复盘缺口）延至报告局限披露"
+      },
+      {
+        "run_id": "2026-12-30",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理（minimax-m4）独立只读审查；自报无法确认 Creator 底层模型，按独立性有限记录",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "gate": "Gate 3",
+        "reviewed_at": "2026-12-30T09:54:03.000Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "notes": "初审 4 Major 与 2 Minor 全部关闭；30 行索引字节与 sha256 逐条重算 0 处不符"
+      },
+      {
+        "gate": "Gate 4",
+        "run_id": "2026-12-30",
+        "reviewed_at": "2026-12-30T09:59:27.000Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "PASS_WITH_ACTIONS",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理独立只读审查；自报无法确认 Creator 底层模型，按独立性有限记录",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "notes": "无 Blocker/Major；4 项 Minor 措辞与口径问题已按原文修正，不改结论"
+      },
+      {
+        "gate": "Gate 5",
+        "run_id": "2026-12-30",
+        "reviewed_at": "2026-12-30T10:06:27.000Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理独立只读审查；自报无法确认 Creator 底层模型，按独立性有限记录",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "reviewed_report_sha256": "29732a6e19e3ec877742db2dcabdeca08ee34681f463b06ab6067808525641a5",
+        "notes": "初审 1 Major + 2 Minor 全部关闭；复审仅余语义自检时间戳问题，已按真实时间修正并重跑 --verify"
+      },
+      {
+        "gate": "Gate 6",
+        "run_id": "2026-12-30",
+        "reviewed_at": "2026-12-30T10:08:12.000Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "PASS_WITH_ACTIONS",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理独立只读审查；自报无法确认 Creator 底层模型，按独立性有限记录",
+        "file": "runs/2026-12-30/gate-reviews.md",
+        "notes": "4 项 Minor：汇总表补 Gate 4/5、归档审计措辞澄清、交付物与步骤状态同步、Git 提交"
+      }
+    ],
+    "model_routing": null,
+    "active_run_id": "2026-12-30",
+    "runs": [
+      {
+        "run_id": "2026-12-30",
+        "path": "runs/2026-12-30/",
+        "manifest": "runs/2026-12-30/run.json",
+        "kind": "research",
+        "status": "completed",
+        "started_at": "2026-12-30T09:25:37.103Z",
+        "previous_run": null,
+        "scope": {
+          "mode": "new",
+          "confirmed_by_user": false
+        },
+        "outputs": [],
+        "last_checkpoint_at": "2026-12-30T10:08:46.335Z",
+        "checkpoint_count": 16,
+        "completed_at": "2026-12-30T10:08:46.432Z"
+      }
+    ],
+    "latest_checkpoint": {
+      "run_id": "2026-12-30",
+      "at": "2026-12-30T10:08:46.335Z",
+      "type": "handoff",
+      "summary": "Gate 0-6 全部通过；交付中文研究报告、30 行来源索引、6 条跨来源洞察与完整原始捕获，局限已如实披露",
+      "journal_path": "runs/2026-12-30/research-journal.md"
+    }
+  },
+  "handoff": {
+    "current_summary": "已交付 runs/2026-12-30/report.md（中文研究报告，26 个脚注、6 条跨来源洞察），覆盖 context 管理、规划与停止/恢复、multi-agent、搜索召回、引用核验、评测成本与安全；核心判断是上下文预算与可回溯压缩、硬化停止与恢复条件、写入单线程加独立审查、检索接口分辨率与来源分级、逐句原文对齐、评测与不可信资料边界。Gate 0-5 均通过，check:citations、check:report-quality、check:no-ai-slop、check:topic 全部通过。",
+    "current_run_id": "2026-12-30",
+    "current_run_status": "completed",
+    "next_actions": [],
+    "open_questions": [
+      "D2 问题澄清与拒答缺可核验一手材料（已在报告与局限披露）",
+      "中文一手来源与跨语言召回未覆盖（已在报告与局限披露）",
+      "公开事故复盘一手来源缺口（已在报告与局限披露）"
+    ]
+  }
+}

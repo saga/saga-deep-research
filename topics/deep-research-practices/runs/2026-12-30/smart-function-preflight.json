@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "status": "available",
+  "selected_provider": "workbuddy",
+  "selected_client": "CodeBuddy CLI / WorkBuddy Agent SDK",
+  "checked_at": "2026-12-30T09:25:37.289Z",
+  "expires_at": "2026-12-30T15:25:37.289Z",
+  "timeout_ms": 12000,
+  "provider_order": [
+    "workbuddy",
+    "copilot"
+  ],
+  "attempts": [
+    {
+      "provider": "workbuddy",
+      "status": "available",
+      "requested_tier": "fast",
+      "requested_model": "hy4.1-flash",
+      "model_candidates": [
+        "hy4.1-flash",
+        "kimi-k3.2-flash",
+        "deepseek-v4.1-flash"
+      ],
+      "duration_ms": 6718
+    }
+  ],
+  "reason": null,
+  "probe_payload": "固定连通性提示，不包含研究主题、文件或用户材料。"
+}

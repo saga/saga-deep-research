@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.0.0",
+  "note": "Gate 3 整改补充捕获清单：S31 与 7 份全文 PDF 原始字节",
+  "captured_at": "2026-12-30T09:54:19.500Z",
+  "request_count": 8,
+  "success_count": 8,
+  "failure_count": 0,
+  "results": [
+    {
+      "id": "S31",
+      "request_url": "https://www.anthropic.com/research/contextual-retrieval",
+      "status": "captured",
+      "http_status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "captured_at": "2026-12-30",
+      "response_bytes": 210978,
+      "response_sha256": "820db2270f62c0401426d549970a5b34b4311c90a346a1d372969f356becd142",
+      "output_path": "raw/sources/S31-anthropic-contextual-retrieval.html",
+      "representation": "http_raw_bytes"
+    },
+    {
+      "id": "S12",
+      "request_url": "https://arxiv.org/pdf/2503.13657",
+      "status": "captured",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "captured_at": "2026-12-30",
+      "response_bytes": 1188307,
+      "response_sha256": "1b9e317a2a421e60ca2b2eda4a30844557a01e63286a790890c0ecef32d25460",
+      "output_path": "raw/sources/S12-mast-why-multi-agent-fail.pdf",
+      "representation": "official_native_document"
+    },
+    {
+      "id": "S19",
+      "request_url": "https://arxiv.org/pdf/2605.11868",
+      "status": "captured",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "captured_at": "2026-12-30",
+      "response_bytes": 153035,
+      "response_sha256": "60208268edead15e856b6d12be112c960c18bba56fd17e042ff8a3be448dbef9",
+      "output_path": "raw/sources/S19-ipi-proxy-red-teaming.pdf",
+      "representation": "official_native_document"
+    },
+    {
+      "id": "S20",
+      "request_url": "https://arxiv.org/pdf/2605.05242",
+      "status": "captured",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "captured_at": "2026-12-30",
+      "response_bytes": 2493695,
+      "response_sha256": "594b6f5a90a805be043c93f41f128755aec0d653efcc486b561cbd39d7c3fe39",
+      "output_path": "raw/sources/S20-direct-corpus-interaction.pdf",
+      "representation": "official_native_document"
+    },
+    {
+      "id": "S27",
+      "request_url": "https://arxiv.org/pdf/2406.16008",
+      "status": "captured",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "captured_at": "2026-12-30",
+      "response_bytes": 1873684,
+      "response_sha256": "e1ae8751758350a441b5a86895c1cd38cf1d23f1ec95ddba4675f7714b38c8c3",
+      "output_path": "raw/sources/S27-found-in-the-middle.pdf",
+      "representation": "official_native_document"
+    },
+    {
+      "id": "S28",
+      "request_url": "https://arxiv.org/pdf/2410.01985",
+      "status": "captured",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "captured_at": "2026-12-30",
+      "response_bytes": 2603653,
+      "response_sha256": "c288e85c5f7cd9cc217ee019be17551d33fca60845b7e77dfdd896612459b747",
+      "output_path": "raw/sources/S28-lost-in-distance.pdf",
+      "representation": "official_native_document"
+    },
+    {
+      "id": "S32",
+      "request_url": "https://arxiv.org/pdf/2502.01534",
+      "status": "captured",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "captured_at": "2026-12-30",
+      "response_bytes": 1497277,
+      "response_sha256": "f1204432f553296541ad2bd97b2f557b40c5235e2adc2d13810e618ffb2116c3",
+      "output_path": "raw/sources/S32-preference-leakage.pdf",
+      "representation": "official_native_document"
+    },
+    {
+      "id": "S34",
+      "request_url": "https://arxiv.org/pdf/2311.12983",
+      "status": "captured",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "captured_at": "2026-12-30",
+      "response_bytes": 4254059,
+      "response_sha256": "5bf6f968d4f5cd20acdfca6e81e3c9f5277bb66061fad7a02e35442dff812ba0",
+      "output_path": "raw/sources/S34-gaia-paper.pdf",
+      "representation": "official_native_document"
+    }
+  ]
+}

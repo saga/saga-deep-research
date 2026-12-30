@@ -1,0 +1,61 @@
+{
+  "captured_at": "2026-12-30T09:42:25.797Z",
+  "note": "PDF 二进制原始字节直接流式落盘，避免 save-url.js 的 UTF-8 文本解码破坏二进制",
+  "results": [
+    {
+      "id": "S13",
+      "url": "https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf",
+      "status": "captured",
+      "bytes": 7759978,
+      "sha256": "4b975a125f3884443f2b6f4ff121866b6219e418dc9e6fa100308e70032bbaa1",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "captured_at": "2026-12-30T09:41:48.487Z",
+      "representation": "official_native_document"
+    },
+    {
+      "id": "S15",
+      "url": "https://deepresearch-bench.github.io/static/papers/deepresearch-bench.pdf",
+      "status": "captured",
+      "bytes": 3678399,
+      "sha256": "8fbf30398f5e62f8839f0c9c8609bbb9e3cd0b57ae27d4bf33cb5db2007d1118",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "captured_at": "2026-12-30T09:41:49.889Z",
+      "representation": "official_native_document"
+    },
+    {
+      "id": "S16",
+      "url": "https://aclanthology.org/2026.emnlp-main.1681.pdf",
+      "status": "captured",
+      "bytes": 639116,
+      "sha256": "4735c8f1461408b8e367e086c8f22401f6eaac688c90fcf2f311957494c31efd",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "captured_at": "2026-12-30T09:42:02.533Z",
+      "representation": "official_native_document"
+    },
+    {
+      "id": "S17",
+      "url": "https://arxiv.org/pdf/2605.06635v1",
+      "status": "captured",
+      "bytes": 1424589,
+      "sha256": "db5b7b7e3d9ce9fc6d6713b60f65f0d81b07090ded2a28be7f541d1c290230b5",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "captured_at": "2026-12-30T09:42:23.774Z",
+      "representation": "official_native_document"
+    },
+    {
+      "id": "S30",
+      "url": "https://cdn.openai.com/pdf/5e10f4ab-d6f7-442e-9508-59515c65e35d/browsecomp.pdf",
+      "status": "captured",
+      "bytes": 335891,
+      "sha256": "1bd473341db82cb66ad7cdff3ee911f9d157c083bad08d33440fa7244a4b1916",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "captured_at": "2026-12-30T09:42:25.797Z",
+      "representation": "official_native_document"
+    }
+  ]
+}

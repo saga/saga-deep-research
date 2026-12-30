@@ -1,0 +1,304 @@
+{
+  "requests": [
+    {
+      "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+      "output": "raw/sources/S01-anthropic-multi-agent-research-system.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+      "output": "derived/S01-anthropic-multi-agent-research-system.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "output": "raw/sources/S02-anthropic-effective-context-engineering.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "output": "derived/S02-anthropic-effective-context-engineering.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+      "output": "raw/sources/S03-anthropic-effective-harnesses.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+      "output": "derived/S03-anthropic-effective-harnesses.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+      "output": "raw/sources/S04-anthropic-demystifying-evals.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+      "output": "derived/S04-anthropic-demystifying-evals.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "output": "raw/sources/S05-anthropic-building-effective-agents.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "output": "derived/S05-anthropic-building-effective-agents.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://cognition.ai/blog/dont-build-multi-agents",
+      "output": "raw/sources/S06-cognition-dont-build-multi-agents.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://cognition.ai/blog/dont-build-multi-agents",
+      "output": "derived/S06-cognition-dont-build-multi-agents.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://cognition.ai/blog/multi-agents-working",
+      "output": "raw/sources/S07-cognition-multi-agents-working.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://cognition.ai/blog/multi-agents-working",
+      "output": "derived/S07-cognition-multi-agents-working.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://manus.im/en/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus",
+      "output": "raw/sources/S08-manus-context-engineering.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://manus.im/en/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus",
+      "output": "derived/S08-manus-context-engineering.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://www.trychroma.com/research/context-rot",
+      "output": "raw/sources/S09-chroma-context-rot.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://www.trychroma.com/research/context-rot",
+      "output": "derived/S09-chroma-context-rot.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://openai.com/index/browsecomp/",
+      "output": "raw/sources/S10-openai-browsecomp.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://openai.com/index/browsecomp/",
+      "output": "derived/S10-openai-browsecomp.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://arxiv.org/html/2307.03172",
+      "output": "raw/sources/S11-lost-in-the-middle-arxiv-html.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://arxiv.org/html/2307.03172",
+      "output": "derived/S11-lost-in-the-middle-arxiv-html.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://arxiv.org/abs/2503.13657",
+      "output": "raw/sources/S12-mast-why-multi-agent-fail.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://arxiv.org/abs/2503.13657",
+      "output": "derived/S12-mast-why-multi-agent-fail.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf",
+      "output": "raw/sources/S13-openai-practical-guide-agents.pdf",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/guides/agents/orchestration",
+      "output": "raw/sources/S14-openai-orchestration-handoffs.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/guides/agents/orchestration",
+      "output": "derived/S14-openai-orchestration-handoffs.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://deepresearch-bench.github.io/static/papers/deepresearch-bench.pdf",
+      "output": "raw/sources/S15-deepresearch-bench-paper.pdf",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://aclanthology.org/2026.emnlp-main.1681.pdf",
+      "output": "raw/sources/S16-who-is-the-agent-to-blame.pdf",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://arxiv.org/pdf/2605.06635v1",
+      "output": "raw/sources/S17-cited-but-not-verified.pdf",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "output": "raw/sources/S18-owasp-llm01-prompt-injection.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "output": "derived/S18-owasp-llm01-prompt-injection.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://arxiv.org/abs/2605.11868",
+      "output": "raw/sources/S19-ipi-proxy-red-teaming.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://arxiv.org/abs/2605.11868",
+      "output": "derived/S19-ipi-proxy-red-teaming.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://arxiv.org/abs/2605.05242",
+      "output": "raw/sources/S20-direct-corpus-interaction.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://arxiv.org/abs/2605.05242",
+      "output": "derived/S20-direct-corpus-interaction.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13622311/",
+      "output": "raw/sources/S21-litbench-pmc.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13622311/",
+      "output": "derived/S21-litbench-pmc.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://www.perplexity.ai/zh/hub/blog/architecting-and-evaluating-an-ai-first-search-api",
+      "output": "raw/sources/S22-perplexity-ai-first-search-api.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://www.perplexity.ai/zh/hub/blog/architecting-and-evaluating-an-ai-first-search-api",
+      "output": "derived/S22-perplexity-ai-first-search-api.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://blog.google/intl/zh-tw/company-news/technology/io-2025-keynote/",
+      "output": "raw/sources/S23-google-io-2025-keynote.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://blog.google/intl/zh-tw/company-news/technology/io-2025-keynote/",
+      "output": "derived/S23-google-io-2025-keynote.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://www.perplexity.ai/zh/hub/blog/search-api-better-extraction-dynamic-benchmarks",
+      "output": "raw/sources/S24-perplexity-search-api-extraction.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://www.perplexity.ai/zh/hub/blog/search-api-better-extraction-dynamic-benchmarks",
+      "output": "derived/S24-perplexity-search-api-extraction.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12572390",
+      "output": "raw/sources/S25-llm-vs-human-researchers-medical.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12572390",
+      "output": "derived/S25-llm-vs-human-researchers-medical.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12003634",
+      "output": "raw/sources/S26-medical-reference-citation-framework.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12003634",
+      "output": "derived/S26-medical-reference-citation-framework.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://arxiv.org/abs/2406.16008",
+      "output": "raw/sources/S27-found-in-the-middle.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://arxiv.org/abs/2406.16008",
+      "output": "derived/S27-found-in-the-middle.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://arxiv.org/abs/2410.01985",
+      "output": "raw/sources/S28-lost-in-distance.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://arxiv.org/abs/2410.01985",
+      "output": "derived/S28-lost-in-distance.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://deepresearch-bench.github.io/",
+      "output": "raw/sources/S29-deepresearch-bench-site.html",
+      "sourceHeader": false
+    },
+    {
+      "url": "https://deepresearch-bench.github.io/",
+      "output": "derived/S29-deepresearch-bench-site.md",
+      "markdown": true,
+      "sourceHeader": true
+    },
+    {
+      "url": "https://cdn.openai.com/pdf/5e10f4ab-d6f7-442e-9508-59515c65e35d/browsecomp.pdf",
+      "output": "raw/sources/S30-browsecomp-paper.pdf",
+      "sourceHeader": false
+    }
+  ]
+}

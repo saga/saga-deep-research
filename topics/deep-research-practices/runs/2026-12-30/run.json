@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "lifecycle_contract": "2.0.0",
+  "run_id": "2026-12-30",
+  "kind": "research",
+  "status": "completed",
+  "started_at": "2026-12-30T09:25:37.103Z",
+  "completed_at": "2026-12-30T10:08:46.432Z",
+  "previous_run": null,
+  "scope": {
+    "mode": "new",
+    "confirmed_by_user": false,
+    "rationale": "新建研究运行；用户给出的范围写入 context.json，不将脚本推断视为用户确认。"
+  },
+  "execution": {
+    "model_tiers": {
+      "flash": null,
+      "normal": null,
+      "power": null
+    },
+    "model_tiers_note": "宿主暴露实际模型 hy4.1-flash（fast 档）；Smart Function preflight 选定 workbuddy / CodeBuddy CLI 与 hy4.1-flash fast 候选；Power 档 research-question-challenge 已运行并落盘；Gate 子代理配置 minimax-m4，但无法确认底层模型是否与 Creator 一致，故按独立性有限记录。",
+    "actual_execution": "宿主 Agent 执行检索、直接字节流原文抓取、证据分析、报告撰写与 no-ai-slop 自检；Smart Function 按 ADR-0031 做启动检测并运行一次 Power research-question-challenge 子任务；Gate 0-5 由 research-gate 子代理独立只读审查，按 independence=same-model-independent-context 记录。",
+    "limits": [],
+    "persistence": {
+      "status": "completed",
+      "journal_path": "runs/2026-12-30/research-journal.md",
+      "completed_at": "2026-12-30T10:08:46.432Z"
+    },
+    "checkpoint_count": 16,
+    "last_checkpoint_at": "2026-12-30T10:08:46.335Z",
+    "last_checkpoint_type": "handoff",
+    "last_checkpoint_summary": "Gate 0-6 全部通过；交付中文研究报告、30 行来源索引、6 条跨来源洞察与完整原始捕获，局限已如实披露",
+    "completed_at": "2026-12-30T10:08:46.432Z"
+  },
+  "outputs": [],
+  "archive_audit": {
+    "status": "partial",
+    "note": "21 组 WebSearch 工具原样响应（raw/search-responses/WS-01..WS-21）、35 份原始来源文件（23 HTML + 12 PDF，raw/sources/）与对应派生文本均已落盘并逐条登记 SHA-256；索引 30 行登记的是各来源的主原始路径，另有 5 份 arXiv 摘要页 HTML（S12/S19/S20/S27/S28）及其 5 份派生 .md 作为补充副本保留在 raw/sources/ 与 derived/，仅在主路径列不重复登记。S14（HTTP 403）、S22/S24（fetch failed）未取得原文，S21/S25/S26 仅返回浏览器校验页标记为受限。无历史缺档。"
+  }
+}
