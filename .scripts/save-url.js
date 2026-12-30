@@ -233,7 +233,7 @@ async function captureOne(options) {
   const response = await fetch(options.url, { signal: AbortSignal.timeout(options.timeout) });
   const contentType = String(response.headers.get('content-type') || '').toLowerCase();
   const raw = Buffer.from(await response.arrayBuffer());
-  if (!response.ok) throw new Error('请求失败：HTTP ' + response.status + ' ' + response.statusText);
+  if (!response.ok) { const error = new Error('请求失败：HTTP ' + response.status + ' ' + response.statusText); error.http_status = response.status; error.final_url = response.url; error.content_type = contentType; throw error; }
   if (raw.length > options.maxBytes) throw new Error('响应超过 --max-bytes 限制：' + raw.length + ' 字节');
   const isHtml = contentType.includes('text/html') || /^\\s*<!doctype html|<html\\b/i.test(raw.toString('utf8', 0, 512));
   if (isHtml && !options.markdown) throw new Error('响应是 HTML；保存为 Markdown 需加 --markdown，或改用官方 Markdown 源码 URL。');
