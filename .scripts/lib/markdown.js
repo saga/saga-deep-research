@@ -67,16 +67,24 @@ function listMarkdownTables(source) {
   return tables;
 }
 
-function walkBlocks(tokens, visitor, ancestors = []) {
-  for (const token of tokens || []) {
-    visitor(token, ancestors);
-    const nextAncestors = [...ancestors, token.type];
-    if (token.type === "blockquote" && Array.isArray(token.tokens)) {
-      walkBlocks(token.tokens, visitor, nextAncestors);
-    } else if (token.type === "list" && Array.isArray(token.items)) {
-      for (const item of token.items) walkBlocks(item.tokens || [], visitor, [...nextAncestors, "list_item"]);
+function maskFencedCode(source) {
+  let fence = null;
+  const lines = String(source || "").match(/[^\n]*\n|[^\n]+$/g) || [];
+  return lines.map(line => {
+    const trimmed = line.replace(/\r?\n$/, "");
+    if (fence) {
+      const close = trimmed.match(/^ {0,3}(\x60{3,}|~{3,})[ \t]*$/);
+      const masked = " ".repeat(line.length);
+      if (close && close[1][0] === fence.char && close[1].length >= fence.length) fence = null;
+      return masked;
     }
-  }
+    const open = trimmed.match(/^ {0,3}(\x60{3,}|~{3,})/);
+    if (open) {
+      fence = { char: open[1][0], length: open[1].length };
+      return " ".repeat(line.length);
+    }
+    return line;
+  }).join("");
 }
 
 function maskInlineCode(value) {
@@ -88,22 +96,20 @@ function extractFootnoteReferences(source) {
   const definitions = new Map();
   const references = new Set();
   const duplicates = new Set();
-
-  walkBlocks(parseMarkdown(source), (token, ancestors) => {
-    if (token.type !== "paragraph" && token.type !== "heading") return;
-    const lines = String(token.raw || "").split(/\r?\n/);
-    const definition = lines[0]?.match(/^[ \t]{0,3}\[\^([A-Za-z0-9][A-Za-z0-9._-]*)\]:/);
+  const visible = maskInlineCode(maskFencedCode(source));
+  for (const [index, originalLine] of visible.split(/\r?\n/).entries()) {
+    let line = originalLine;
+    const definition = line.match(/^[ \t]{0,3}\[\^([A-Za-z0-9][A-Za-z0-9._-]*)\]:/);
     if (definition) {
       const id = definition[1];
       if (definitions.has(id)) duplicates.add(id);
-      else definitions.set(id, token.position?.start?.line || null);
-      lines[0] = lines[0].replace(/^[ \t]{0,3}\[\^[A-Za-z0-9][A-Za-z0-9._-]*\]:/, " ");
+      else definitions.set(id, index + 1);
+      line = line.replace(definition[0], " ".repeat(definition[0].length));
     }
-    const visible = maskInlineCode(lines.join("\n"));
-    for (const match of visible.matchAll(/(?<!\\)\[\^([A-Za-z0-9][A-Za-z0-9._-]*)\](?!:)/g)) {
+    for (const match of line.matchAll(/(?<!\\)\[\^([A-Za-z0-9][A-Za-z0-9._-]*)\](?!:)/g)) {
       references.add(match[1]);
     }
-  });
+  }
   return { definitions, references, duplicates };
 }
 
