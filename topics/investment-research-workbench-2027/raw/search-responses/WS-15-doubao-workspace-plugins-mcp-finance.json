@@ -1,0 +1,14 @@
+{
+  "tool": "WorkBuddy WebSearch (mode=lite)",
+  "query": "豆包工作 工作台 企业自建 插件 MCP 金融 投研 2026",
+  "count_param": 8,
+  "captured_at": "2026-12-30T01:20:45.190106+00:00",
+  "status": "error",
+  "http_status": 503,
+  "error": "Error during web search: Web Search API request failed with status 503: Service Temporarily Unavailable",
+  "requestIds": [
+    "01a2c488d5017f949bc23483a3693174",
+    "01a2c488d5017f949bc234841972c9f2",
+    "01a2c488d5017f949bc23485e05f967a"
+  ]
+}

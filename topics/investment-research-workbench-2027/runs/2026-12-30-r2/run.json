@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "2026-12-30-r2",
+  "kind": "rerun",
+  "status": "completed",
+  "started_at": "2026-12-30T01:19:17.334Z",
+  "completed_at": "2026-12-30T01:42:19.680527+00:00",
+  "previous_run": {
+    "run_id": "2026-12-30",
+    "path": "runs/2026-12-30/",
+    "preserved_as": "前序运行；不覆盖原始资料和交付物"
+  },
+  "scope": {
+    "mode": "reuse_existing",
+    "confirmed_by_user": false,
+    "rationale": "沿用既有已确认范围作为执行假设；不是本轮重新确认。实质范围变化必须重新确认。"
+  },
+  "execution": {
+    "model_tiers": {
+      "flash": null,
+      "normal": null,
+      "power": null
+    },
+    "actual_execution": "主 Agent（Creator，当前宿主会话模型）执行检索/分析/写稿；Gate 由独立上下文 general-purpose 子代理只读执行（same-model-independent-context）",
+    "limits": [],
+    "persistence": {
+      "status": "active",
+      "journal_path": "runs/2026-12-30-r2/research-journal.md"
+    },
+    "checkpoint_count": 16,
+    "last_checkpoint_at": "2026-12-30T01:42:20.155Z",
+    "last_checkpoint_type": "handoff",
+    "last_checkpoint_summary": "完成 Gate 6 与最终交付收尾：状态同步 completed、更新 handoff、报告与审查记录哈希一致"
+  },
+  "outputs": [
+    {
+      "type": "report",
+      "path": "runs/2026-12-30-r2/report.md"
+    },
+    {
+      "type": "source-index",
+      "path": "runs/2026-12-30-r2/source-index.md"
+    },
+    {
+      "type": "analysis",
+      "path": "runs/2026-12-30-r2/analysis.md"
+    },
+    {
+      "type": "claim-evidence-matrix",
+      "path": "runs/2026-12-30-r2/claim-evidence-matrix.md"
+    },
+    {
+      "type": "insight-map",
+      "path": "runs/2026-12-30-r2/insight-map.md"
+    },
+    {
+      "type": "gate-reviews",
+      "path": "runs/2026-12-30-r2/gate-reviews.md"
+    },
+    {
+      "type": "execution-log",
+      "path": "runs/2026-12-30-r2/execution-log.md"
+    },
+    {
+      "type": "no-ai-slop-review",
+      "path": "runs/2026-12-30-r2/no-ai-slop-review.json"
+    }
+  ],
+  "archive_audit": {
+    "status": "captured",
+    "note": "本轮新增来源与原始 HTML/.md、截图、索引和搜索响应均保存于主题根目录 raw/sources 与 raw/search-responses，并在 runs/2026-12-30-r2/source-index.md 登记路径与哈希；批次清单见 capture-batch-*.json。"
+  }
+}

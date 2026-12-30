@@ -1,0 +1,17 @@
+{
+  "doubao-workspace-customize-dialog.png": {
+    "path": "raw/sources/assets/doubao-workspace-customize-dialog.png",
+    "bytes": 496621,
+    "sha256": "b355cfc6aa4ac7ecc843ce4cdc29a464b42e172465b66c965a3a78dc9077f106"
+  },
+  "doubao-workspace-list.png": {
+    "path": "raw/sources/assets/doubao-workspace-list.png",
+    "bytes": 651738,
+    "sha256": "5059c98e5efa7ad520b6af626f3bc96a55f9bf6656caa7e7a32d92cb6aaf0ada"
+  },
+  "doubao-workspace-scene-home.png": {
+    "path": "raw/sources/assets/doubao-workspace-scene-home.png",
+    "bytes": 217153,
+    "sha256": "11f164acd6b80b8fb04d52d9b2876d4b077d06d75026c436ff957a7be0a3f547"
+  }
+}

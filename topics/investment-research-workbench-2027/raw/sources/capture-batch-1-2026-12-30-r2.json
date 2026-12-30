@@ -1,0 +1,34 @@
+{
+  "S05-claude-mcp-apps-getting-started-2026-12-30-r2.html": {
+    "bytes": 235640,
+    "sha256": "7656b554bd33d40a2db9e16bc3d64391cafdf231f9fe0df8aebfc3a6d85f7c19"
+  },
+  "S05-claude-mcp-apps-getting-started-2026-12-30-r2.md": {
+    "bytes": 13793,
+    "sha256": "f18be6566eae45fedd26d50869091ca371ac9c2ddebf7294a54b0ddb3d573a0b"
+  },
+  "S32-doubao-use-workspace.html": {
+    "bytes": 84935,
+    "sha256": "2c771178a98bda7e118f896849f1818eb98b1e206cbc021609eb92f3818ec2fb"
+  },
+  "S32-doubao-use-workspace.md": {
+    "bytes": 5214,
+    "sha256": "deed4a6a6383664d5c19c4fbed8dc7179e7884f0862652eba79eb870a3652c12"
+  },
+  "S23-mcp-client-matrix-2026-12-30-r2.html": {
+    "bytes": 260646,
+    "sha256": "aebf5a877287785967b46b047ab6d5e1d60d447a143d69963f0cd12219cab288"
+  },
+  "index-doubao-work-llms.txt": {
+    "bytes": 43246,
+    "sha256": "bc9967159a3ad97de6ab2c05f8725e28d252252168ffbe6c3110cea9e1f81aab"
+  },
+  "index-claude-docs-llms.txt": {
+    "bytes": 90138,
+    "sha256": "3f9d4fff2e7eef729a5d744acebee713d6ebc50469a0d0240eb19f4c6f31314f"
+  },
+  "index-claude-code-llms.txt": {
+    "bytes": 57352,
+    "sha256": "31360bf85b5afa3025972933be2034d0087e089b49099db448298ddec79dc6d8"
+  }
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "file": "raw/sources/S61-claude-desktop-managed-mcp-servers.md",
+    "url": "https://claude.com/docs/third-party/claude-desktop/managed-mcp-servers.md",
+    "http_status": "200",
+    "bytes": 17606,
+    "sha256": "0f63658899bf401c241bab92b280791d838ee850ecc2c84400c72b2c84ebb3f7"
+  },
+  {
+    "file": "raw/sources/S61-claude-desktop-managed-mcp-servers.html",
+    "url": "https://claude.com/docs/third-party/claude-desktop/managed-mcp-servers",
+    "http_status": "200",
+    "bytes": 254496,
+    "sha256": "fa5b533244c9ca1f285eb0fa1705e652f319117c02166021d766ffa10507a5ec"
+  },
+  {
+    "file": "raw/sources/S62-claude-cowork-safety.md",
+    "url": "https://claude.com/docs/cowork/safety.md",
+    "http_status": "200",
+    "bytes": 16031,
+    "sha256": "c337b54a34e6e8a3e1cc940b2d0c3fb5be1798dde7bf92f37838c76a0fab8bf8"
+  },
+  {
+    "file": "raw/sources/S62-claude-cowork-safety.html",
+    "url": "https://claude.com/docs/cowork/safety",
+    "http_status": "200",
+    "bytes": 174159,
+    "sha256": "b288d36de79ce5daf16ff39171633c842e37f1d9fffc3b27502470b8fb36d6f9"
+  },
+  {
+    "file": "raw/sources/S63-claude-cowork-surfaces.md",
+    "url": "https://claude.com/docs/cowork/surfaces.md",
+    "http_status": "200",
+    "bytes": 8162,
+    "sha256": "a11e9f899c26b6c3013e64c38a60b607b1e36a49daa63e89d51bee99432159a4"
+  }
+]

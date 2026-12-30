@@ -1,0 +1,13 @@
+{
+  "tool": "WorkBuddy WebSearch (mode=lite)",
+  "query": "\"Claude Code\" \"MCP Apps\" ui:// support",
+  "count_param": 6,
+  "captured_at": "2026-12-30T01:24:00Z（注：当时记录时间，紧随批次2后单独重试）",
+  "status": "error",
+  "http_status": 503,
+  "error": "Error during web search for query: Web Search API request failed with status 503: Service Temporarily Unavailable",
+  "requestIds": [
+    "01a2c48920497515b93abe9a0b49c60b"
+  ],
+  "note": "第4次单独重试调用失败当时未单独写文件（前3次失败已存 WS-14~16），现按 Gate 2 Minor 审查意见补建完整记录文件，使 4 次失败调用与 4 个归档文件一一对应。"
+}

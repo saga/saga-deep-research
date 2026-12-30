@@ -1,0 +1,26 @@
+{
+  "captured_at": "2026-12-30T01:24:47.626542+00:00",
+  "results": [
+    {
+      "file": "raw/sources/S06-claude-mcp-apps-display-modes-r2.md",
+      "url": "https://claude.com/docs/connectors/building/mcp-apps/display-modes.md",
+      "http_status": "200",
+      "bytes": 15171,
+      "sha256": "5bcdab62db6186eef122347400f17c49148e53f06224613faf7ab283d1863946"
+    },
+    {
+      "file": "raw/sources/S67-claude-mcp-apps-app-tools.md",
+      "url": "https://claude.com/docs/connectors/building/mcp-apps/app-tools.md",
+      "http_status": "200",
+      "bytes": 16116,
+      "sha256": "1af92527396363f37d3f922540cf1701feb880dae1da06f19b81bb26a2d4c4e0"
+    },
+    {
+      "file": "raw/sources/S02-claude-mcp-apps-design-guidelines-r2.md",
+      "url": "https://claude.com/docs/connectors/building/mcp-apps/design-guidelines.md",
+      "http_status": "200",
+      "bytes": 30178,
+      "sha256": "9ca421c16cd3ce2f5a9367fb7f64e7c60679235f587737cc7e87ebde7582533c"
+    }
+  ]
+}

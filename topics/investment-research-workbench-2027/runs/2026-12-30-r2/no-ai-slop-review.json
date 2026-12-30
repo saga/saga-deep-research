@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "skill": "no-ai-slop",
+  "upstream_commit": "000650b156983f5159695b441477f4e63b25dc85",
+  "upstream_zh_commit": "89d6fab9079bb249c25a254924c418885e964d34",
+  "report_file": "report.md",
+  "report_sha256": "81912b73851c566e77acb3974eec820dc02fbeefa251d857d5899288340d8013",
+  "checked_at": "2026-12-30T01:40:25.903Z",
+  "eval_passed": true,
+  "deterministic_passed": true,
+  "passed": true,
+  "warning_count": 0,
+  "warnings": []
+}
