@@ -41,7 +41,7 @@
 2. npm run gate:research -- init <研究工作目录>：验证 context.json 可解析、主题标识一致、execution 存在，且全部标准目录存在。
 3. npm run gate:research -- intake <研究工作目录>：验证主题标题、核心问题和决策用途已填写且不再是模板占位内容。
 4. npm run research:run:init -- <研究工作目录> --run <run-id>：在任何本轮文件写入前创建 runs/<run-id>/run.json，并登记活动运行。
-5. 每个阶段完成后运行对应 Gate：plan 检查研究问题/方向/成功标准和 Gate 0/1；sources 检查来源索引结构、已获取来源归档路径和 Gate 2/3；analysis 检查分析产物和 Gate 4；report 检查分析/来源索引/报告/Gate 记录、与当前报告哈希匹配的 `no-ai-slop-review.json` 及跨文件一致性；delivery 同样复核 `no-ai-slop-review.json`、Gate 6、运行与主题完成状态及交叉引用。
+5. 每个阶段完成后运行对应 Gate：plan 检查研究问题/方向/成功标准和 Gate 0/1；sources 检查来源索引结构、已获取来源归档路径、`内容表示`/`派生内容路径` 和 Gate 2/3；analysis 要求 Gate 2/3 早于首个 analysis checkpoint、Gate 4 晚于最后一个 analysis checkpoint；report 要求 Gate 4 早于 report checkpoint、Gate 5 晚于最后一个 report checkpoint；delivery 要求 Gate 6 晚于 Gate 5，且运行与主题完成状态、归档审计、执行说明和交叉引用一致。所有 Gate 记录都必须有 `reviewed_at`。
 
 仓库级 gate all 用于 CI，检查 topics/ 下所有研究工作目录是否完成初始化。脚本只验证可确定的结构、路径、状态和登记关系；研究问题质量、来源是否真正支持结论、反证和推理质量仍由独立 research-gate 审查。
 
@@ -96,7 +96,7 @@ checkpoint 失败或不能写文件时停止累积工作，标记 BLOCKED。恢�
 
 - `context.json.execution.active_run_id` 指向当前活动/最新交付运行；`context.json.execution.runs[]` 记录每轮运行的 ID、目录、类型、状态、前序基线和范围处理方式。
 - 每次完整研究或实质性重跑使用独立的 `runs/<run-id>/` 目录，并在目录根部创建 `run.json`。运行 ID 必须唯一；同一天多次运行时追加序号或短标识，不得仅用日期造成覆盖。
-- `run.json` 记录 `run_id`、`kind`、`status`、起止时间、前一轮、范围处理方式、执行环境、模型路由和本轮产物路径。
+- `run.json` 记录 `run_id`、`kind`、`status`、起止时间、前一轮、范围处理方式、执行环境、模型路由和本轮产物路径。`completed` 运行不可直接追加 checkpoint；需要实质修订时优先创建新 run，确需在同一 run 返工时执行显式 `reopen --reason` 并重新通过受影响 Gate。
 - 重跑默认新建目录，不覆盖或删除旧运行中的原始捕获、来源索引、分析、报告和 Gate 记录。已确认的最新交付由 `active_run_id` 指向；主题根目录中的旧文件应明确标记为基线/已被取代，不能让读者误以为它仍是当前报告。
 - “继续/重跑/更新”且已有已确认范围时，默认沿用现有范围作为执行假设，并在 `run.json` 与研究计划记录 `scope_mode: "reuse_existing"`；这不是新的用户确认。用户明确要求改变核心问题、地域/时间边界、纳入排除条件或交付目标时，必须重新确认实质范围。
 - 新一轮中发现实质范围改变时，暂停受影响的研究方向并请求用户确认；不得把默认沿用范围解释为永久锁定范围。
