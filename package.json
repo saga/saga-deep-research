@@ -30,7 +30,9 @@
     "check:no-ai-slop": "node .scripts/check-no-ai-slop.js",
     "test:no-ai-slop": "node --test .scripts/test-no-ai-slop.js",
     "research:checkpoint": "node .scripts/research-workdir.js checkpoint",
-    "save:url": "node .scripts/save-url.js"
+    "save:url": "node .scripts/save-url.js",
+    "research:run:complete": "node .scripts/research-workdir.js complete",
+    "research:run:reopen": "node .scripts/research-workdir.js reopen"
   },
   "dependencies": {
     "@microsoft/copilot-sdk": "^2.0.16",
