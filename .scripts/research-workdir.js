@@ -248,6 +248,10 @@ function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   if(!["planned","in_progress"].includes(run.status))throw new Error("只有 planned/in_progress 运行可以 complete，当前为："+run.status);
   requireGateDecisions(context,["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5","Gate 6"],runId,errors);
   requireGateAfterGate(context,"Gate 6","Gate 5",runId,errors);
+  checkGateCheckpointOrder(context,["Gate 2","Gate 3"],runId,root,"analysis","before",errors);
+  checkGateCheckpointOrder(context,["Gate 4"],runId,root,"analysis","after",errors);
+  checkGateCheckpointOrder(context,["Gate 4"],runId,root,"report","before",errors);
+  checkGateCheckpointOrder(context,["Gate 5"],runId,root,"report","after",errors);
   checkGateCheckpointOrder(context,["Gate 6"],runId,root,"report","after",errors);
   if(!journalCheckpointTimes(root,"handoff").length)errors.push("complete 前必须先完成 handoff checkpoint。");
   if(!run.archive_audit||run.archive_audit.status==="not_captured")errors.push("archive_audit 仍是未完成/模板状态。");
