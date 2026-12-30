@@ -120,6 +120,22 @@ async function prepareResearchDesignAdvisorForRun({
   const executionPolicy = String(executionPolicyOverride || env.RESEARCH_ADVISOR_EXECUTION_POLICY
     || env.REPORT_ADVISOR_EXECUTION_POLICY || "preferred").trim();
   if (!["preferred", "required"].includes(executionPolicy)) throw new Error("RESEARCH_ADVISOR_EXECUTION_POLICY 只支持 preferred|required。");
+  const maxCalls = Number(env.RESEARCH_ADVISOR_MAX_CALLS_PER_RUN || 3);
+  if (!Number.isInteger(maxCalls) || maxCalls < 1 || maxCalls > 10) {
+    throw new Error("RESEARCH_ADVISOR_MAX_CALLS_PER_RUN 必须是 1 到 10 之间的整数。");
+  }
+  const eventFile = path.join(runRoot, "execution-events.jsonl");
+  let events = [];
+  try {
+    events = (await fs.readFile(eventFile, "utf8")).split(/\\r?\\n/).filter(Boolean).map(JSON.parse);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  const callsUsed = events.filter(item => item && item.task_type === "research-design-advisor"
+    && item.event_type === "model_call").length;
+  const skipReason = callsUsed >= maxCalls
+    ? "本轮 Research Design Advisor 已达到调用上限（" + maxCalls + " 次）；为控制 Power 成本，不再重复咨询。Creator 继续处理当前计划，或创建新 run 后重新规划。"
+    : null;
   const record = await runResearchDesignAdvisor({
     workdir: root,
     planFile: planRelative,
