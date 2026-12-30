@@ -117,6 +117,8 @@ objective: 将宽泛主题转化为可调查的问题、边界、互补方向和
 
 按需读取 `references/research-design.md`。研究计划必须显式解释参照对象的含义：分别判断用户是在参考其产品形态/交互/工作流、把它作为实际运行外壳，还是复用其协议/API/资产；同一个产品可以对应多个层次，但不得未经说明将“参考产品形态”替换成“必须由该产品原生承载”。对产品能力作否定判断前，先检查本地 knowledgebase、产品自身官网/帮助中心/开发者文档及可用的官方文档目录（如 `llms.txt`、`.well-known/search`）；渠道伙伴文档只能证明其自身渠道或集成能力，不能代表产品整体能力。涉及核心选择的关键来源，必须同时记录其支持能力和限制/前提，或明确标记尚未查证的另一面。
 
+例如，用户说“参考 Claude/豆包的工作台交互和插件组织方式”，可将它们作为产品形态参照，同时另行设计自有运行时；不能据此自动推导“系统必须运行在 Claude/豆包内部”或“必须兼容其某个协议”。只有用户明确要求将其作为宿主，才把宿主能力和协议兼容列为硬约束。
+
 进入 research_design 后，先执行 npm run research:run:init -- <研究工作目录> --run <run-id>；该命令先创建 runs/<run-id>/run.json，并登记 context.json.execution.active_run_id 和运行历史。只有运行初始化成功后，才能创建本轮研究计划等其他文件。将研究简报和方向写入 context.json 与本轮研究计划。对复杂研究执行 Gate 0 与 Gate 1。两者可以在同一次审查中完成，但必须分别作出决策并在 gate-reviews.md 和 context.json.execution.gate_reviews 独立记录，记录中包含当前 run_id；具体审核标准只读取 research-gate Skill。计划字段和 Gate 0/1 均完成后执行 npm run gate:research -- plan <研究工作目录> --run <run-id>，未通过不得进入资料搜集。
 
 - ready -> scope_confirmation
