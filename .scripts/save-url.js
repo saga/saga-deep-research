@@ -177,7 +177,7 @@ async function downloadImages(urls, imagesDir, output, timeout, maxBytes) {
 
 async function probeUrl(options) {
   const response = await fetch(options.url, { signal: AbortSignal.timeout(options.timeout) });
-  if (!response.ok) throw new Error('请求失败：HTTP ' + response.status + ' ' + response.statusText);
+  if (!response.ok) { const error = new Error('请求失败：HTTP ' + response.status + ' ' + response.statusText); error.http_status = response.status; error.final_url = response.url; error.content_type = contentType; throw error; }
   const contentType = String(response.headers.get('content-type') || '');
   const raw = Buffer.from(await response.arrayBuffer());
   if (raw.length > options.maxBytes) throw new Error('响应超过 --max-bytes 限制：' + raw.length + ' 字节');
@@ -264,7 +264,7 @@ async function runBatch(options) {
   const results=new Array(entries.length);let cursor=0;
   async function worker(){while(cursor<entries.length){const index=cursor++,item=entries[index],captureOptions={...options,...item,imagesDir:null};let lastError=null;
     for(let attempt=0;attempt<=options.retries;attempt++){try{results[index]=await captureOne(captureOptions);results[index].index=index+1;results[index].attempts=attempt+1;lastError=null;break;}catch(error){lastError=error;}}
-    if(lastError)results[index]={index:index+1,request_url:item.url,output_path:item.output,captured_at:new Date().toISOString(),status:'failed',attempts:options.retries+1,error:lastError.message};
+    if(lastError)results[index]={index:index+1,request_url:item.url,final_url:lastError.final_url||null,http_status:lastError.http_status||null,content_type:lastError.content_type||null,output_path:item.output,captured_at:new Date().toISOString(),status:'failed',attempts:options.retries+1,error:lastError.message};
   }}
   await Promise.all(Array.from({length:Math.min(options.concurrency,entries.length)},()=>worker()));
   const manifest={schema_version:'1.0.0',batch_file:options.batchFile,captured_at:new Date().toISOString(),request_count:results.length,
