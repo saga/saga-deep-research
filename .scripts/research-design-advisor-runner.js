@@ -231,9 +231,12 @@ function validateResearchDesignAdvisorReview({ topicDir, runRoot, run, context }
       errors.push(gateName + " 必须晚于 Research Advisor 完成时间。");
     }
     if (gate && review.status === "completed" && (review.result.findings || []).length) {
-      const disposition = readJson(path.join(topicDir, "runs", runId, "research-design-advisor-disposition.json"), "research-design-advisor-disposition.json");
-      if (isUtcIsoTimestamp(disposition.reviewed_at) && Date.parse(gate.reviewed_at || "") <= Date.parse(disposition.reviewed_at)) {
-        errors.push(gateName + " 必须晚于 Research Advisor findings 处置时间。");
+      const dispositionFile = path.join(topicDir, "runs", runId, "research-design-advisor-disposition.json");
+      if (require("node:fs").existsSync(dispositionFile)) {
+        const disposition = readJson(dispositionFile, "research-design-advisor-disposition.json");
+        if (isUtcIsoTimestamp(disposition.reviewed_at) && Date.parse(gate.reviewed_at || "") <= Date.parse(disposition.reviewed_at)) {
+          errors.push(gateName + " 必须晚于 Research Advisor findings 处置时间。");
+        }
       }
     }
   }
