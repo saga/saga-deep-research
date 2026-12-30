@@ -81,6 +81,12 @@ Snowflake 会依据微分区元数据裁剪无需扫描的数据[^sf-pruning]。
 
 此时记录支持和反对证据、来源局限及尚未解决的问题。不要计算统一可信度分数，不要默认构建实体图或知识图谱。
 
+## Smart Function 初筛
+
+对于一批来源或明确的 Claim-Evidence 片段，可按 Deep Research 主 Skill 的 Smart Function 条件策略调用 source-screening 或 claim-evidence-triage。输入必须包含原始来源 ID、必要原文片段和定位，输出必须保留对应 ID。
+
+Smart Function 只能给出待复核标签、理由和不确定项。尤其是 supports / contradicts 的判断，必须回到原文检查上下文、限定条件和反证；不得以语义相似度或模型标签替代证据核实。重要主张、冲突来源和高影响结论由当前 Agent 直接核验。
+
 ## 共享上下文
 
 审查前读取研究工作目录根目录中的 `context.json`（如存在），特别是 `topic`、`scope`、`constraints` 和已有 `evidence`。将影响结论的重要核验结果、争议和证据缺口增量更新到 `evidence.verified_findings`、`evidence.disputed_findings`、`evidence.evidence_gaps`；每项尽可能附来源标识/URL及定位，并区分来源陈述、核实结果和推断。只修改相关字段，不重写整份文件。
