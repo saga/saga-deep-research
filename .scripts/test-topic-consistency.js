@@ -122,3 +122,17 @@ test("尚未获取的候选来源不要求填写内容表示或派生路径",()=
  assert.deepEqual(result.errors,[]);
  fs.rmSync(d.repoRoot,{recursive:true,force:true});
 });
+
+
+test("宿主未提供原始搜索响应时允许 model_transcription 仅登记到 derived/",()=>{
+ const d=fixture();
+ fs.writeFileSync(path.join(d.topicDir,"derived","search-transcript.md"),"模型转写的查询结果");
+ fs.writeFileSync(path.join(d.topicDir,"source-index.md"),[
+  "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 |",
+  "|---|---|---|---|---|---|---|---|",
+  "| S01 | 搜索转写记录 | 已收集 | — | 模型转写；非逐字节原始返回 | not_captured | model_transcription | derived/search-transcript.md |"
+ ].join("\n"));
+ const result=validateTopic(d);
+ assert.deepEqual(result.errors,[]);
+ fs.rmSync(d.repoRoot,{recursive:true,force:true});
+});
