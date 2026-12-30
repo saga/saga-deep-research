@@ -2,7 +2,7 @@
 
 ## 定位
 
-Smart Function 是 Deep Research 使用的受限子 Agent 能力，底层复用现有 Copilot SDK 或 WorkBuddy SDK。主 Agent 仍负责研究流程、证据裁决和最终交付；Smart Function 可以承担部分独立研究子任务、提供反方分析和报告 Advisor 意见，但不签发 Gate，也不取代主 Agent 的责任。
+Smart Function 是 Deep Research 使用的受限子 Agent 能力，底层复用现有 Copilot SDK 或 WorkBuddy SDK。实现集中在 `.scripts/smart-task.js`：同一模块提供底层模型调用封装和 `smart:task` 任务入口（原 `.scripts/smart_func.js` 已合并，见 ADR-0032）。主 Agent 仍负责研究流程、证据裁决和最终交付；Smart Function 可以承担部分独立研究子任务、提供反方分析和报告 Advisor 意见，但不签发 Gate，也不取代主 Agent 的责任。
 
 适合交给 Smart Function 的工作应具备四个特点：
 

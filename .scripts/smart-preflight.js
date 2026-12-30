@@ -2,7 +2,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { z } = require('zod');
-const { smartFunc } = require('./smart_func');
+const { smartFunc } = require('./smart-task');
 const {
   PROFILE_VERSION,
   DEFAULT_PROFILE_TTL_MS,

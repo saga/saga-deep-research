@@ -4,7 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { Database } = require('node:sqlite');
 const { z } = require('zod');
-const { smartFunc } = require('./smart_func');
+const { smartFunc } = require('./smart-task');
 
 const ROOT = process.cwd();
 const DEFAULT_DB = path.join(ROOT, '.data', 'pre-analysis', 'index.sqlite');

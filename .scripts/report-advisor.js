@@ -3,7 +3,7 @@ const fs=require("node:fs/promises");
 const path=require("node:path");
 const crypto=require("node:crypto");
 const {z}=require("zod");
-const {smartFunc}=require("./smart_func");
+const {smartFunc}=require("./smart-task");
 const {normalizeProvider,resolveModelRoute,getGlobalProfilePath,loadRuntimeProfile}=require("./smart-runtime");
 const {MODEL_TIERS}=require("./providers/workbuddy");
 

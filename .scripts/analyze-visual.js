@@ -4,7 +4,7 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const { smartFunc } = require('./smart_func');
+const { smartFunc } = require('./smart-task');
 
 function parseArgs(argv) {
   const options = { files: [], prompt: null, output: null, workdir: null, manifest: null, result: null, fromPage: 1, toPage: null, dpi: 144 };

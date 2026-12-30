@@ -1,6 +1,6 @@
 # ADR-0029：Deep Research 中条件式使用 Smart Function
 
-- 状态：已接受
+- 状态：已接受（文件合并见 ADR-0032）
 - 日期：2026-12-30
 
 ## 背景

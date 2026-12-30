@@ -1,13 +1,13 @@
 # ADR-0010：通过 Smart Function 进行视觉语义分析
 
-- 状态：已接受
+- 状态：已接受（文件路径由 ADR-0032 更新）
 - 日期：2026-12-27
 
 ## 决策
 
 - Smart Function 通过视觉附件将图片直接发送给支持 Vision 的模型。
 - 扫描版 PDF 使用 Poppler `pdftoppm` 按页渲染为 PNG，再作为图片附件；不执行 OCR。
-- 视觉分析辅助脚本位于 `.scripts/analyze-visual.js`，通用调用函数位于 `.scripts/smart_func.js`。
+- 视觉分析辅助脚本位于 `.scripts/analyze-visual.js`，通用调用函数位于 `.scripts/smart-task.js`（原 `.scripts/smart_func.js`，已合并，见 ADR-0032）。
 - 输出区分直接观察、语义解释和不确定项。
 - 页面渲染结果和分析 JSON 写入独立输出目录。
 

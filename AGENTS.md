@@ -86,6 +86,7 @@
 ## 辅助代码
 
 - 优先 Node.js 内置能力和现有依赖；只有确有必要才增加依赖。
+- 脚本内模型调用统一放在 `.scripts/smart-task.js`（底层封装与任务入口同属一个模块；原 `.scripts/smart_func.js` 已合并，见 ADR-0032），不要再新增平行封装文件。
 - Office/PDF 提取共用现有文档处理依赖；视觉分析直接使用 Vision，PDF 页面由 Poppler 渲染，不做 OCR。
 - 本地材料预分析是独立的批量工具：批量提取、打标签、生成 Embedding 和 FTS5/BM25 索引。它不属于 Deep Research，不由研究 Agent 实时触发，也不修改原始材料。
 - 凭据、授权头、API Key 和 Cookie 不得写入文件、日志或提交。
