@@ -122,9 +122,6 @@ function analyzeSources(markdown, asOf) {
     }
     const title = titleColumn >= 0 ? row[table.headers[titleColumn]] : "";
     if (!String(title || "").trim()) missingTitle += 1;
-    const publisher = publisherColumn >= 0 ? row[table.headers[publisherColumn]] : "";
-    const domain = publisher ? String(publisher).trim() : (url ? extractDomain(url) : null);
-    if (domain) publishers.push(domain);
     if (dateColumn >= 0) {
       const date = parseIsoDate(row[table.headers[dateColumn]]);
       if (date) dated.push({ date, ageDays: Math.floor((Date.parse(asOf + "T00:00:00Z") - Date.parse(date + "T00:00:00Z")) / 86400000) });
