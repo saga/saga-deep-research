@@ -95,6 +95,7 @@ const CONTEXT_TEMPLATE={
   }
 };
 const ACCEPTED_GATE_DECISIONS=new Set(["PASS","PASS_WITH_ACTIONS"]);
+const ARCHIVE_AUDIT_STATES=new Set(["captured","partial","restricted"]);
 const RUN_STATES=new Set(["planned","in_progress","completed","blocked","failed","cancelled"]);
 const ACQUIRED_SOURCE_STATES=new Set(["已收集","已获取","已阅读","已核对","已核对原文","已复核","摘要已收集","受限"]);
 const STAGES=new Set(["init","intake","plan","sources","analysis","report","delivery"]);
@@ -234,7 +235,7 @@ if(run&&stage==="delivery"){
   checkGateCheckpointOrder(c,["Gate 4"],run.id,run.root,"report","before",errors);
   checkGateCheckpointOrder(c,["Gate 5"],run.id,run.root,"report","after",errors);
   requireGateAfterGate(c,"Gate 6","Gate 5",run.id,errors);
-  if(!run.run.archive_audit||run.run.archive_audit.status==="not_captured")errors.push("archive_audit 仍是未完成/模板状态。");
+  if(!run.run.archive_audit||!ARCHIVE_AUDIT_STATES.has(run.run.archive_audit.status)||!run.run.archive_audit.note||!run.run.archive_audit.note.trim())errors.push("archive_audit 必须使用 captured/partial/restricted 状态并填写说明。");
   if(!run.run.execution||!run.run.execution.actual_execution||!run.run.execution.actual_execution.trim())errors.push("actual_execution 缺失。");
   if(!run.run.execution||!run.run.execution.model_tiers_note||!run.run.execution.model_tiers_note.trim())errors.push("model_tiers_note 缺失；未暴露模型档位时必须说明。");
   const handoff=journalCheckpointTimes(run.root,"handoff").slice(-1)[0],completedAt=Date.parse(run.run.completed_at||"");
@@ -254,7 +255,7 @@ function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   checkGateCheckpointOrder(context,["Gate 5"],runId,root,"report","after",errors);
   checkGateCheckpointOrder(context,["Gate 6"],runId,root,"report","after",errors);
   if(!journalCheckpointTimes(root,"handoff").length)errors.push("complete 前必须先完成 handoff checkpoint。");
-  if(!run.archive_audit||run.archive_audit.status==="not_captured")errors.push("archive_audit 仍是未完成/模板状态。");
+  if(!run.archive_audit||!ARCHIVE_AUDIT_STATES.has(run.archive_audit.status)||!run.archive_audit.note||!run.archive_audit.note.trim())errors.push("archive_audit 必须使用 captured/partial/restricted 状态并填写说明。");
   if(!run.execution||!run.execution.actual_execution||!run.execution.actual_execution.trim())errors.push("actual_execution 必须填写。");
   if(!run.execution||!run.execution.model_tiers_note||!run.execution.model_tiers_note.trim())errors.push("model_tiers_note 必须填写；未暴露模型档位时说明原因。");
   if(errors.length)throw new Error("运行不能 complete：\\n"+errors.join("\\n"));
