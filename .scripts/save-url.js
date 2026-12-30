@@ -244,7 +244,7 @@ async function captureOne(options) {
     const map = await downloadImages(referenced, options.imagesDir, options.output, options.timeout, options.maxBytes);
     body = body.replace(/DRIMGTOKEN(\\d+)END/g, (_, i) => map.get(images[Number(i)]) || '');
   }
-  if (options.sourceHeader) body = 'Source: ' + options.url + '\\n\\n' + body;
+  if (options.sourceHeader) body = 'Source: ' + options.url + '\n\n' + body;
   const bytes = Buffer.from(body, 'utf8'),tmp = options.output + '.tmp-' + process.pid;
   await fs.writeFile(tmp, bytes);await fs.rename(tmp, options.output);
   return {request_url:options.url,final_url:response.url,http_status:response.status,content_type:contentType,captured_at:capturedAt,
@@ -270,8 +270,8 @@ async function runBatch(options) {
   const manifest={schema_version:'1.0.0',batch_file:options.batchFile,captured_at:new Date().toISOString(),request_count:results.length,
     success_count:results.filter(x=>x.status==='captured').length,failure_count:results.filter(x=>x.status==='failed').length,results};
   await fs.mkdir(path.dirname(options.manifest),{recursive:true});const temp=options.manifest+'.tmp-'+process.pid;
-  await fs.writeFile(temp,JSON.stringify(manifest,null,2)+'\\n','utf8');await fs.rename(temp,options.manifest);
-  process.stdout.write('批量抓取完成：'+manifest.success_count+'/'+manifest.request_count+' 成功；manifest：'+options.manifest+'\\n');
+  await fs.writeFile(temp,JSON.stringify(manifest,null,2)+'\n','utf8');await fs.rename(temp,options.manifest);
+  process.stdout.write('批量抓取完成：'+manifest.success_count+'/'+manifest.request_count+' 成功；manifest：'+options.manifest+'\n');
   if(manifest.failure_count)process.exitCode=1;
 }
 async function main() {
