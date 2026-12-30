@@ -76,7 +76,7 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
         if (!allowedRepresentations.has(representation)) errors.push("来源 " + id + " 的内容表示无效或为空：" + representation);
         const derivedRepresentation = ["model_transcription","extracted_or_converted","model_summary","ocr_vision"].includes(representation);
         if (hasPath && raw.startsWith("derived/")) errors.push("来源 " + id + " 的原始内容路径不能指向 derived/：" + raw);
-        if (derivedRepresentation && hasPath && raw.startsWith("raw/")) errors.push("来源 " + id + " 的内容表示属于派生文本，却登记在 raw/ 路径；请将派生文件登记到 derived/。");
+        if (derivedRepresentation && hasPath && raw.startsWith("raw/")) errors.push("来源 " + id + " 的内容表示 " + representation + " 属于派生文本，却登记在 raw/ 路径；请将派生文件登记到 derived/。");
         if (derivedRepresentation && derivedPathCol >= 0 && !(c[derivedPathCol] || "").trim()) errors.push("来源 " + id + " 的派生内容路径不能为空。");
       }
       if (derivedPathCol >= 0) {
