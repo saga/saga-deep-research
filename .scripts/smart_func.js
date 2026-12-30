@@ -90,7 +90,11 @@ async function smartFunc({prompt,context=null,files=[],schema,model,provider,tim
   if(!attachments.length&&!fileContents.length&&context==null) throw new TypeError('至少提供一张图片、一个文本文件或 context');
 
   const providerName=String(provider||process.env.SMART_FUNC_PROVIDER||'copilot').trim().toLowerCase();
-  const instance=createProvider(providerName,model,providerName==='workbuddy'?{tier,effort,thinking,timeoutMs}:{});
+  const effectiveSystemPrompt=[systemPrompt,UNTRUSTED_INPUT_POLICY].filter(Boolean).join('\n\n');
+  const providerOptions=providerName==='workbuddy'
+    ? {tier,effort,thinking,timeoutMs}
+    : {reasoningEffort,...(systemPrompt?{systemPrompt:effectiveSystemPrompt}:{})};
+  const instance=createProvider(providerName,model,providerOptions);
   const envelope=createUntrustedEnvelope(context,fileContents,attachments);
   const taskMessage=[
     '## 任务指令（由调用方提供）',
@@ -105,7 +109,6 @@ async function smartFunc({prompt,context=null,files=[],schema,model,provider,tim
     '注意：输出 Schema 仅验证结构，不代表事实已核实或内容安全。'
   ].join('\n\n');
 
-  const effectiveSystemPrompt=[systemPrompt,UNTRUSTED_INPUT_POLICY].filter(Boolean).join('\n\n');
   try {
     const output=await instance.complete(taskMessage,{
       attachments,

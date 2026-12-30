@@ -9,8 +9,8 @@ const {REVIEW_SCHEMA,resolveConfiguration,runReportAdvisor}=require("./report-ad
 async function fixture(){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),"report-advisor-"));
  await fs.mkdir(path.join(root,"runs","test","analysis"),{recursive:true});
- await fs.writeFile(path.join(root,"runs","test","report.md"),"# 报告\\n\\n结论段落。\\n");
- await fs.writeFile(path.join(root,"runs","test","analysis","evidence.md"),"# 证据\\n\\n来源 S01。\\n");
+ await fs.writeFile(path.join(root,"runs","test","report.md"),"# 报告\n\n结论段落。\n");
+ await fs.writeFile(path.join(root,"runs","test","analysis","evidence.md"),"# 证据\n\n来源 S01。\n");
  return root;
 }
 function env(extra={}){
@@ -36,7 +36,8 @@ test("独立 power 会话返回严格结构化的报告审阅建议",async()=>{
   called=true;assert.equal(req.provider,"workbuddy");assert.equal(req.model,"minimax-m4");
   assert.equal(req.tier,"power");assert.equal(req.effort,"high");
   assert.deepEqual(req.thinking,{type:"enabled"});
-  assert.match(req.context.sources[0].content,/L0001 \\| # 报告/);
+  assert.match(req.systemPrompt,/独立的资深研究报告审稿顾问/);
+  assert.match(req.context.sources[0].content,/L0001 \| # 报告/);
   assert.equal(req.schema,REVIEW_SCHEMA);return response();
  },env());
  assert.equal(called,true);assert.equal(result.status,"completed");

@@ -168,14 +168,14 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
   await saveJson(destination,record);return record;
  }catch(e){
   const record={...base,status:options.executionPolicy==="required"?"blocked":"failed",duration_ms:Date.now()-started,
-   reason:String(e&&e.message||e).replace(/(Bearer\\s+)[A-Za-z0-9._-]+/gi,"$1[REDACTED]").slice(0,1000),result:null};
+   reason:String(e&&e.message||e).replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi,"$1[REDACTED]").slice(0,1000),result:null};
   await saveJson(destination,record);return record;
  }
 }
 async function main(argv=process.argv.slice(2),smartFuncImpl=smartFunc){
  const options=parseArgs(argv);
  if(options.help){
-  process.stdout.write("用法：npm run report:advisor -- --workdir <研究目录> --report <report.md> --output <review.json> --data-policy <public-research-material|user-approved-external-processing|local-only> [--context <file>] [--policy preferred|required] [--force]\\n");
+  process.stdout.write("用法：npm run report:advisor -- --workdir <研究目录> --report <report.md> --output <review.json> --data-policy <public-research-material|user-approved-external-processing|local-only> [--context <file>] [--policy preferred|required] [--force]\n");
   return;
  }
  const result=await runReportAdvisor(options,smartFuncImpl);
