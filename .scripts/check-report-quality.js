@@ -19,7 +19,7 @@ function isPlaceholder(value) {
 
 function reportBody(markdown) {
   return splitBeforeHeading(markdown, token =>
-    token.depth === 2 && /^(参考来源|参考资料|脚注|参考文献|References|Sources)\b/i.test(token.text || "")
+    token.depth === 2 && /^(参考来源|参考资料|脚注|参考文献|References|Sources)/i.test(token.text || "")
   );
 }
 
@@ -121,7 +121,7 @@ function inspectReportQuality({ topicDir, runId }) {
   const tokens = parseMarkdown(body);
   const headings = tokens.filter(token => token.type === "heading");
   const hasConclusion = headings.some(token =>
-    token.depth === 2 && /^(核心结论|执行摘要|结论摘要|Executive Summary)\b/i.test(token.text || "")
+    token.depth === 2 && /^(核心结论|执行摘要|结论摘要|Executive Summary)/i.test(token.text || "")
   );
   const hasAnalysis = headings.some(token =>
     token.depth === 2 && /(洞察|综合分析|分析主线|关键判断)/.test(token.text || "")
@@ -131,7 +131,7 @@ function inspectReportQuality({ topicDir, runId }) {
 
   const conclusionIndex = tokens.findIndex(token =>
     token.type === "heading" && token.depth === 2 &&
-    /^(核心结论|执行摘要|结论摘要|Executive Summary)\b/i.test(token.text || "")
+    /^(核心结论|执行摘要|结论摘要|Executive Summary)/i.test(token.text || "")
   );
   let conclusionItems = 0;
   if (conclusionIndex >= 0) {
