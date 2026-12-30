@@ -72,7 +72,7 @@ test("同一供应商可以选择不同模型，但绝不允许同一模型重�
 });
 
 test("Copilot Advisor 不允许 auto",()=>{
- const result=resolveConfiguration({REPORT_ADVISOR_PROVIDER:"copilot",REPORT_ADVISOR_WORKER_MODEL:"claude-opus-5.5",REPORT_ADVISOR_MODEL:"auto"});
+ const result=resolveConfiguration({REPORT_ADVISOR_PROVIDER:"copilot",REPORT_ADVISOR_WORKER_PROVIDER:"anthropic",REPORT_ADVISOR_WORKER_MODEL:"claude-opus-5.5",REPORT_ADVISOR_MODEL:"auto"});
  assert.equal(result.available,false);assert.match(result.reason,/不能使用 auto/);
 });
 
