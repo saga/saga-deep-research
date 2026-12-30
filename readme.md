@@ -218,4 +218,6 @@ npm run check:citations -- ./研究报告.md
 
 该检查只验证脚注引用结构，不判断引用是否真的支持结论，也不代替人工核对原文。研究材料与证据原则见[研究材料与证据](docs/evidence-and-source-quality.md)。
 
+本地 Embedding、传统机器学习、小型 NLI、模型训练与 Benchmark 的选型建议见[本地小模型选型与应用方案](docs/local-ml-for-research.md)。该方案目前是评估建议，不代表模型已接入正式工作流。
+
 重要设计取舍见 [docs/adr/](docs/adr/)。
