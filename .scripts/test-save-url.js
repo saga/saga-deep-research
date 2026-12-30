@@ -19,10 +19,11 @@ function run(command, args) {
 }
 
 test("批量捕获写入逐项状态、最终 URL 和 SHA-256 manifest", async (t) => {
+  let retryCount = 0;
   const server = http.createServer((req, res) => {
-    if (req.url === "/ok") {
+    if (req.url === "/ok" || (req.url === "/retry" && ++retryCount > 1)) {
       res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
-      res.end("batch capture works");
+      res.end(req.url === "/ok" ? "batch capture works" : "retry succeeded");
       return;
     }
     res.writeHead(503, { "content-type": "text/plain" });
@@ -39,16 +40,17 @@ test("批量捕获写入逐项状态、最终 URL 和 SHA-256 manifest", async (
   const output = path.join(dir, "ok.txt");
   await fs.writeFile(batch, JSON.stringify([
     { url: base + "/ok", output: "ok.txt" },
-    { url: base + "/unavailable", output: "unavailable.txt" }
+    { url: base + "/unavailable", output: "unavailable.txt" },
+    { url: base + "/retry", output: "retry.txt" }
   ]));
   const script = path.join(__dirname, "save-url.js");
-  const result = await run(process.execPath, [script, "--batch", batch, "--manifest", manifest, "--concurrency", "2"]);
+  const result = await run(process.execPath, [script, "--batch", batch, "--manifest", manifest, "--concurrency", "2", "--retries", "1"]);
   assert.equal(result.code, 1, result.stdout + result.stderr);
   const saved = await fs.readFile(output);
   assert.equal(saved.toString("utf8"), "batch capture works");
   const record = JSON.parse(await fs.readFile(manifest, "utf8"));
-  assert.equal(record.request_count, 2);
-  assert.equal(record.success_count, 1);
+  assert.equal(record.request_count, 3);
+  assert.equal(record.success_count, 2);
   assert.equal(record.failure_count, 1);
   assert.equal(record.results[0].status, "captured");
   assert.equal(record.results[0].final_url, base + "/ok");
@@ -57,7 +59,15 @@ test("批量捕获写入逐项状态、最终 URL 和 SHA-256 manifest", async (
   assert.equal(record.results[1].status, "failed");
   assert.equal(record.results[1].http_status, 503);
   assert.equal(record.results[1].final_url, base + "/unavailable");
+  assert.equal(record.results[1].attempts, 2);
   assert.match(record.results[1].error, /HTTP 503/);
+  assert.equal(record.results[2].status, "captured");
+  assert.equal(record.results[2].attempts, 2);
+  assert.equal(await fs.readFile(path.join(dir, "retry.txt"), "utf8"), "retry succeeded");
+  const probe = await run(process.execPath, [script, base + "/unavailable", "--probe"]);
+  assert.notEqual(probe.code, 0);
+  assert.match(probe.stderr, /HTTP 503/);
+  assert.doesNotMatch(probe.stderr, /contentType is not defined|Cannot access/);
 });
 
 test("批量清单拒绝无效 URL 或缺少输出路径", async (t) => {
@@ -69,4 +79,23 @@ test("批量清单拒绝无效 URL 或缺少输出路径", async (t) => {
   const result = await run(process.execPath, [script, "--batch", batch]);
   assert.notEqual(result.code, 0);
   assert.match(result.stderr, /有效的 http\(s\) url/);
+});
+
+
+test("批量清单拒绝重复输出路径和 manifest 路径冲突", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "save-url-conflicts-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const script = path.join(__dirname, "save-url.js");
+  const batch = path.join(dir, "requests.json");
+  await fs.writeFile(batch, JSON.stringify([
+    { url: "https://example.com/a", output: "same.txt" },
+    { url: "https://example.com/b", output: "same.txt" }
+  ]));
+  let result = await run(process.execPath, [script, "--batch", batch]);
+  assert.notEqual(result.code, 0);
+  assert.match(result.stderr, /重复输出路径/);
+  await fs.writeFile(batch, JSON.stringify([{ url: "https://example.com/a", output: "manifest.json" }]));
+  result = await run(process.execPath, [script, "--batch", batch, "--manifest", path.join(dir, "manifest.json")]);
+  assert.notEqual(result.code, 0);
+  assert.match(result.stderr, /路径与某个下载输出路径冲突/);
 });
