@@ -179,7 +179,7 @@ objective: 综合原始资料和数据，形成可检验、可追溯并包含反
 
 围绕研究问题比较资料、核对定义和统计口径、分析时间线/机制/系统关系/案例，并审查重要数字和关键主张。记录支持证据、反面证据、来源局限、假设、置信边界及未解决问题。
 
-明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。阶段结束前执行 Gate 4；证据不足时返回搜集阶段，不要用流畅的推理补齐缺失事实。将关键主张、支持/反对证据与推理连接写入 `claim-evidence-matrix.md`；把真正回答问题的洞察写入 `insight-map.md`，将完整推理写入 `analysis.md`。同时写入 `report-brief.md`，明确目标读者、研究结果用途、必须回答的问题、术语解释，以及仅供内部分析使用的变量/方案 ID 与对外名称映射。将这些文件写入磁盘后，以 `analysis` checkpoint 登记所有路径。Gate 4 必须在最后一个 analysis checkpoint 之后、报告初稿写入之前作出决定。Gate 4 返回且放行后，才可创建或写入 `report.md`。在报告生成前执行 `npm run check:topic -- <研究工作目录> --run <run-id> --stage analysis`；此阶段只检查来源索引、分析、主张—证据矩阵、洞察图和报告简报，不要求报告提前存在。不得以“后台已启动审查”代替审查完成。
+明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。阶段结束前执行 Gate 4；证据不足时返回搜集阶段，不要用流畅的推理补齐缺失事实。将关键主张、支持/反对证据与推理连接写入 `claim-evidence-matrix.md`；把真正回答问题的洞察写入 `insight-map.md`，将完整推理写入 `analysis.md`。同时写入 `report-brief.md`，明确目标读者、研究结果用途、必须回答的问题、术语解释，以及仅供内部分析使用的变量/方案 ID 与对外名称映射。将这些文件写入磁盘后，以 `analysis` checkpoint 登记所有路径。通常应形成至少三条洞察；范围很窄、只有一到两条洞察时，Gate 4 必须记录 `insight_exception.reason` 与 `insight_exception.scope_basis`，具体格式和长度要求见 `.skills/research-gate/SKILL.md`。Gate 4 必须在最后一个 analysis checkpoint 之后、报告初稿写入之前作出决定。Gate 4 返回且放行后，才可创建或写入 `report.md`。在报告生成前执行 `npm run check:topic -- <研究工作目录> --run <run-id> --stage analysis`；此阶段只检查来源索引、分析、主张—证据矩阵、洞察图和报告简报，不要求报告提前存在。不得以“后台已启动审查”代替审查完成。
 
 - synthesis_ready -> research_synthesis
 - evidence_gap -> research_discovery

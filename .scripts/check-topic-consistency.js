@@ -2,22 +2,13 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { verifyNoAiSlopReview } = require("./check-no-ai-slop");
-
-const TOPIC_STATES = new Set(["draft", "in_progress", "completed", "reopened", "blocked", "cancelled"]);
-const RUN_STATES = new Set(["planned", "in_progress", "completed", "blocked", "failed", "cancelled"]);
-const GATE_DECISIONS = new Set(["PASS", "PASS_WITH_ACTIONS", "REVISE", "BLOCKED"]);
-const SOURCE_STATES = new Set(["候选", "未获取", "已收集", "已获取", "已阅读", "已核对", "已核对原文", "已复核", "摘要已收集", "未复核", "受限", "排除", "已排除"]);
-const ARCHIVE_STATES = new Set(["complete", "partial", "restricted", "missing_legacy", "not_captured"]);
-const REQUIRED_DIRECTORIES = ["raw/search-responses", "raw/sources", "raw/original", "derived", "evidence", "analysis", "runs"];
-const ACCEPTED_GATE_DECISIONS = new Set(["PASS", "PASS_WITH_ACTIONS"]);
-const REQUIRED_GATES = ["Gate 0", "Gate 1", "Gate 2", "Gate 3", "Gate 4", "Gate 5", "Gate 6"];
-const LIFECYCLE_CONTRACT_VERSION = "2.0.0";
-
-function isUtcIsoTimestamp(value) {
-  return typeof value === "string"
-    && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)
-    && Number.isFinite(Date.parse(value));
-}
+const {
+  TOPIC_STATES, RUN_STATES, GATE_DECISIONS, SOURCE_STATES, ARCHIVE_STATES,
+  REQUIRED_DIRECTORIES, ACCEPTED_GATE_DECISIONS, REQUIRED_GATES,
+  LIFECYCLE_CONTRACT_VERSION, isUtcIsoTimestamp, sha256File, isWithin
+} = require("./lib/research-contract");
+const { findMarkdownTable, extractFootnoteReferences } = require("./lib/markdown");
+const fileSha256 = sha256File;
 
 function checkpointEntries(runRoot) {
   const journal = path.join(runRoot, "research-journal.md");
@@ -36,10 +27,6 @@ function checkpointEntries(runRoot) {
     });
   }
   return entries;
-}
-
-function fileSha256(file) {
-  return require("node:crypto").createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 }
 
 /**
@@ -136,8 +123,7 @@ function auditTopicRuns({ repoRoot, topicDir }) {
         if (!isUtcIsoTimestamp(checkpoint.at)) legacyIssue("checkpoint 时间不是严格 UTC ISO 8601：" + checkpoint.at);
         for (const recordedPath of checkpoint.paths) {
           const absolute = path.resolve(topicDir, recordedPath);
-          const relative = path.relative(topicDir, absolute);
-          if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) {
+          if (!isWithin(topicDir, absolute)) {
             errors.push("runs/" + id + "：checkpoint 文件路径越出研究工作目录：" + recordedPath);
           } else if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
             legacyIssue("checkpoint 登记的文件不存在或不是普通文件：" + recordedPath);
@@ -239,8 +225,7 @@ function auditTopicRuns({ repoRoot, topicDir }) {
       for (const [i, output] of (run.outputs || []).entries()) {
         if (!output || !output.path) continue;
         const absolute = path.resolve(topicDir, output.path);
-        const relative = path.relative(topicDir, absolute);
-        if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) {
+        if (!isWithin(topicDir, absolute)) {
           errors.push("runs/" + id + "/run.json outputs[" + i + "] 路径越出研究工作目录：" + output.path);
         } else if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
           legacyIssue("run.json outputs[" + i + "] 文件不存在或不是普通文件：" + output.path);
@@ -292,111 +277,82 @@ function auditTopicRuns({ repoRoot, topicDir }) {
   return { errors, warnings, runCount: diskIds.size };
 }
 
-function cells(line) {
-  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((v) => v.trim());
-}
-
-function stripCode(text) {
-  return text.replace(/(^|\n)[ \t]*\x60{3,}[^\n]*\n[\s\S]*?\n[ \t]*\x60{3,}[ \t]*(?=\n|$)/g, "\n")
-    .replace(/\x60+[^\n\x60]*\x60+/g, "");
-}
-
 function sourceIndex(markdown, errors, warnings, topicDir) {
-  const lines = markdown.split(/\r?\n/);
-  const h = lines.findIndex((line) => {
-    if (!line.trim().startsWith("|")) return false;
-    const c = cells(line);
-    return c.includes("ID") && c.some((v) => /状态/.test(v));
-  });
-  if (h < 0) {
-    errors.push("source-index.md 缺少 ID/状态表头");
+  const table = findMarkdownTable(markdown, headers => headers.includes("ID") && headers.some(value => /状态/.test(value)));
+  if (!table) {
+    errors.push("source-index.md 缺少 ID/状态表格");
     return new Set();
   }
-  const head = cells(lines[h]);
+  const head = table.headers;
   const idCol = head.indexOf("ID");
-  const stateCol = head.findIndex((v) => /状态/.test(v) && !/归档状态/.test(v));
-  const rawCol = head.findIndex((v) => v === "原始内容路径");
-  const archiveCol = head.findIndex((v) => v === "归档状态");
+  const stateCol = head.findIndex(value => /状态/.test(value) && !/归档状态/.test(value));
+  const rawCol = head.indexOf("原始内容路径");
+  const archiveCol = head.indexOf("归档状态");
   const representationCol = head.indexOf("内容表示");
   const derivedPathCol = head.indexOf("派生内容路径");
-  const allowedRepresentations = new Set(["http_raw_bytes","official_native_document","tool_verbatim","user_provided_original","local_original_file","model_transcription","extracted_or_converted","model_summary","ocr_vision"]);
+  const allowedRepresentations = new Set([
+    "http_raw_bytes", "official_native_document", "tool_verbatim", "user_provided_original",
+    "local_original_file", "model_transcription", "extracted_or_converted", "model_summary", "ocr_vision"
+  ]);
   if (rawCol < 0 || archiveCol < 0) errors.push("source-index.md 必须有 原始内容路径 和 归档状态 列");
   const ids = new Set();
-  let count = 0;
-  for (let i = h + 1; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (!line.trim().startsWith("|")) {
-      if (count) break;
-      continue;
-    }
-    if (/^\s*\|?\s*:?-{3,}/.test(line)) continue;
-    const c = cells(line);
-    const id = c[idCol] || "";
+  for (const row of table.rows) {
+    const cells = row.values;
+    const lineNo = row.line || "未知";
+    const id = cells[idCol] || "";
     if (!/^S\d{2,}$/.test(id)) continue;
-    count += 1;
-    if (ids.has(id)) errors.push("source-index.md 第 " + (i + 1) + " 行来源 ID 重复：" + id);
+    if (ids.has(id)) errors.push("source-index.md 第 " + lineNo + " 行来源 ID 重复：" + id);
     ids.add(id);
-    const state = (c[stateCol] || "").replace(/[（(].*$/, "").trim();
-    if (!SOURCE_STATES.has(state)) errors.push("source-index.md 第 " + (i + 1) + " 行来源状态无效：" + state);
-    if (rawCol >= 0 && archiveCol >= 0) {
-      const raw = (c[rawCol] || "").trim();
-      const archive = (c[archiveCol] || "").trim();
-      const hasPath = raw && raw !== "—" && raw !== "-";
-      if (!ARCHIVE_STATES.has(archive)) errors.push("source-index.md 第 " + (i + 1) + " 行归档状态无效：" + archive);
-      if (["complete", "partial", "restricted"].includes(archive) && !hasPath) errors.push("来源 " + id + " 标记为 " + archive + " 但没有原始内容路径");
-      if (["missing_legacy", "not_captured"].includes(archive) && hasPath) errors.push("来源 " + id + " 标记为 " + archive + " 但却填写了原始路径");
-      if (hasPath && topicDir) {
-        const absoluteRawPath = path.resolve(topicDir, raw);
-        const relativeRawPath = path.relative(topicDir, absoluteRawPath);
-        if (relativeRawPath === ".." || relativeRawPath.startsWith(".." + path.sep) || path.isAbsolute(relativeRawPath)) {
-          errors.push("来源 " + id + " 的原始内容路径越出研究工作目录：" + raw);
-        } else if (!fs.existsSync(absoluteRawPath)) {
-          errors.push("来源 " + id + " 的原始内容文件不存在：" + raw);
-        }
+    const state = (cells[stateCol] || "").replace(/[（(].*$/, "").trim();
+    if (!SOURCE_STATES.has(state)) errors.push("source-index.md 第 " + lineNo + " 行来源状态无效：" + state);
+    if (rawCol < 0 || archiveCol < 0) continue;
+
+    const raw = (cells[rawCol] || "").trim();
+    const archive = (cells[archiveCol] || "").trim();
+    const hasPath = !!raw && raw !== "—" && raw !== "-";
+    if (!ARCHIVE_STATES.has(archive)) errors.push("source-index.md 第 " + lineNo + " 行归档状态无效：" + archive);
+    if (["complete", "partial", "restricted"].includes(archive) && !hasPath) errors.push("来源 " + id + " 标记为 " + archive + " 但没有原始内容路径");
+    if (["missing_legacy", "not_captured"].includes(archive) && hasPath) errors.push("来源 " + id + " 标记为 " + archive + " 但却填写了原始路径");
+
+    if (hasPath && topicDir) {
+      const absoluteRawPath = path.resolve(topicDir, raw);
+      if (!isWithin(topicDir, absoluteRawPath)) {
+        errors.push("来源 " + id + " 的原始内容路径越出研究工作目录：" + raw);
+      } else if (!fs.existsSync(absoluteRawPath)) {
+        errors.push("来源 " + id + " 的原始内容文件不存在：" + raw);
       }
-      const derivedPathValue = derivedPathCol >= 0 ? (c[derivedPathCol] || "").trim() : "";
-      const hasDerivedPath = !!derivedPathValue && derivedPathValue !== "—" && derivedPathValue !== "-";
-      if (representationCol >= 0 && (hasPath || hasDerivedPath)) {
-        const representation = (c[representationCol] || "").trim().toLowerCase();
-        if (!allowedRepresentations.has(representation)) errors.push("来源 " + id + " 的内容表示无效或为空：" + representation);
-        const derivedRepresentation = ["model_transcription","extracted_or_converted","model_summary","ocr_vision"].includes(representation);
-        if (hasPath && raw.startsWith("derived/")) errors.push("来源 " + id + " 的原始内容路径不能指向 derived/：" + raw);
-        if (derivedRepresentation && hasPath && raw.startsWith("raw/")) errors.push("来源 " + id + " 的内容表示 " + representation + " 属于派生文本，却登记在 raw/ 路径；请将派生文件登记到 derived/。");
-        if (derivedRepresentation && !hasDerivedPath) errors.push("来源 " + id + " 的派生内容路径不能为空或占位值。");
-        if (!derivedRepresentation && !hasPath) errors.push("来源 " + id + " 的原始内容路径不能为空；未捕获原文时请标记为 model_transcription 并登记派生路径。");
-      }
-      if (derivedPathCol >= 0) {
-        const derivedPath = (c[derivedPathCol] || "").trim();
-        if (derivedPath && derivedPath !== "—" && derivedPath !== "-") {
-          const absoluteDerivedPath = path.resolve(topicDir, derivedPath);
-          const relativeDerivedPath = path.relative(topicDir, absoluteDerivedPath);
-          if (relativeDerivedPath === ".." || relativeDerivedPath.startsWith(".." + path.sep) || path.isAbsolute(relativeDerivedPath) || !relativeDerivedPath.startsWith("derived" + path.sep)) {
-            errors.push("来源 " + id + " 的派生内容路径必须位于 derived/：" + derivedPath);
-          } else if (!fs.existsSync(absoluteDerivedPath)) {
-            errors.push("来源 " + id + " 的派生内容文件不存在：" + derivedPath);
-          }
-        }
-      }
-      if (archive === "missing_legacy") warnings.push("历史原始内容缺失：" + id);
     }
+
+    const derivedPathValue = derivedPathCol >= 0 ? (cells[derivedPathCol] || "").trim() : "";
+    const hasDerivedPath = !!derivedPathValue && derivedPathValue !== "—" && derivedPathValue !== "-";
+    if (representationCol >= 0 && (hasPath || hasDerivedPath)) {
+      const representation = (cells[representationCol] || "").trim().toLowerCase();
+      if (!allowedRepresentations.has(representation)) errors.push("来源 " + id + " 的内容表示无效或为空：" + representation);
+      const derivedRepresentation = ["model_transcription", "extracted_or_converted", "model_summary", "ocr_vision"].includes(representation);
+      if (hasPath && raw.startsWith("derived/")) errors.push("来源 " + id + " 的原始内容路径不能指向 derived/：" + raw);
+      if (derivedRepresentation && hasPath && raw.startsWith("raw/")) errors.push("来源 " + id + " 的内容表示 " + representation + " 属于派生文本，却登记在 raw/ 路径；请将派生文件登记到 derived/。");
+      if (derivedRepresentation && !hasDerivedPath) errors.push("来源 " + id + " 的派生内容路径不能为空或占位值。");
+      if (!derivedRepresentation && !hasPath) errors.push("来源 " + id + " 的原始内容路径不能为空；未捕获原文时请标记为 model_transcription 并登记派生路径。");
+    }
+    if (derivedPathCol >= 0 && hasDerivedPath && topicDir) {
+      const absoluteDerivedPath = path.resolve(topicDir, derivedPathValue);
+      if (!isWithin(topicDir, absoluteDerivedPath) || !path.relative(topicDir, absoluteDerivedPath).startsWith("derived" + path.sep)) {
+        errors.push("来源 " + id + " 的派生内容路径必须位于 derived/：" + derivedPathValue);
+      } else if (!fs.existsSync(absoluteDerivedPath)) {
+        errors.push("来源 " + id + " 的派生内容文件不存在：" + derivedPathValue);
+      }
+    }
+    if (archive === "missing_legacy") warnings.push("历史原始内容缺失：" + id);
   }
-  if (!count) errors.push("source-index.md 没有来源行");
+  if (!ids.size) errors.push("source-index.md 没有来源行");
   return ids;
 }
 
 function reportRefs(markdown) {
-  const defs = new Set();
-  const refs = new Set();
-  const duplicates = new Set();
-  for (const line of stripCode(markdown).split(/\r?\n/)) {
-    const d = line.match(/^\s{0,3}\[\^(S\d{2,})\]:/);
-    if (d) {
-      if (defs.has(d[1])) duplicates.add(d[1]);
-      defs.add(d[1]);
-    } else {
-      for (const m of line.matchAll(/(?<!\\)\[\^(S\d{2,})\](?!:)/g)) refs.add(m[1]);
-    }
-  }
+  const result = extractFootnoteReferences(markdown);
+  const defs = new Set([...result.definitions.keys()].filter(id => /^S\d{2,}$/.test(id)));
+  const refs = new Set([...result.references].filter(id => /^S\d{2,}$/.test(id)));
+  const duplicates = new Set([...result.duplicates].filter(id => /^S\d{2,}$/.test(id)));
   return { defs, refs, duplicates };
 }
 
@@ -458,8 +414,7 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
     for (const [i, item] of (items || []).entries()) {
       if (!item || !item.path) continue;
       const abs = path.resolve(topicDir, item.path);
-      const rel = path.relative(repoRoot, abs);
-      if (rel === ".." || rel.startsWith(".." + path.sep) || path.isAbsolute(rel)) errors.push(label + "[" + i + "] 路径越出仓库：" + item.path);
+      if (!isWithin(repoRoot, abs)) errors.push(label + "[" + i + "] 路径越出仓库：" + item.path);
       else if (!fs.existsSync(abs)) errors.push(label + "[" + i + "] 文件不存在：" + item.path);
     }
   }
@@ -523,8 +478,7 @@ function main() {
   }
   const root = path.resolve(__dirname, "..");
   const dir = path.resolve(topic);
-  const rel = path.relative(root, dir);
-  if (rel === ".." || rel.startsWith(".." + path.sep) || path.isAbsolute(rel)) {
+  if (!isWithin(root, dir)) {
     process.stderr.write("研究工作目录必须位于当前仓库内。\n");
     process.exitCode = 2;
     return;

@@ -71,8 +71,8 @@ runs/<run-id>/ 内必须有 research-journal.md、decision-log.md、claim-eviden
 
 - plan：研究日志、决策日志和 plan checkpoint。
 - sources：search/source checkpoint；完整原始响应先于分析落盘。
-- analysis：主张—证据矩阵、洞察图、`analysis.md` 和 `report-brief.md`，并在 analysis checkpoint 中登记文件路径；`report-brief.md` 固定记录读者、用途、要回答的问题、必要术语解释，以及内部分析 ID 到读者可理解名称的映射。通常至少 3 条洞察，窄问题可由 Gate 说明例外。
-- report：报告质量脚本检查执行摘要、洞察章节、论证段落、洞察图引用和列表/表格使用；`no-ai-slop` 要求报告经 `.skills/no-ai-slop/SKILL.md` 与 `eval.md` 自检，生成逐项记录读者/用途、事实边界、作者声音、具体表达、句子节奏、模板句式、术语/表格、引用/结构的 `no-ai-slop-eval.json`，并与当前报告 SHA-256 绑定；使用 `--eval-evidence` 写入 `no-ai-slop-review.json`。新生命周期运行不接受单个 `--eval-passed` 布尔值替代语义证据。报告修改后必须重跑该流程并有新的 report checkpoint；报告一旦再改，哈希不一致即判定记录过期。
+- analysis：主张—证据矩阵、洞察图、`analysis.md` 和 `report-brief.md`，并在 analysis checkpoint 中登记文件路径；`report-brief.md` 固定记录读者、用途、要回答的问题、必要术语解释，以及内部分析 ID 到读者可理解名称的映射。通常至少 3 条洞察；只有 1–2 条时，Gate 4 必须在决策记录中填写 `insight_exception.reason` 和 `insight_exception.scope_basis`，各至少 20 个字符，并说明范围为何只支持这么多洞察。脚本仅检查记录存在，不代替 Gate 判断理由是否充分。
+- report：报告质量脚本用 Markdown 结构检查执行摘要、洞察章节、洞察 ID 和洞察详情字段；段落数量、因果提示词和列表/表格比例只输出诊断 warning，不再阻断通过；`no-ai-slop` 要求报告经 `.skills/no-ai-slop/SKILL.md` 与 `eval.md` 自检，生成逐项记录读者/用途、事实边界、作者声音、具体表达、句子节奏、模板句式、术语/表格、引用/结构的 `no-ai-slop-eval.json`，并与当前报告 SHA-256 绑定；使用 `--eval-evidence` 写入 `no-ai-slop-review.json`。新生命周期运行不接受单个 `--eval-passed` 布尔值替代语义证据。报告修改后必须重跑该流程并有新的 report checkpoint；报告一旦再改，哈希不一致即判定记录过期。
 - delivery：handoff checkpoint，运行状态、交付状态和 context.json 路径索引一致；再次核对 `no-ai-slop-review.json` 与当前 `report.md` 哈希一致并重扫正文。
 
 checkpoint 失败或不能写文件时停止累积工作，标记 BLOCKED。恢复任务时从磁盘读取文件，不依赖历史对话。
@@ -188,3 +188,8 @@ npm run check:topic -- <研究工作目录> --run <run-id> --stage report
 - 重要结论保留支持证据、反面证据、来源局限、假设和未知；不要把厂商自述或模型摘要升级为独立事实。
 - 不要求每条信息建立 Claim 对象，不默认构建实体图或统一可信度分数。
 
+
+
+## 研究指标
+
+运行 `npm run research:metrics -- <研究工作目录> --run <run-id>`，生成来源分布、日期新鲜度、发布者/域名集中度、Claim 字段覆盖、洞察详情覆盖和报告脚注/洞察 ID 对应关系的摘要。需要机器读取时使用 `--format json`；需要保存时增加 `--output derived/research-metrics.json`（路径相对研究工作目录，不能写入 `raw/original/`）。指标只描述结构化文件中可识别的数据，不生成综合质量分数，也不判断来源的真实性、独立性或对主张的支持关系。

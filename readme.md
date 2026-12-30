@@ -44,6 +44,8 @@ npm run research:run:init -- ./topics/<topic-slug> --run <run-id>
 每个阶段由 Agent 完成语义审核并将 Gate 结果写入 context.json.execution.gate_reviews；脚本只核对确定性条件，不替代语义审查。完整测试：
 
 ```sh
+npm run test:markdown
+npm run test:research-metrics
 npm run test:topic-consistency
 npm run test:research-workdir
 npm run test:report-quality
@@ -189,6 +191,20 @@ npm run pre-analyze:search -- "Snowflake micro-partition pruning"
 ```
 
 默认直接调用 OpenAI Embeddings API（`text-embedding-3-small`），也可配置其他兼容 API；不依赖 Ollama 或本地 Embedding 服务。标签生成复用 Smart Function 当前配置的模型（`SMART_FUNC_PROVIDER` 可选 `copilot` 或 `workbuddy`）；由当前 Agent 生成标签时，使用 `prepare` 导出批次并通过 `index --tags-from` 导入。索引位于 `.data/pre-analysis/index.sqlite`，不会修改源文件。详细配置和边界见[批量预分析说明](docs/pre-analysis.md)。
+
+## 研究指标
+
+对持续性研究生成可复核的过程指标，不需要额外数据服务：
+
+```sh
+# 默认使用 context.json 中的 active_run_id，输出 Markdown 摘要
+npm run research:metrics -- ./topics/<topic-slug>
+
+# 明确指定运行，输出 JSON 并保存到 derived/
+npm run research:metrics -- ./topics/<topic-slug> --run <run-id> --format json --output derived/research-metrics.json
+```
+
+统计来源类型/方向/日期分布、来源发布者集中度、Claim 的证据/反证/推理/决策字段覆盖、洞察详情覆盖，以及报告脚注和洞察 ID 的对应关系。指标只描述可从现有文件确定的信息，不计算研究质量总分，也不替代来源核对或 Gate 语义审查。仓库使用 `marked` 解析 GFM Markdown，避免用简单字符串切分误读带竖线的表格单元格。
 
 ## 引用检查
 

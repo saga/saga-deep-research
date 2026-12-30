@@ -17,6 +17,10 @@ jobs:
           node-version: 26.12.1
       - name: 安装依赖
         run: npm ci
+      - name: 测试 Markdown 结构解析
+        run: npm run test:markdown
+      - name: 测试研究指标
+        run: npm run test:research-metrics
       - name: 测试跨文件一致性
         run: npm run test:topic-consistency
       - name: 测试研究工作目录与阶段 Gate

@@ -1,7 +1,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),os=require("node:os"),path=require("node:path");
 const{REQUIRED_DIRECTORIES,initResearchWorkdir,gateResearchStage,verifyAllTopics,initResearchRun,recordCheckpoint}=require("./research-workdir");
 const{recordNoAiSlopReview,SEMANTIC_REVIEW_CRITERIA}=require("./check-no-ai-slop");
-function fixture(){const repoRoot=fs.mkdtempSync(path.join(os.tmpdir(),"research-workdir-"));fs.mkdirSync(path.join(repoRoot,".scripts"),{recursive:true});fs.copyFileSync(path.join(__dirname,"check-topic-consistency.js"),path.join(repoRoot,".scripts","check-topic-consistency.js"));fs.copyFileSync(path.join(__dirname,"check-report-quality.js"),path.join(repoRoot,".scripts","check-report-quality.js"));fs.copyFileSync(path.join(__dirname,"check-no-ai-slop.js"),path.join(repoRoot,".scripts","check-no-ai-slop.js"));return{repoRoot,workdir:"topics/test-topic",topicDir:path.join(repoRoot,"topics","test-topic")};}
+function fixture(){const repoRoot=fs.mkdtempSync(path.join(os.tmpdir(),"research-workdir-"));fs.mkdirSync(path.join(repoRoot,".scripts","lib"),{recursive:true});for(const name of ["check-topic-consistency.js","check-report-quality.js","check-no-ai-slop.js"])fs.copyFileSync(path.join(__dirname,name),path.join(repoRoot,".scripts",name));fs.cpSync(path.join(__dirname,"lib"),path.join(repoRoot,".scripts","lib"),{recursive:true});return{repoRoot,workdir:"topics/test-topic",topicDir:path.join(repoRoot,"topics","test-topic")};}
 function cleanup(root){fs.rmSync(root,{recursive:true,force:true});}
 test("首次初始化先创建 context.json，再建立全部标准子目录",()=>{const f=fixture(),r=initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir,title:"测试主题",question:"测试问题？"});assert.deepEqual(r.errors,[]);assert.equal(r.passed,true);const c=JSON.parse(fs.readFileSync(path.join(f.topicDir,"context.json"),"utf8"));assert.equal(c.context_id,"test-topic");assert.equal(c.topic.slug,"test-topic");assert.equal(c.topic.title,"测试主题");assert.equal(c.topic.question,"测试问题？");for(const d of REQUIRED_DIRECTORIES){assert.ok(fs.statSync(path.join(f.topicDir,d)).isDirectory());assert.ok(fs.existsSync(path.join(f.topicDir,d,".gitkeep")));}cleanup(f.repoRoot);});
 test("初始化可重复执行，但不会覆盖已有 context 内容",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});const p=path.join(f.topicDir,"context.json"),c=JSON.parse(fs.readFileSync(p,"utf8"));c.topic.title="已填写的主题";fs.writeFileSync(p,JSON.stringify(c));fs.rmSync(path.join(f.topicDir,"evidence"),{recursive:true});initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});assert.equal(JSON.parse(fs.readFileSync(p,"utf8")).topic.title,"已填写的主题");assert.ok(fs.existsSync(path.join(f.topicDir,"evidence",".gitkeep")));cleanup(f.repoRoot);});
@@ -18,6 +18,33 @@ test("checkpoint 写入日志并同步 run.json 与 context.json",()=>{const f=f
 test("关键阶段 checkpoint 没有已落盘文件路径时拒绝记录",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-needs-file"});assert.throws(()=>recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-needs-file",type:"analysis",summary:"只写在上下文里的分析"}),/必须通过 --path 登记/);cleanup(f.repoRoot);});
 test("checkpoint 拒绝越出研究工作目录的路径",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-safe"});assert.throws(()=>recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-safe",type:"source",summary:"越界测试",paths:["../../secrets.txt"]}),/越出研究工作目录/);cleanup(f.repoRoot);});
 
+
+
+test("窄范围分析少于三条洞察时，必须由 Gate 4 记录范围例外依据",()=>{
+ const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-narrow-insights"});
+ const runDir=path.join(f.topicDir,"runs","run-narrow-insights");
+ for(const name of ["analysis.md","claim-evidence-matrix.md","report-brief.md"])fs.writeFileSync(path.join(runDir,name),"分析产物");
+ fs.writeFileSync(path.join(runDir,"insight-map.md"),"| ID | 洞察命题 | 核心证据 | 详情定位 |\n|---|---|---|---|\n| I01 | 该窄问题只有一个主要机制需要验证 | S01 | I01 |\n");
+ recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-narrow-insights",type:"analysis",summary:"窄范围分析完成",paths:["runs/run-narrow-insights/analysis.md","runs/run-narrow-insights/claim-evidence-matrix.md","runs/run-narrow-insights/insight-map.md","runs/run-narrow-insights/report-brief.md"],now:new Date("2026-12-30T10:00:00.000Z")});
+ const contextPath=path.join(f.topicDir,"context.json"),ctx=JSON.parse(fs.readFileSync(contextPath,"utf8"));
+ ctx.execution.gate_reviews=[
+  {gate:"Gate 2",run_id:"run-narrow-insights",decision:"PASS",reviewed_at:"2026-12-30T09:00:00.000Z"},
+  {gate:"Gate 3",run_id:"run-narrow-insights",decision:"PASS",reviewed_at:"2026-12-30T09:05:00.000Z"},
+  {gate:"Gate 4",run_id:"run-narrow-insights",decision:"PASS",reviewed_at:"2026-12-30T10:05:00.000Z"}
+ ];
+ fs.writeFileSync(contextPath,JSON.stringify(ctx));
+ let result=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"analysis",runId:"run-narrow-insights"});
+ assert.equal(result.passed,false);
+ assert.ok(result.errors.some(item=>item.includes("insight_exception")));
+ ctx.execution.gate_reviews[2].insight_exception={
+  reason:"本轮只调查一个明确的协议兼容问题，没有多个相互独立的研究方向。",
+  scope_basis:"研究范围限定为单个宿主的单项功能，只有一个可由证据支持的综合洞察。"
+ };
+ fs.writeFileSync(contextPath,JSON.stringify(ctx));
+ result=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"analysis",runId:"run-narrow-insights"});
+ assert.equal(result.passed,true,JSON.stringify(result.errors));
+ cleanup(f.repoRoot);
+});
 
 test("analysis 阶段要求 Gate 2/3 先放行、Gate 4 在分析 checkpoint 后放行",()=>{
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-gate-order"});

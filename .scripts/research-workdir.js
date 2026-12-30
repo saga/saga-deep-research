@@ -3,7 +3,11 @@ const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypt
 const{sourceIndex,validateTopic,auditTopicRuns}=require("./check-topic-consistency");
 const{inspectReportQuality}=require("./check-report-quality");
 const{verifyNoAiSlopReview}=require("./check-no-ai-slop");
-const REQUIRED_DIRECTORIES=["raw/search-responses","raw/sources","raw/original","derived","evidence","analysis","runs"];
+const{
+  REQUIRED_DIRECTORIES, RUN_STATES, ACCEPTED_GATE_DECISIONS, LIFECYCLE_CONTRACT_VERSION,
+  CHECKPOINTS_REQUIRING_FILES, isWithin, isUtcIsoTimestamp
+}=require("./lib/research-contract");
+const{findMarkdownTable}=require("./lib/markdown");
 const CONTEXT_TEMPLATE={
   "schema_version": "1.0.0",
   "context_id": "sample-topic",
@@ -96,14 +100,10 @@ const CONTEXT_TEMPLATE={
     "open_questions": []
   }
 };
-const ACCEPTED_GATE_DECISIONS=new Set(["PASS","PASS_WITH_ACTIONS"]);
 const ARCHIVE_AUDIT_STATES=new Set(["captured","partial","restricted"]);
-const RUN_STATES=new Set(["planned","in_progress","completed","blocked","failed","cancelled"]);
-const LIFECYCLE_CONTRACT_VERSION="2.0.0";
-const CHECKPOINTS_REQUIRING_FILES=new Set(["plan","search","source","analysis","calculation","decision","scope","gate","report","handoff"]);
 const ACQUIRED_SOURCE_STATES=new Set(["已收集","已获取","已阅读","已核对","已核对原文","已复核","摘要已收集","受限"]);
 const STAGES=new Set(["init","intake","plan","sources","analysis","report","delivery"]);
-function inside(p,c){const r=path.relative(p,c);return r===""||(r!==".."&&!r.startsWith(".."+path.sep)&&!path.isAbsolute(r));}
+const inside=isWithin;
 function resolveWorkdir(repoRoot,input){const root=path.resolve(repoRoot),dir=path.resolve(root,input);if(!inside(root,dir)||dir===root)throw new Error("研究工作目录必须位于仓库内部，且不能是仓库根目录。");return dir;}
 function readJson(file,label){try{return JSON.parse(fs.readFileSync(file,"utf8"));}catch(e){throw new Error(label+" JSON 无法读取或解析："+e.message);}}
 function writeNewJson(file,value){const fd=fs.openSync(file,"wx");try{fs.writeFileSync(fd,JSON.stringify(value,null,2)+"\n","utf8");}finally{fs.closeSync(fd);}}
@@ -133,7 +133,9 @@ function journalHasType(runRoot,type) {
   return fs.existsSync(file)&&fs.readFileSync(file,"utf8").split(/\r?\n/).includes("- 类型："+type);
 }
 function insightRowCount(file) {
-  return fs.existsSync(file)?fs.readFileSync(file,"utf8").split(/\r?\n/).filter(line=>/^\s*\|\s*I\d{2,}\s*\|/.test(line)).length:0;
+  if(!fs.existsSync(file))return 0;
+  const table=findMarkdownTable(fs.readFileSync(file,"utf8"),headers=>headers.includes("ID")&&headers.includes("洞察命题"));
+  return table?table.rows.filter(row=>/^I\d{2,}$/.test(row.values[table.headers.indexOf("ID")]||"")).length:0;
 }
 function recordCheckpoint({repoRoot,workdir,runId,type,summary,details="",sourceIds=[],paths=[],now=new Date()}) {
   const topicDir=resolveWorkdir(repoRoot,workdir),bootstrap=verifyBootstrap({repoRoot,topicDir});
@@ -180,9 +182,6 @@ function requireCheckpoint(runRoot,types,errors,stage) {
 function verifyRunBootstrap({topicDir,runId}){const root=path.join(topicDir,"runs",runId),file=path.join(root,"run.json"),errors=[];if(!fs.existsSync(root)||!fs.statSync(root).isDirectory())errors.push("缺少运行目录：runs/"+runId);if(!fs.existsSync(file))errors.push("运行目录必须先创建 run.json：runs/"+runId+"/run.json");let run=null;if(fs.existsSync(file)){try{run=readJson(file,"run.json");if(run.run_id!==runId)errors.push("run.json.run_id 与目录名不一致。");}catch(e){errors.push(e.message);}}return{passed:errors.length===0,errors,runId,run};}
 function initResearchRun({repoRoot,workdir,runId,kind,scopeMode,now=new Date()}){const dir=resolveWorkdir(repoRoot,workdir),init=verifyBootstrap({repoRoot,topicDir:dir});if(init.errors.length)throw new Error("研究工作目录尚未通过初始化 Gate：\n"+init.errors.join("\n"));if(!runId||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(runId))throw new Error("必须提供合法的 --run <run-id>。");const cfile=path.join(dir,"context.json"),c=readJson(cfile,"context.json");c.execution=c.execution||{};c.execution.runs=Array.isArray(c.execution.runs)?c.execution.runs:[];const root=path.join(dir,"runs",runId),file=path.join(root,"run.json"),prev=c.execution.active_run_id||null,previous=c.execution.runs.find(x=>x.run_id===prev)||null;if(fs.existsSync(file)){const existing=readJson(file,"run.json");if(existing.run_id!==runId)throw new Error("已有 run.json 与目录名不一致。");if(!c.execution.runs.some(x=>x.run_id===runId))c.execution.runs.push({run_id:runId,path:"runs/"+runId+"/",manifest:"runs/"+runId+"/run.json",kind:existing.kind,status:existing.status,started_at:existing.started_at});c.execution.active_run_id=runId;c.handoff=c.handoff||{};c.handoff.current_run_id=runId;c.handoff.current_run_status=existing.status;writeJsonAtomic(cfile,c);ensureRunSupportFiles(dir,runId,{reconstructed:true});return verifyRunBootstrap({topicDir:dir,runId});}if(fs.existsSync(root)&&fs.readdirSync(root).length>0)throw new Error("运行目录已有文件但缺少 run.json；拒绝事后补建运行清单。");const runKind=kind||(previous?"rerun":"research"),mode=scopeMode||(previous?"reuse_existing":"new");if(!["research","rerun"].includes(runKind))throw new Error("--kind 只允许 research 或 rerun。");if(!["new","reuse_existing"].includes(mode))throw new Error("--scope-mode 只允许 new 或 reuse_existing。");if(mode==="reuse_existing"&&!previous)throw new Error("没有历史运行时不能使用 reuse_existing。");fs.mkdirSync(root,{recursive:true});const timestamp=now.toISOString(),date=timestamp.slice(0,10);writeNewJson(file,{schema_version:"1.0.0",lifecycle_contract:LIFECYCLE_CONTRACT_VERSION,run_id:runId,kind:runKind,status:"planned",started_at:timestamp,completed_at:null,previous_run:previous?{run_id:prev,path:previous.path||("runs/"+prev+"/"),preserved_as:"前序运行；不覆盖原始资料和交付物"}:null,scope:{mode,confirmed_by_user:false,rationale:mode==="reuse_existing"?"沿用既有已确认范围作为执行假设；不是本轮重新确认。实质范围变化必须重新确认。":"新建研究运行；用户给出的范围写入 context.json，不将脚本推断视为用户确认。"},execution:{model_tiers:{flash:null,normal:null,power:null},model_tiers_note:null,actual_execution:null,limits:[]},outputs:[],archive_audit:{status:"not_captured",note:"研究资料获取后，按来源索引与原始材料保存规则更新。"}});c.status="in_progress";c.updated_at=date;c.execution.active_run_id=runId;c.execution.runs.push({run_id:runId,path:"runs/"+runId+"/",manifest:"runs/"+runId+"/run.json",kind:runKind,status:"planned",started_at:timestamp,previous_run:previous?{run_id:prev,path:previous.path||("runs/"+prev+"/")}:null,scope:{mode,confirmed_by_user:false},outputs:[]});c.handoff=c.handoff||{};c.handoff.current_run_id=runId;c.handoff.current_run_status="planned";writeJsonAtomic(cfile,c);ensureRunSupportFiles(dir,runId);return verifyRunBootstrap({topicDir:dir,runId});}
 function gateRecord(c,name,runId){const records=c.execution&&c.execution.gate_reviews||[];const found=records.filter(x=>x&&x.gate===name&&(!runId||x.run_id===runId));return found[found.length-1]||null;}
-function isUtcIsoTimestamp(value){
-  return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)&&Number.isFinite(Date.parse(value));
-}
 function requireGateDecisions(c,names,runId,errors){
   for(const name of names){
     const last=gateRecord(c,name,runId);
@@ -225,12 +224,19 @@ function requireGateAfterGate(c,laterName,earlierName,runId,errors){
 }
 function meaningful(v){return typeof v==="string"&&!!v.trim()&&!["在此填写","用一到三句话","说明问题产生","说明研究结果将用于"].some(x=>v.includes(x));}
 function resolveRun(dir,id,errors){if(!id){errors.push("此阶段必须通过 --run 指定 run-id。");return null;}if(!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)){errors.push("run-id 格式非法："+id);return null;}const root=path.join(dir,"runs",id),file=path.join(root,"run.json");if(!fs.existsSync(file)){errors.push("运行目录缺少 run.json："+path.relative(dir,file));return null;}let run;try{run=readJson(file,"run.json");}catch(e){errors.push(e.message);return null;}if(run.run_id!==id)errors.push("run.json.run_id 与目录名不一致。");if(!RUN_STATES.has(run.status))errors.push("run.json.status 无效："+run.status);return{id,root,run};}
-function gateResearchStage({repoRoot,workdir,stage,runId=null}){const dir=resolveWorkdir(repoRoot,workdir),boot=verifyBootstrap({repoRoot,topicDir:dir}),errors=[...boot.errors],c=boot.context;if(!c||errors.length)return{passed:false,errors};if(!STAGES.has(stage))return{passed:false,errors:["未知 Gate 阶段："+stage]};if(stage==="init")return{passed:true,errors:[]};if(stage==="intake")for(const field of ["title","question","decision_or_use"])if(!meaningful((c.topic||{})[field]))errors.push("intake 未完成：topic."+field+" 仍为空或模板占位内容。");let run=null;if(["plan","sources","analysis","report","delivery"].includes(stage))run=resolveRun(dir,runId||c.execution.active_run_id,errors);
+function gateResearchStage({repoRoot,workdir,stage,runId=null}){const dir=resolveWorkdir(repoRoot,workdir),boot=verifyBootstrap({repoRoot,topicDir:dir}),errors=[...boot.errors],warnings=[],c=boot.context;if(!c||errors.length)return{passed:false,errors};if(!STAGES.has(stage))return{passed:false,errors:["未知 Gate 阶段："+stage]};if(stage==="init")return{passed:true,errors:[]};if(stage==="intake")for(const field of ["title","question","decision_or_use"])if(!meaningful((c.topic||{})[field]))errors.push("intake 未完成：topic."+field+" 仍为空或模板占位内容。");let run=null;if(["plan","sources","analysis","report","delivery"].includes(stage))run=resolveRun(dir,runId||c.execution.active_run_id,errors);
 if(stage==="plan"){const p=c.research_plan||{};for(const field of ["questions","directions","success_criteria","deliverables"])if(!Array.isArray(p[field])||!p[field].length)errors.push("研究计划缺少非空字段：research_plan."+field);if(Array.isArray(p.deliverables))for(const[i,x]of p.deliverables.entries())if(!x||!x.type||!x.path)errors.push("research_plan.deliverables["+i+"] 必须包含 type 和 path。");requireGateDecisions(c,["Gate 0","Gate 1"],run&&run.id,errors);if(run){for(const name of ["research-journal.md","decision-log.md"])if(!fs.existsSync(path.join(run.root,name)))errors.push("运行缺少持久化文件："+name);requireCheckpoint(run.root,["plan"],errors,"plan");checkGateCheckpointOrder(c,["Gate 0","Gate 1"],run.id,run.root,"plan","after",errors);}}
 if(run&&stage==="sources"){const index=path.join(run.root,"source-index.md");if(!fs.existsSync(index))errors.push("运行目录缺少 source-index.md。");else{const md=fs.readFileSync(index,"utf8"),warnings=[],lines=md.split(/\r?\n/);sourceIndex(md,errors,warnings,dir);const h=lines.findIndex(x=>x.trim().startsWith("|")&&x.includes("ID")&&x.includes("状态"));if(h>=0){const heads=lines[h].trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(x=>x.trim());for(const col of ["原始内容路径","捕获元数据","归档状态","内容表示","派生内容路径"])if(!heads.includes(col))errors.push("source-index.md 缺少必需列："+col);const sc=heads.indexOf("状态"),pc=heads.indexOf("原始内容路径"),ac=heads.indexOf("归档状态"),rc=heads.indexOf("内容表示"),dc=heads.indexOf("派生内容路径");for(const line of lines.slice(h+2)){if(!line.trim().startsWith("|"))break;const cells=line.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(x=>x.trim());if(!ACQUIRED_SOURCE_STATES.has((cells[sc]||"").replace(/[（(].*$/,"").trim()))continue;const archive=cells[ac]||"",raw=cells[pc]||"",representation=(cells[rc]||"").trim(),derived=(cells[dc]||"").trim(),hasDerived=derived&&derived!=="—"&&derived!=="-";const modelTranscription=["model_transcription","model_summary"].includes(representation);if(archive!=="missing_legacy"&&(!raw||raw==="—"||raw==="-")&&!(archive==="not_captured"&&modelTranscription&&hasDerived))errors.push("已获取来源必须登记原始内容路径；模型转写需标记 not_captured 并提供派生内容路径，历史缺档必须标记 missing_legacy："+(cells[0]||"未知 ID"));}}}requireGateDecisions(c,["Gate 2","Gate 3"],run.id,errors);requireCheckpoint(run.root,["search","source"],errors,"sources");checkGateCheckpointOrder(c,["Gate 2","Gate 3"],run.id,run.root,"source","after",errors);}
 if(run&&stage==="analysis"){
   for(const name of ["analysis.md","claim-evidence-matrix.md","insight-map.md","report-brief.md"])if(!fs.existsSync(path.join(run.root,name)))errors.push("运行缺少分析持久化产物："+name);
-  if(insightRowCount(path.join(run.root,"insight-map.md"))<3)errors.push("洞察图少于 3 条实质洞察；窄问题例外必须由 Gate 明确说明。");
+  const insightCount=insightRowCount(path.join(run.root,"insight-map.md"));
+  if(insightCount===0)errors.push("洞察图至少需要一条可追溯洞察。");
+  else if(insightCount<3){
+    const gate4=gateRecord(c,"Gate 4",run.id),exception=gate4&&gate4.insight_exception;
+    if(!exception||!meaningful(exception.reason)||String(exception.reason).trim().length<20||!meaningful(exception.scope_basis)||String(exception.scope_basis).trim().length<20){
+      errors.push("洞察图只有 "+insightCount+" 条；Gate 4 必须记录 insight_exception.reason 和 insight_exception.scope_basis（各至少 20 个字符），说明范围为何不需要三条洞察。");
+    }
+  }
   requireCheckpoint(run.root,["analysis"],errors,"analysis");
   requireGateDecisions(c,["Gate 2","Gate 3","Gate 4"],run.id,errors);
   checkGateCheckpointOrder(c,["Gate 2","Gate 3"],run.id,run.root,"analysis","before",errors);
@@ -246,7 +252,7 @@ if(run&&stage==="report"){
   checkGateCheckpointOrder(c,["Gate 2","Gate 3"],run.id,run.root,"analysis","before",errors);
   checkGateCheckpointOrder(c,["Gate 4"],run.id,run.root,"report","before",errors);
   checkGateCheckpointOrder(c,["Gate 5"],run.id,run.root,"report","after",errors);
-  const quality=inspectReportQuality({topicDir:dir,runId:run.id});errors.push(...quality.errors.map(item=>"报告质量 Gate："+item));const slop=verifyNoAiSlopReview({reportPath:path.join(run.root,"report.md"),recordPath:path.join(run.root,"no-ai-slop-review.json"),requireSemanticEvidence:run.run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION});errors.push(...slop.errors.map(item=>"no-ai-slop Gate："+item));const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id,stage:"report"});errors.push(...check.errors.map(x=>"跨文件一致性检查失败："+x));}
+  const quality=inspectReportQuality({topicDir:dir,runId:run.id});errors.push(...quality.errors.map(item=>"报告质量 Gate："+item));warnings.push(...(quality.warnings||[]).map(item=>"报告质量提示："+item));const slop=verifyNoAiSlopReview({reportPath:path.join(run.root,"report.md"),recordPath:path.join(run.root,"no-ai-slop-review.json"),requireSemanticEvidence:run.run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION});errors.push(...slop.errors.map(item=>"no-ai-slop Gate："+item));const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id,stage:"report"});errors.push(...check.errors.map(x=>"跨文件一致性检查失败："+x));}
 if(run&&stage==="delivery"){
   if(run.run.status!=="completed")errors.push("run.json.status 必须为 completed，当前为："+run.run.status);
   if(c.status!=="completed")errors.push("context.json.status 必须为 completed，当前为："+c.status);
@@ -265,7 +271,7 @@ if(run&&stage==="delivery"){
   const handoff=journalCheckpointTimes(run.root,"handoff").slice(-1)[0],completedAt=Date.parse(run.run.completed_at||"");
   if(Number.isFinite(handoff)&&Number.isFinite(completedAt)&&completedAt<handoff)errors.push("completed_at 早于最后 handoff checkpoint。");
   const slop=verifyNoAiSlopReview({reportPath:path.join(run.root,"report.md"),recordPath:path.join(run.root,"no-ai-slop-review.json"),requireSemanticEvidence:run.run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION});errors.push(...slop.errors.map(item=>"no-ai-slop Gate："+item));const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id,stage:"delivery"});errors.push(...check.errors.map(x=>"跨文件一致性检查失败："+x));}
-return{passed:errors.length===0,errors,runId:run&&run.id};}
+return{passed:errors.length===0,errors,warnings,runId:run&&run.id};}
 function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   const dir=resolveWorkdir(repoRoot,workdir),root=path.join(dir,"runs",runId),file=path.join(root,"run.json");
   if(!fs.existsSync(file))throw new Error("找不到运行清单："+file);

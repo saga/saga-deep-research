@@ -42,3 +42,71 @@ test("紧凑洞察索引要求每条洞察保留完整详情字段",()=>{
  const invalid=valid.replace("- 反证/替代解释：仍有其他可能机制。","");
  assert.ok(parseInsightMap(invalid).errors.some(x=>x.includes("反证/替代解释")));
 });
+
+
+test("少于原有段落/因果阈值或较高列表占比只产生提示，不阻断报告",()=>{
+ const f=fixture();
+ const report=[
+  "# 短报告",
+  "## 核心结论",
+  "1. 判断一。",
+  "2. 判断二。",
+  "## 综合分析与洞察",
+  "I01 的解释。",
+  "| 项目 | 取舍 |",
+  "|---|---|",
+  "| A | B |",
+  "",
+  "| 项目 | 风险 |",
+  "|---|---|",
+  "| C | D |",
+  "",
+  "| 项目 | 影响 |",
+  "|---|---|",
+  "| E | F |",
+  "",
+  "| 项目 | 结论 |",
+  "|---|---|",
+  "| G | H |",
+  "## 参考来源",
+  "[^S01]: 来源。"
+ ].join("\n\n");
+ fs.writeFileSync(path.join(f.runDir,"report.md"),report);
+ const result=inspectReportQuality(f);
+ assert.equal(result.passed,true,JSON.stringify(result.errors));
+ assert.ok(result.warnings.some(item=>item.includes("少于 6 段")));
+ assert.ok(result.warnings.some(item=>item.includes("少于 5 次")));
+ assert.ok(result.warnings.some(item=>item.includes("比例较高")));
+ fs.rmSync(f.topicDir,{recursive:true,force:true});
+});
+
+test("窄范围研究的一到两条洞察不被报告质量脚本硬性拒绝",()=>{
+ const f=fixture();
+ const map=[
+  "| ID | 洞察命题 | 核心证据 | 详情定位 |",
+  "|---|---|---|---|",
+  "| I01 | 关键问题只有一个主要机制需要解释 | S01 | 详情 I01 |",
+  "",
+  "### I01 核心机制",
+  "- 反证/替代解释：仍可能存在其他局部原因。",
+  "- 推理连接：当前证据指向同一个主要机制。",
+  "- 决策含义：先针对该机制进行核验。",
+  "- 置信边界：结论只适用于本次窄范围问题。"
+ ].join("\n");
+ fs.writeFileSync(path.join(f.runDir,"insight-map.md"),map);
+ const report=[
+  "# 报告",
+  "## 核心结论",
+  "1. 当前范围内存在一个主要机制。",
+  "## 综合分析",
+  "该机制得到来源支持，但仍有边界。",
+  "## 参考来源",
+  "[^S01]: 来源。"
+ ].join("\n\n");
+ fs.writeFileSync(path.join(f.runDir,"report.md"),report);
+ const result=inspectReportQuality(f);
+ assert.equal(result.passed,true,JSON.stringify(result.errors));
+ assert.equal(result.metrics.insightCount,1);
+ assert.ok(result.warnings.some(item=>item.includes("只有 1 条洞察")));
+ fs.rmSync(f.topicDir,{recursive:true,force:true});
+});

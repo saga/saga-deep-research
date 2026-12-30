@@ -47,7 +47,7 @@ description: 将研究发现组织成直接、清晰、有来源依据的结论�
 2. 删掉套话、空泛大词、伪洞察铺垫、含糊归因、机械二元对立、装饰性排版和假深刻收尾；不把每段磨成整齐划一的模板。
 3. 完成 `eval.md` 自检后，将八项语义检查逐项写入 `no-ai-slop-eval.json`，每项写明 `pass`/`not_applicable` 和可复查依据，并记录审查者、审查独立性、UTC 审查时间和报告 SHA-256。随后运行 `npm run check:no-ai-slop -- <report.md> --record <run 目录>/no-ai-slop-review.json --eval-evidence <run 目录>/no-ai-slop-eval.json`。新运行不得只使用 `--eval-passed`；它仅用于兼容旧运行，不能作为新运行的语义审查证据。报告再改任何内容都要重新执行本节流程。
 4. What changed 改动说明写入回复或 `decision-log.md` / 研究日志，不追加进报告正文。
-5. 修改后重新运行 `npm run check:citations -- <报告.md>` 和报告质量检查（持续性研究运行 `npm run check:report-quality -- <研究工作目录> --run <run-id>` 及对应阶段 `gate:research`），确认引用与论证结构没有被改坏。
+5. 修改后重新运行 `npm run check:citations -- <报告.md>` 和报告质量检查（持续性研究运行 `npm run check:report-quality -- <研究工作目录> --run <run-id>` 及对应阶段 `gate:research`），确认引用与论证结构没有被改坏。报告段落数量、因果提示词和结构化内容占比仅是诊断提示；不要为了达到计数阈值扩写报告，论证质量由 Gate 5 判断。
 
 ## 写作前的反流水账检查
 

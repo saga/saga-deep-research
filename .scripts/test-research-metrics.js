@@ -1,0 +1,95 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  analyzeSources,
+  analyzeClaims,
+  analyzeInsights,
+  analyzeReport,
+  parseIsoDate,
+  median
+} = require("./research-metrics");
+
+const sources = [
+  "| ID | 标题 | 发布者 | 类型 | 日期 / 版本 | URL | 方向 | 状态 | 原始内容路径 | 归档状态 | 内容表示 | 派生内容路径 |",
+  "|---|---|---|---|---|---|---|---|---|---|---|---|",
+  "| S01 | 官方公告 | OpenAI | 官方文档 | 2026-12-01 | https://openai.com/docs/a | agent | 已核对 | raw/a.md | complete | http_raw_bytes | — |",
+  "| S02 | 独立分析 | Example Research | 第三方研究 | 2026-09-01 | https://example.org/report | agent | 已阅读 | raw/b.md | partial | tool_verbatim | — |",
+  "| S03 | 后续报道 | OpenAI | 新闻 | — | https://openai.com/news | finance | 已收集 | raw/c.md | complete | official_native_document | — |"
+].join("\n");
+
+const claims = [
+  "| Claim ID | 主张 | 支持来源与定位 | 反证/替代解释 | 推理连接 | 决策含义 | 置信边界/缺口 |",
+  "|---|---|---|---|---|---|---|",
+  "| C01 | 支持跨来源判断 | S01、S02 | 存在其他解释 | 来源互相印证 | 影响决策 | 仍有范围限制 |",
+  "| C02 | 另一个主张 | — | — | — | — | — |"
+].join("\n");
+
+const insights = [
+  "| ID | 洞察命题 | 核心证据 | 详情定位 |",
+  "|---|---|---|---|",
+  "| I01 | 来源覆盖并不等于证据独立 | S01、S02 | 详情 I01 |",
+  "",
+  "### I01 来源集中度",
+  "- 反证/替代解释：两家机构仍可能使用相同数据。",
+  "- 推理连接：来源数量不能反映来源独立性。",
+  "- 决策含义：核实底层数据来源。",
+  "- 置信边界：当前样本有限。"
+].join("\n");
+
+test("来源指标统计日期、重复 URL、方向和发布者集中度", () => {
+  const result = analyzeSources(sources, "2026-12-30");
+  assert.equal(result.available, true);
+  assert.equal(result.total, 3);
+  assert.equal(result.freshness.datedCount, 2);
+  assert.equal(result.freshness.missingDateCount, 1);
+  assert.equal(result.directionDistribution.agent, 2);
+  assert.equal(result.publisherDiversity.uniqueDomains, 2);
+  assert.equal(result.publisherDiversity.topPublisherOrDomainShare, 0.667);
+  assert.ok(result.warnings.some(item => item.includes("超过一半")));
+});
+
+test("Claim 指标统计证据来源数和分析字段覆盖率", () => {
+  const result = analyzeClaims(claims);
+  assert.equal(result.available, true);
+  assert.equal(result.total, 2);
+  assert.equal(result.withoutSupportCount, 1);
+  assert.equal(result.averageSupportingSourcesPerClaim, 1);
+  assert.equal(result.fieldCoverage.counterEvidence, 0.5);
+  assert.equal(result.fieldCoverage.reasoning, 0.5);
+  assert.equal(result.fieldCoverage.decisionImplication, 0.5);
+  assert.equal(result.fieldCoverage.confidenceBoundary, 0.5);
+});
+
+test("洞察指标只统计可见详情字段，不替代语义质量", () => {
+  const result = analyzeInsights(insights);
+  assert.equal(result.available, true);
+  assert.equal(result.total, 1);
+  assert.equal(result.withDetailSectionCount, 1);
+  assert.equal(result.detailFieldCoverage["反证/替代解释"], 1);
+  assert.equal(result.detailFieldCoverage["置信边界"], 1);
+});
+
+test("报告指标核对脚注和洞察 ID 与索引的对应", () => {
+  const report = [
+    "# 报告",
+    "",
+    "结论引用来源[^S01]，并解释洞察 I01。",
+    "",
+    "## 参考来源",
+    "",
+    "[^S01]: OpenAI 官方文档。"
+  ].join("\n");
+  const result = analyzeReport(report, new Set(["S01", "S02"]), new Set(["I01", "I02"]));
+  assert.equal(result.available, true);
+  assert.equal(result.uniqueSourceCitations, 1);
+  assert.deepEqual(result.missingFootnoteDefinitions, []);
+  assert.deepEqual(result.citationsNotInSourceIndex, []);
+  assert.equal(result.insightIdUsageCoverage, 0.5);
+});
+
+test("日期只接受有效 ISO 日期，median 保留一位小数", () => {
+  assert.equal(parseIsoDate("2026-02-29"), null);
+  assert.equal(parseIsoDate("2026/12/30"), "2026-12-30");
+  assert.equal(median([1, 3, 8]), 3);
+  assert.equal(median([1, 2, 8, 9]), 5);
+});
