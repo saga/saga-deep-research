@@ -178,10 +178,11 @@ test("普通单轮研究无需 Gate 6、Advisor 或语义自评 JSON 也可 comp
  const result=completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",now:new Date("2026-12-30T13:00:00.000Z")});
  assert.equal(result.passed,true);
  const completedRun=JSON.parse(fs.readFileSync(runPath,"utf8"));
- assert.equal(completedRun.status,"completed");assert.equal(completedRun.execution.model_tiers.power.call_count,1);
- assert.deepEqual(completedRun.execution.model_tiers.power.providers,["workbuddy"]);
- assert.deepEqual(completedRun.execution.model_tiers.power.requested_models,["minimax-m4"]);
- assert.equal(completedRun.execution.model_tiers.flash.call_count,1);assert.deepEqual(completedRun.execution.model_tiers.flash.providers,["copilot"]);assert.deepEqual(completedRun.execution.model_tiers.flash.requested_models,["copilot-fast-model"]);
+ assert.equal(completedRun.status,"completed");
+ assert.equal(completedRun.execution.model_tiers.power,null,"未启用 Advisor 时不应产生 Power 调用");
+ assert.equal(completedRun.execution.model_tiers.flash.call_count,1);
+ assert.deepEqual(completedRun.execution.model_tiers.flash.providers,["copilot"]);
+ assert.deepEqual(completedRun.execution.model_tiers.flash.requested_models,["copilot-fast-model"]);
  cleanup(f.repoRoot);
 });
 
