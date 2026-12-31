@@ -58,9 +58,6 @@ function result() {
       },
     ],
     convergence: {
-      coreDirections: ["核心机制与能力"],
-      supportingDirections: ["失败与边界"],
-      deferredDirections: [],
       overlapToRemove: ["将功能清单与机制分析合并，避免重复"],
       successCriteria: ["每个核心结论都有可追溯证据", "至少分析一类失败条件"],
       stopConditions: ["新增资料不再改变核心判断", "关键证据缺口已明确披露"],
@@ -75,7 +72,6 @@ function result() {
     }],
     assumptions: ["公开资料覆盖度足以支持第一轮探索"],
     unresolvedQuestions: ["目标用户是否有特定地域限制？"],
-    confidence: 0.82,
   };
 }
 
