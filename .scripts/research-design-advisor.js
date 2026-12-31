@@ -193,9 +193,9 @@ async function runResearchDesignAdvisor({
     started_at: startedAt,
     human_or_host_review_required: true,
     advisor_call_budget: callBudget,
+    model_call_attempted: false,
     gate_decision: null,
   };
-  let modelCallAttempted = false;
   async function persist(record) {
     record.completed_at = new Date().toISOString();
     record.duration_ms = Date.now() - started;
@@ -220,6 +220,7 @@ async function runResearchDesignAdvisor({
         input_ref: planFile,
         input_sha256: record.plan_sha256,
         context_sha256: record.context_sha256,
+        design_context_sha256: record.design_context_sha256,
         output_ref: outputFile,
         reason: record.reason || null,
       },
@@ -252,7 +253,6 @@ async function runResearchDesignAdvisor({
     ],
   };
   try {
-    modelCallAttempted = true;
     recordBase.model_call_attempted = true;
     const result = RESEARCH_DESIGN_SCHEMA.parse(await smartFuncImpl({
       prompt: PROMPT + "\n\nWorker/Advisor 配对：" + JSON.stringify(config.modelPair),
