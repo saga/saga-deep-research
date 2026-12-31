@@ -217,7 +217,8 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
     { type: "insight-map", path: "runs/run-strict/insight-map.md" },
     { type: "report-brief", path: "runs/run-strict/report-brief.md" },
     { type: "no-ai-slop-review", path: "runs/run-strict/no-ai-slop-review.json" },
-    { type: "report-advisor-review", path: "runs/run-strict/report-advisor-review.json" }
+    { type: "report-advisor-review", path: "runs/run-strict/report-advisor-review.json" },
+    { type: "research-design-advisor-review", path: "runs/run-strict/research-design-advisor-review.json" }
   ];
   const run = {
     lifecycle_contract: "2.1.0",
@@ -279,6 +280,39 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
     ...(gate === "Gate 5" ? { reviewed_report_sha256: reportHash } : {})
   }));
   fs.writeFileSync(contextPath, JSON.stringify(context));
+
+  const designReviewPath = "runs/run-strict/research-design-advisor-review.json";
+  const planFile = path.join(runRoot, "research-plan.md");
+  const planHash = require("node:crypto").createHash("sha256").update(fs.readFileSync(planFile)).digest("hex");
+  const designCompletedAt = "2026-12-30T08:25:00.000Z";
+  const { designContextSha256 } = require("./research-design-advisor");
+  const designContextHash = designContextSha256(JSON.parse(fs.readFileSync(contextPath, "utf8")));
+  fs.writeFileSync(path.join(d.topicDir, designReviewPath), JSON.stringify({
+    schema_version: "1.0.0",
+    status: "skipped",
+    execution_policy: "preferred",
+    model_call_attempted: false,
+    reason: "测试环境没有配置 Research Design Advisor",
+    plan_file: "runs/run-strict/research-plan.md",
+    plan_sha256: planHash,
+    context_file: "context.json",
+    design_context_sha256: designContextHash,
+    created_at: "2026-12-30T08:24:00.000Z",
+    started_at: "2026-12-30T08:24:00.000Z",
+    completed_at: designCompletedAt
+  }));
+  fs.appendFileSync(path.join(runRoot, "execution-events.jsonl"), JSON.stringify({
+    event_type: "model_task",
+    task_type: "research-design-advisor",
+    task_id: "research-design-advisor",
+    status: "skipped",
+    model_call_attempted: false,
+    execution_policy: "preferred",
+    input_ref: "runs/run-strict/research-plan.md",
+    input_sha256: planHash,
+    output_ref: designReviewPath,
+    completed_at: designCompletedAt
+  }) + "\n");
 
   let result = auditTopicRuns(d);
   assert.deepEqual(result.errors, []);
