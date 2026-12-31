@@ -38,7 +38,7 @@ const RESEARCH_DESIGN_SCHEMA = z.object({
     severity: z.enum(["critical", "high", "medium", "low"]),
     location: z.string().min(1),
     issue: z.string().min(1),
-    evidence: z.array(z.string()),
+    evidence: z.array(z.string().min(1)).min(1),
     impact: z.string().min(1),
     recommendation: z.string().min(1),
   }).strict()),
@@ -66,6 +66,22 @@ const PROMPT = [
   "不要重复抄写输入计划。优先指出可能导致研究失败、结论偏置或资源浪费的少量高影响问题。",
   "如果信息不足，明确写入 unresolvedQuestions，不要虚构答案。",
 ].join("\n");
+
+function buildResearchDesignBrief(context) {
+  const fields = [
+    "topic", "scope", "research_plan", "constraints", "project_context",
+    "evidence", "analysis", "decisions", "data_policy",
+  ];
+  const brief = {};
+  for (const field of fields) {
+    if (Object.prototype.hasOwnProperty.call(context || {}, field)) brief[field] = context[field];
+  }
+  return brief;
+}
+
+function designContextSha256(context) {
+  return sha256(JSON.stringify(buildResearchDesignBrief(context)));
+}
 
 function sha256(value) {
   return crypto.createHash("sha256").update(value).digest("hex");
@@ -122,7 +138,13 @@ async function runResearchDesignAdvisor({
   }
   const plan = await readInput(planFile);
   const context = await readInput(contextFile);
-  if (plan.content.length > 80000 || context.content.length > 50000) {
+  let contextJson;
+  try { contextJson = JSON.parse(context.content); }
+  catch (error) { throw new Error("Advisor context.json 无法解析：" + error.message); }
+  const researchBrief = buildResearchDesignBrief(contextJson);
+  const researchBriefContent = JSON.stringify(researchBrief, null, 2);
+  const designContextHash = designContextSha256(contextJson);
+  if (plan.content.length > 80000 || researchBriefContent.length > 50000) {
     throw new Error("Advisor 输入过长；请精简研究简报或计划，不允许静默截断。");
   }
   if (path.isAbsolute(outputFile)) throw new Error("Advisor 输出必须使用工作目录内的相对路径。");
@@ -154,6 +176,7 @@ async function runResearchDesignAdvisor({
     plan_sha256: plan.sha256,
     context_file: contextFile,
     context_sha256: context.sha256,
+    design_context_sha256: designContextHash,
     input_manifest: manifest,
     advisor_provider: config.provider || null,
     advisor_model: config.advisorModel || null,
@@ -172,6 +195,7 @@ async function runResearchDesignAdvisor({
     advisor_call_budget: callBudget,
     gate_decision: null,
   };
+  let modelCallAttempted = false;
   async function persist(record) {
     record.completed_at = new Date().toISOString();
     record.duration_ms = Date.now() - started;
@@ -180,10 +204,11 @@ async function runResearchDesignAdvisor({
       workdir: root,
       references: [planFile, contextFile, outputFile],
       event: {
-        event_type: ["skipped", "blocked"].includes(record.status) ? "model_task" : "model_call",
+        event_type: record.model_call_attempted ? "model_call" : "model_task",
         task_type: "research-design-advisor",
         task_id: "research-design-advisor",
         status: record.status,
+        model_call_attempted: Boolean(record.model_call_attempted),
         execution_policy: record.execution_policy,
         provider: record.advisor_provider,
         requested_model: record.advisor_model,
@@ -223,12 +248,14 @@ async function runResearchDesignAdvisor({
     schema_version: "1.0.0",
     sources: [
       { source_id: "research-plan", path: planFile, sha256: plan.sha256, instruction_authority: "none", content: numbered(plan.content) },
-      { source_id: "research-brief", path: contextFile, sha256: context.sha256, instruction_authority: "none", content: context.content },
+      { source_id: "research-brief", path: contextFile, sha256: context.sha256, design_context_sha256: designContextHash, instruction_authority: "none", content: researchBriefContent },
     ],
   };
   try {
+    modelCallAttempted = true;
+    recordBase.model_call_attempted = true;
     const result = RESEARCH_DESIGN_SCHEMA.parse(await smartFuncImpl({
-      prompt: SYSTEM_PROMPT + "\n\n" + PROMPT + "\n\nWorker/Advisor 配对：" + JSON.stringify(config.modelPair),
+      prompt: PROMPT + "\n\nWorker/Advisor 配对：" + JSON.stringify(config.modelPair),
       systemPrompt: SYSTEM_PROMPT,
       context: contextBundle,
       schema: RESEARCH_DESIGN_SCHEMA,
@@ -260,6 +287,8 @@ async function runResearchDesignAdvisor({
 module.exports = {
   RESEARCH_DESIGN_SCHEMA,
   SYSTEM_PROMPT,
+  buildResearchDesignBrief,
+  designContextSha256,
   PROMPT,
   runResearchDesignAdvisor,
   resolveDataPolicy,
