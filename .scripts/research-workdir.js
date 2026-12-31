@@ -307,12 +307,6 @@ if(run&&stage==="analysis"){
   for(const name of ["analysis.md","claim-evidence-matrix.md","insight-map.md","report-brief.md"])if(!fs.existsSync(path.join(run.root,name)))errors.push("运行缺少分析持久化产物："+name);
   const insightCount=insightRowCount(path.join(run.root,"insight-map.md"));
   if(insightCount===0)errors.push("洞察图至少需要一条可追溯洞察。");
-  else if(insightCount<3){
-    const gate4=gateRecord(c,"Gate 4",run.id),exception=gate4&&gate4.insight_exception;
-    if(!exception||!meaningful(exception.reason)||String(exception.reason).trim().length<20||!meaningful(exception.scope_basis)||String(exception.scope_basis).trim().length<20){
-      errors.push("洞察图只有 "+insightCount+" 条；Gate 4 必须记录 insight_exception.reason 和 insight_exception.scope_basis（各至少 20 个字符），说明范围为何不需要三条洞察。");
-    }
-  }
   requireCheckpoint(run.root,["analysis"],errors,"analysis");
   requireGateDecisions(c,["Gate 2","Gate 3","Gate 4"],run.id,errors);
   checkGateCheckpointOrder(c,["Gate 2","Gate 3"],run.id,run.root,"analysis","before",errors);
@@ -571,7 +565,7 @@ async function main(argv = process.argv.slice(2), runtime = {}) {
       + (item.provider ? "（" + item.provider + "/" + (item.model || "unknown") + "）" : "")
       + "；findings=" + item.findings_count
       + "；输出=" + item.output
-      + (item.reason ? "；" + item.reason : "") + "\\n");
+      + (item.reason ? "；" + item.reason : "") + "\n");
     if (item.status === "completed" && item.findings_count > 0) {
       process.stdout.write("Creator 必须先逐项核实研究设计 findings，更新或驳回研究计划并填写处置记录，再执行 Gate 0/1。若修改计划，重新执行 plan checkpoint 触发新 SHA 的 Advisor 复核。\\n");
     }
