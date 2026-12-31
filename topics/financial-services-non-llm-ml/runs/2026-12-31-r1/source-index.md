@@ -63,6 +63,7 @@
 | S55 | MLE-bench 排行榜（2026 读数） | mlebench.com | 2026 | 排行榜 | C3-L1 | L5 厂商材料/二手解读 | 摘要已收集 | not_captured | model_transcription | — | WebSearch(lite, count=8), 2026-12-31 | derived/search-transcriptions/SR-07.md | https://www.mlebench.com/ | 转录显示 2026 榜单前列约 60% 以上（Famou-Agent 2.0 64.4% 等），与 S05 的 2024-10 论文口径不可直接对比；数字未核验 |
 | S56 | AI打榜，打的是什么？ | 钛媒体 | 2026-02-03 | 媒体调查 | C3-L1,S1 | L5 厂商材料/二手解读 | 摘要已收集 | not_captured | model_transcription | — | WebSearch(lite, count=8), 2026-12-31 | derived/search-transcriptions/SR-07.md | https://www.tmtpost.com/7949939.html | Disarray 77.78 分争议、榜单使用拆分公开数据集、完整提交算力成本数万美元耗时数周；数字未核验 |
 | S57 | MLE-Bench（清洁赛道与 2026 分数记录） | 百度百科 | 2026-03-23 | 二手条目 | C3-L1 | L5 厂商材料/二手解读 | 摘要已收集 | not_captured | model_transcription | — | WebSearch(lite, count=8), 2026-12-31 | derived/search-transcriptions/SR-07.md | https://baike.baidu.com/item/MLE-Bench/67624133 | 记载 2026-03-23 官方新增 No Private LB 清洁赛道及 Gemini 3.6 Flash 49.7%→63.9%；数字未核验；与 S56 交叉印证泄漏争议 |
+| S58 | Specialized AI models outperform broader ones at spotting company distress | Research Briefs | 2026 | 二次摘要 | C1,C3 | L5 厂商材料/二手解读 | 摘要已收集 | not_captured | model_transcription | — | WebSearch(lite, count=8), 2026-12-31 | derived/search-transcriptions/SR-02.md | https://researchbriefs.org/articles/specialized-ai-models-outperform-broader-ones-at-spotting-company-distress | 对 S02 的二次报道；提及 Llama 仅在第一折较小子集测试、37–57 家困境企业、交叉验证未按时间严格分离、含有限前视变量；数字与细节未独立核验，不视为独立证据 |
 
 ## 访问失败与归档限制
 
@@ -70,4 +71,4 @@
 - `VerifyWise-MRM-comparison.html` 抓取失败；S34 保留为检索转录状态。
 - `NFRA-AI-guidance-QA.html`（1445 字节）与 `FedNow-FAQ.html`（33187 字节，可见正文约 683 字符）均为 JS 动态页面外壳，无实质正文；S37、S42、S48 已标为受限/partial 或按检索转录登记，未核对原文。
 - 2026-12-31 检索批次 SR-01–SR-22 的全部 22 份转录均已落盘并登记 checkpoint；第四批 7 项一手来源逐字节抓取成功（`derived/capture-manifest-batch4.json`）；未进入上表的结果为重复转载、低相关或仅作背景线索，不支撑核心结论。
-- S37 与 S42 指向同一 NFRA 答记者问 URL，前者为检索转录、后者为空壳页归档，**不算两个独立来源**；S15 为第三方合并版页面（非 OJ 精确文本），其生效日与 S32/S33 二手解读交叉确认。
+- S37 与 S42 指向同一 NFRA 答记者问 URL，前者为检索转录、后者为空壳页归档，**不算两个独立来源**；S58 是对 S02 论文的二次摘要，细节未回到论文全文核验，同样不算独立证据；S15 为第三方合并版页面（非 OJ 精确文本），其生效日与 S32/S33 二手解读交叉确认。

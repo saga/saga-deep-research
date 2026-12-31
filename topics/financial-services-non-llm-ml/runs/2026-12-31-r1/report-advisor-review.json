@@ -5,12 +5,12 @@
   "execution_policy": "preferred",
   "data_policy": "public-research-material",
   "report_file": "runs/2026-12-31-r1/report.md",
-  "report_sha256": "2ac38d5597f6213eafcc2fc6a8934f08bdaf79d9e46fb62fdb177a6c668e28f5",
+  "report_sha256": "12fe23963b4f9ae4cfe3725ee977e5217afd79667ae6aa4a8cd86bbd2741ab00",
   "input_manifest": [
     {
       "path": "runs/2026-12-31-r1/report.md",
-      "bytes": 34478,
-      "sha256": "2ac38d5597f6213eafcc2fc6a8934f08bdaf79d9e46fb62fdb177a6c668e28f5",
+      "bytes": 38636,
+      "sha256": "12fe23963b4f9ae4cfe3725ee977e5217afd79667ae6aa4a8cd86bbd2741ab00",
       "role": "report"
     },
     {
@@ -38,34 +38,27 @@
       "role": "supporting_context"
     }
   ],
-  "input_characters": 33840,
+  "input_characters": 36060,
   "runtime_profile_file": "runs/2026-12-31-r1/smart-function-preflight.json",
   "runtime_profile_checked_at": "2026-12-31T05:27:13.342Z",
-  "worker_provider": "workbuddy",
-  "worker_model": "hy4.1-flash",
+  "worker_provider": null,
+  "worker_model": "",
   "advisor_provider": "workbuddy",
-  "advisor_model": "minimax-m4",
-  "advisor_tier": "power",
-  "model_candidates": [
-    "minimax-m4"
-  ],
-  "routing_source": "advisor-provider-config",
-  "model_routing_source": "task-model-override",
-  "model_pair": {
-    "workerProvider": "workbuddy",
-    "workerModel": "hy4.1-flash",
-    "advisorProvider": "workbuddy",
-    "advisorModel": "minimax-m4"
-  },
-  "independence": "same-provider-different-model",
-  "created_at": "2026-12-31T06:46:29.222Z",
+  "advisor_model": null,
+  "advisor_tier": null,
+  "model_candidates": [],
+  "routing_source": null,
+  "model_routing_source": null,
+  "model_pair": null,
+  "independence": null,
+  "created_at": "2026-12-31T07:22:18.010Z",
   "human_or_host_review_required": true,
   "gate_decision": null,
-  "model_call_attempted": true,
-  "started_at": "2026-12-31T06:46:29.218Z",
-  "status": "failed",
-  "duration_ms": 161057,
-  "reason": "模型 minimax-m4 返回内容不是有效 JSON：",
+  "model_call_attempted": false,
+  "started_at": "2026-12-31T07:22:18.006Z",
+  "status": "skipped",
+  "reason": "必须配置 REPORT_ADVISOR_WORKER_PROVIDER，不能猜测 Creator 当前模型供应商。",
   "result": null,
-  "completed_at": "2026-12-31T06:49:10.279Z"
+  "completed_at": "2026-12-31T07:22:18.010Z",
+  "duration_ms": 4
 }

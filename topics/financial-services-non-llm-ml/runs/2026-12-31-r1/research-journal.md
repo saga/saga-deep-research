@@ -86,3 +86,13 @@
 - 摘要：完成中文研究报告与 no-ai-slop 逐项语义自检
 - 文件：runs/2026-12-31-r1/report.md、runs/2026-12-31-r1/no-ai-slop-review.json、runs/2026-12-31-r1/no-ai-slop-eval.json
 - 记录方式：research:checkpoint
+## 2026-12-31T06:51:34.860Z
+- 类型：report
+- 摘要：补登 S58 二次摘要至 source-index 与 report 脚注；重跑 citations、report-quality、no-ai-slop 语义与确定性审查并绑定最终报告哈希 c35657541b43
+- 文件：runs/2026-12-31-r1/report.md、runs/2026-12-31-r1/source-index.md、runs/2026-12-31-r1/no-ai-slop-review.json、runs/2026-12-31-r1/no-ai-slop-eval.json
+- 记录方式：research:checkpoint
+## 2026-12-31T07:22:17.814Z
+- 类型：report
+- 摘要：Gate 5 返工：补 S17/S58 反证、S28/S29 压缩分支、S18/S31 排除理由，修正 11 项 Minor 归因并更新 no-ai-slop 语义自检
+- 文件：runs/2026-12-31-r1/report.md、runs/2026-12-31-r1/no-ai-slop-review.json、runs/2026-12-31-r1/no-ai-slop-eval.json
+- 记录方式：research:checkpoint

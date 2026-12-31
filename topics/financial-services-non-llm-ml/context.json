@@ -233,15 +233,15 @@
             "path": "runs/2026-12-31-r1/report-advisor-review.json"
           }
         ],
-        "last_checkpoint_at": "2026-12-31T06:46:29.065Z",
-        "checkpoint_count": 16
+        "last_checkpoint_at": "2026-12-31T07:22:17.814Z",
+        "checkpoint_count": 18
       }
     ],
     "latest_checkpoint": {
       "run_id": "2026-12-31-r1",
-      "at": "2026-12-31T06:46:29.065Z",
+      "at": "2026-12-31T07:22:17.814Z",
       "type": "report",
-      "summary": "完成中文研究报告与 no-ai-slop 逐项语义自检",
+      "summary": "Gate 5 返工：补 S17/S58 反证、S28/S29 压缩分支、S18/S31 排除理由，修正 11 项 Minor 归因并更新 no-ai-slop 语义自检",
       "journal_path": "runs/2026-12-31-r1/research-journal.md"
     }
   },
