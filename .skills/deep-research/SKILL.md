@@ -43,7 +43,7 @@ description: 以声明式研究工作流组织复杂研究，协调研究设计�
 
 ## Smart Function 条件调用
 
-Smart Function 通过 `research:run:init` 自动执行的 `smart:preflight`、`smart:task` 和 `research:checkpoint --type report` 自动调度的 Report Advisor 提供可审计的子 Agent 能力。启动检测只发送固定短提示，不发送研究资料；检测结果供本轮所有 Smart Function 子任务复用。每个子任务仍须有明确输入、数据策略、模型档位和可验证 JSON 输出。
+Smart Function 通过 `research:run:init` 自动执行的 `smart:preflight`、`smart:task`，以及 `plan` / `report` checkpoint 自动调度的 Research Design Advisor / Report Advisor 提供可审计的子 Agent 能力。启动检测只发送固定短提示，不发送研究资料；检测结果供本轮所有 Smart Function 子任务复用。每个子任务仍须有明确输入、数据策略、模型档位和可验证 JSON 输出。
 
 ### 允许调用的情况
 
@@ -97,7 +97,7 @@ Smart Function 的输出不是独立审核，不得作为 Gate 决策的唯一�
 
 ## 运行状态与全项目审计
 
-每个新运行使用生命周期契约 `2.0.0`。第一次 checkpoint 时，`run.json` 与 `context.json.execution.runs[]` 的状态必须从 `planned` 同步转为 `in_progress`；此后每次 checkpoint 都同步最新时间、数量和输出路径。Gate 不只检查文件存在，还会检查运行清单与共享上下文的状态、完成时间、checkpoint 数量和输出路径是否一致。
+每个新运行使用当前生命周期契约 `2.1.0`。第一次 checkpoint 时，`run.json` 与 `context.json.execution.runs[]` 的状态必须从 `planned` 同步转为 `in_progress`；此后每次 checkpoint 都同步最新时间、数量和输出路径。Gate 不只检查文件存在，还会检查运行清单与共享上下文的状态、完成时间、checkpoint 数量和输出路径是否一致。
 
 `npm run gate:research -- all` 现在同时检查：
 - 研究目录初始化结构；
@@ -105,7 +105,7 @@ Smart Function 的输出不是独立审核，不得作为 Gate 决策的唯一�
 - checkpoint 时间、文件路径和关键阶段产物是否真实存在；
 - 已完成运行是否具有 Gate 0–6 的放行记录、Gate 5 报告哈希、归档审计、执行说明和结构化 no-ai-slop 语义自检记录。
 
-未完成或阻塞的运行本身不是错误；只有状态相互矛盾、登记路径不存在或新契约下的完成条件缺失才阻断。没有 `lifecycle_contract: "2.0.0"` 的旧运行会标记为待复核警告，不会补造审查时间、Gate 决策或归档事实。
+未完成或阻塞的运行本身不是错误；只有状态相互矛盾、登记路径不存在或新契约下的完成条件缺失才阻断。没有当前 `lifecycle_contract: "2.1.0"` 的历史运行按旧契约兼容审计，并标记为待复核；不会补造审查时间、Gate 决策或归档事实。
 
 ## Workflow 语法与执行
 
