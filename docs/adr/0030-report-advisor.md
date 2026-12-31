@@ -13,7 +13,7 @@ common-agent-lib 的 advisor-service 提供了合适的隔离模式：Advisor �
 ## 决策
 
 1. 正式报告的 `report` checkpoint 自动触发一次 Report Advisor；Smart Function 全局启用、报告数据策略明确且模型配对满足要求时使用 preferred。配置不满足时写入 skipped 记录，不发送报告材料。
-2. Advisor 使用 WorkBuddy power/strong 或显式配置的 Copilot 模型。要求 high effort/reasoning，并显式记录 Worker 与 Advisor 模型配对。调用方必须提供 Worker 的真实供应商与模型；若同供应商，Advisor 必须选择另一个模型，脚本拒绝同供应商同模型。
+2. Advisor 使用 WorkBuddy power/strong 或显式配置的 Copilot 模型。要求 high effort/reasoning，并显式记录 Worker 与 Advisor 模型配对。调用方必须提供 Worker 的真实供应商与模型；Worker 与 Advisor 必须使用不同模型标识；脚本即使在供应商名称不同的情况下也拒绝完全相同的模型标识。同供应商时还必须选择该供应商的另一模型。
 3. Advisor 会话不继承 Creator 的对话历史，不加载业务工具。WorkBuddy 仅允许 StructuredOutput；Copilot 使用 tools.availableTools=[]。
 4. 输入只包含已获准的报告和辅助研究文件，记录每个输入文件的 SHA-256。路径限定在研究工作目录内，禁止 raw/original 和静默截断。
 5. 输出使用 Zod 严格校验，包含结论、优势、按严重程度排序的 findings、证据定位、影响、建议、替代方案和未解决问题。
