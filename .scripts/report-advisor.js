@@ -131,7 +131,7 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
   model_candidates:config.modelCandidates||[],routing_source:config.routeSource||null,
   model_routing_source:config.modelRouteSource||null,model_pair:config.modelPair||null,
   independence:config.independence||null,created_at:new Date().toISOString(),
-  human_or_host_review_required:true,gate_decision:null,started_at:startedAtIso
+  human_or_host_review_required:true,gate_decision:null,model_call_attempted:false,started_at:startedAtIso
  };
  async function persistRecord(record){
   record.completed_at=new Date().toISOString();
@@ -156,6 +156,7 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
  };
  const started=Date.now();
  try{
+  base.model_call_attempted=true;
   const raw=await smartFuncImpl({
    prompt:REVIEW_PROMPT+"\n\nWorker/Advisor 配对："+JSON.stringify(config.modelPair),
    context,schema:REVIEW_SCHEMA,provider:config.provider,model:config.advisorModel,systemPrompt:SYSTEM_PROMPT,
