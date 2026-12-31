@@ -214,7 +214,7 @@ Advisor 不替 Creator 确认用户范围，也不自动扩张已确认边界。
 - Advisor 使用启动检测选中的客户端，固定走 power 档位；WorkBuddy 默认使用 minimax-m4、high effort 和启用的 thinking。审阅记录同时保存本次使用的 Provider、Power 档位、请求模型、候选模型与路由来源。
 - Copilot 使用 COPILOT_POWER_MODEL 或显式 REPORT_ADVISOR_MODEL；若只有 COPILOT_MODEL=auto，Advisor 会跳过而不是猜测具体强模型。
 - 必须由宿主或调用方显式提供 REPORT_ADVISOR_WORKER_MODEL 和 REPORT_ADVISOR_WORKER_PROVIDER，分别填写 Creator 的真实模型名与真实供应商（例如 openai/gpt-6、anthropic/claude-opus-5.5、workbuddy/minimax-m4）。仓库脚本无法读取宿主会话的运行时模型信息；字段未提供时不猜测，preferred 记录 skipped，由 Creator 回退。
-- 如果 Worker 与 Advisor 属于同一供应商，应选择同一供应商的另一模型；代码会拒绝完全相同的供应商/模型组合。若该供应商没有可用的其他 power/strong 模型，可显式切换到另一供应商的强模型。
+- Worker 与 Advisor 必须使用不同模型标识；即使供应商名称不同，只要模型标识相同也会被拒绝。同一供应商下应选择另一个 Power 模型；若没有可用的其他模型，可切换到另一供应商的强模型。
 - WorkBuddy 的调用只允许 StructuredOutput 工具，其他工具通过 canUseTool 明确拒绝；Copilot 会话设置 tools.availableTools=[]。两者均使用独立会话，不继承 Creator 的对话上下文。
 
 自动调度的数据策略从 `REPORT_ADVISOR_DATA_POLICY`、`run.json.execution.data_policy` 或 `context.json` 的 data_policy 字段读取。若没有明确配置，自动调用仍会生成 `status=skipped` 的记录，但绝不发送报告材料。推荐仅在报告和输入均可公开处理时设置 `REPORT_ADVISOR_DATA_POLICY=public-research-material`。手动命令的数据策略仍必须通过 --data-policy 显式指定：
