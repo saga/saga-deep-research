@@ -228,6 +228,23 @@ test('拒绝把结果写入 raw/original', async () => {
   }, async () => ({ items: [], summary: 'x' })), /只读目录/);
 });
 
+test('拒绝向 Smart Function 发送 raw/original 原始材料', async () => {
+  const root = await fixture();
+  const rawFile = path.join(root, 'raw/original/source.txt');
+  await fs.writeFile(rawFile, '不可外发的原始材料');
+  const inputPath = path.join(root, 'analysis/input.json');
+  const input = JSON.parse(await fs.readFile(inputPath, 'utf8'));
+  input.files = ['raw/original/source.txt'];
+  await fs.writeFile(inputPath, JSON.stringify(input));
+  await assert.rejects(runSmartTask({
+    input: 'analysis/input.json',
+    output: 'analysis/output.json',
+    workdir: root
+  }, async () => {
+    throw new Error('不应调用');
+  }), /不直接读取 raw\/original/);
+});
+
 test('拒绝读取研究工作目录外的文件', async () => {
   const root = await fixture();
   const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'smart-task-outside-'));
