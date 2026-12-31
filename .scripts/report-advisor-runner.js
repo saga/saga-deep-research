@@ -110,7 +110,7 @@ async function ensureDispositionTemplate(root, runId, reviewRelative, record) {
     advisor_review_file: reviewRelative,
     advisor_review_sha256: reviewHash,
     report_sha256: record.report_sha256,
-    instructions: "Creator 必须逐条将 decision 改为 adopted 或 rejected，并填写具体 reason；报告修改后重新执行 report checkpoint，Advisor 将针对新 SHA 重新审阅。",
+    instructions: "Creator 必须逐条将 decision 改为 accepted 或 rejected，并填写具体 reason；报告修改后重新执行 report checkpoint，Advisor 将针对新 SHA 重新审阅。",
     dispositions: findings.map((finding, findingIndex) => ({
       finding_index: findingIndex,
       severity: finding.severity,
@@ -149,6 +149,35 @@ async function prepareReportAdvisorForRun({
   const reportBuffer = await fs.readFile(reportFile);
   const reportHash = sha256(reportBuffer);
 
+  const contextNames = [
+    "analysis.md",
+    "insight-map.md",
+    "claim-evidence-matrix.md",
+    "report-brief.md",
+  ];
+  const contextFiles = [];
+  const currentInputManifest = [{
+    path: reportRelative,
+    bytes: reportBuffer.length,
+    sha256: reportHash,
+    role: "report",
+  }];
+  for (const name of contextNames) {
+    const candidate = path.join("runs", runId, name).split(path.sep).join("/");
+    try {
+      const bytes = await fs.readFile(path.join(root, candidate));
+      contextFiles.push(candidate);
+      currentInputManifest.push({
+        path: candidate,
+        bytes: bytes.length,
+        sha256: sha256(bytes),
+        role: "supporting_context",
+      });
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+
   let existing = null;
   try {
     existing = readJson(outputFile, "report-advisor-review.json");
@@ -161,6 +190,7 @@ async function prepareReportAdvisorForRun({
     && existing
     && existing.status === "completed"
     && existing.report_sha256 === reportHash
+    && JSON.stringify(existing.input_manifest) === JSON.stringify(currentInputManifest)
     && Number.isFinite(existingCompletedAt)
     && (!Number.isFinite(checkpointAt) || existingCompletedAt > checkpointAt);
   if (reusable) {
@@ -177,22 +207,6 @@ async function prepareReportAdvisorForRun({
     };
   }
 
-  const contextNames = [
-    "analysis.md",
-    "insight-map.md",
-    "claim-evidence-matrix.md",
-    "report-brief.md",
-  ];
-  const contextFiles = [];
-  for (const name of contextNames) {
-    const candidate = path.join("runs", runId, name).split(path.sep).join("/");
-    try {
-      await fs.access(path.join(root, candidate));
-      contextFiles.push(candidate);
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-    }
-  }
   const dataPolicy = resolveAdvisorDataPolicy(env, run, context, dataPolicyOverride);
   const executionPolicy = String(executionPolicyOverride || env.REPORT_ADVISOR_EXECUTION_POLICY || "preferred").trim();
   if (!["preferred", "required"].includes(executionPolicy)) throw new Error("REPORT_ADVISOR_EXECUTION_POLICY 只支持 preferred|required。");
