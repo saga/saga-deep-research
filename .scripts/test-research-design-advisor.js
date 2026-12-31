@@ -228,6 +228,34 @@ test("local-only 或未配置数据策略时 Advisor 只写入 skipped 记录，
   assert.equal(called, false);
 });
 
+test("模型请求真实失败时 required Advisor 记录 blocked 和 model_call 事件", async () => {
+  const root = await fixture();
+  const record = await runResearchDesignAdvisor({
+    workdir: root,
+    planFile: "runs/test/research-plan.md",
+    contextFile: "context.json",
+    outputFile: "runs/test/required-failed-review.json",
+    dataPolicy: "public-research-material",
+    executionPolicy: "required",
+    env: rootEnv,
+    smartFuncImpl: async () => { throw new Error("Power 模型超时"); },
+  });
+  assert.equal(record.status, "blocked");
+  assert.equal(record.model_call_attempted, true);
+  const events = (await fs.readFile(path.join(root, "runs/test/execution-events.jsonl"), "utf8"))
+    .trim().split(/\r?\n/).map(JSON.parse);
+  assert.ok(events.some(item => item.event_type === "model_call"
+    && item.task_type === "research-design-advisor"
+    && item.status === "blocked"
+    && item.model_call_attempted === true));
+});
+
+test("Advisor findings 必须有可定位证据", () => {
+  const invalid = result();
+  invalid.findings[0].evidence = [];
+  assert.throws(() => RESEARCH_DESIGN_SCHEMA.parse(invalid));
+});
+
 test("计划变更后的 Advisor Power 调用受每轮预算上限约束", async () => {
   const root = await fixture();
   const env = { ...rootEnv, RESEARCH_ADVISOR_MAX_CALLS_PER_RUN: "2" };
