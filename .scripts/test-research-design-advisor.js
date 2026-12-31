@@ -270,7 +270,7 @@ test("计划变更后的 Advisor Power 调用受每轮预算上限约束", async
     task_type: "research-design-advisor",
     status: "completed",
     model_call_attempted: true,
-  }) + "\\n");
+  }) + "\n");
   await fs.appendFile(path.join(root, "runs/test/research-plan.md"), "\\n## 新方向\\n新增一个范围。\\n");
   const second = await prepareResearchDesignAdvisorForRun({
     workdir: root, runId: "test", env,
@@ -303,7 +303,7 @@ test("通用 Advisor 路由支持专属配置并校验 Worker/Advisor 不能是�
   assert.match(aliasSame.reason, /不能使用同一供应商的同一模型/);
   const invalid = resolveAdvisorConfiguration("RESEARCH_ADVISOR", {
     ...rootEnv,
-    RESEARCH_ADVISOR_WORKER_PROVIDER: "workbudy",
+    RESEARCH_ADVISOR_WORKER_PROVIDER: "auto",
   }, null);
   assert.equal(invalid.available, false);
   assert.match(invalid.reason, /有效的具体供应商/);
