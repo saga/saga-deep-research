@@ -80,65 +80,62 @@ function resolveModelRoute(provider, tierValue, env = process.env, explicitModel
 }
 
 
-function resolveAdvisorConfiguration(prefix, env = process.env, runtimeProfile = null) {
+function resolveAdvisorConfiguration(prefix, env = process.env, runtimeProfile = null, worker = null) {
   const key = (name) => prefix + "_" + name;
-  const fallback = (name) => prefix === "RESEARCH_ADVISOR"
-    ? env[key(name)] || env["REPORT_ADVISOR_" + name]
-    : env[key(name)];
   const profileProvider = runtimeProfile && runtimeProfile.selected_provider;
-  const explicitProvider = String(fallback("PROVIDER") || "").trim();
+  const explicitProvider = String(env[key("PROVIDER")] || "").trim();
   const smartProvider = String(env.SMART_FUNC_PROVIDER || "auto").trim();
   const selected = explicitProvider || profileProvider
     || (smartProvider.toLowerCase() !== "auto" ? smartProvider : "");
   if (!selected) {
-    return { available: false, reason: "尚未检测到可用 Smart Function 客户端；请先执行 smart:preflight，或显式配置 Advisor Provider。" };
+    return { available: false, reason: "未检测到可用 Smart Function 客户端；请先执行 smart:preflight，或配置 ADVISOR_PROVIDER。" };
   }
 
   let provider;
   try { provider = normalizeProvider(selected); }
   catch (error) { return { available: false, reason: error.message }; }
 
-  const workerProviderInput = String(fallback("WORKER_PROVIDER") || "").trim().toLowerCase();
+  const workerProviderInput = String(worker && worker.provider || env[key("WORKER_PROVIDER")] || "").trim().toLowerCase();
   const workerProvider = workerProviderInput === "codebuddy" ? "workbuddy" : workerProviderInput;
-  const workerModel = String(fallback("WORKER_MODEL") || "").trim();
-  const tier = normalizeTier(fallback("TIER") || "power");
-  const effort = String(fallback("EFFORT") || "high").trim().toLowerCase();
-  const reasoningEffort = String(fallback("REASONING_EFFORT") || "high").trim().toLowerCase();
-  let advisorModel = String(fallback("MODEL") || "").trim();
+  const workerModel = String(worker && worker.model || env[key("WORKER_MODEL")] || "").trim();
+  const effort = String(env[key("EFFORT")] || "high").trim().toLowerCase();
+  const reasoningEffort = String(env[key("REASONING_EFFORT")] || "high").trim().toLowerCase();
 
   if (!["copilot", "workbuddy"].includes(provider)) {
     return { available: false, reason: "Advisor Provider 只支持已接入的 Copilot 或 WorkBuddy。" };
   }
-  if (!workerProvider) return { available: false, reason: "必须配置 " + key("WORKER_PROVIDER") + "，不能猜测 Creator 当前模型供应商。" };
-  if (workerProvider === "auto" || !/^[a-z][a-z0-9-]{0,31}$/.test(workerProvider)) {
-    return { available: false, reason: key("WORKER_PROVIDER") + " 必须是有效的具体供应商标识，不能使用 auto 或别名错误。" };
+  if (!workerProvider || workerProvider === "auto" || !/^[a-z][a-z0-9-]{0,31}$/.test(workerProvider)) {
+    return { available: false, reason: "Advisor 调用必须携带 Executor 的真实 Provider 标识。" };
   }
-  if (!workerModel || workerModel.toLowerCase() === "auto") {
-    return { available: false, reason: "必须配置 " + key("WORKER_MODEL") + "，明确 Creator 当前实际模型。" };
+  if (!workerModel || workerModel.toLowerCase() === "auto" || workerModel.toLowerCase() === "unknown") {
+    return { available: false, reason: "Advisor 调用必须携带 Executor 的真实模型标识。" };
   }
-  if (tier !== "power") return { available: false, reason: "Advisor 必须使用 Power 档位。" };
   if (!["medium", "high", "xhigh", "max"].includes(effort)
     || !["medium", "high", "xhigh", "max"].includes(reasoningEffort)) {
     return { available: false, reason: "Advisor 必须使用 medium 或更高的推理强度。" };
   }
 
-  const defaultRoute = resolveModelRoute(provider, tier, env);
+  let advisorModel = String(env[key("MODEL")] || "").trim();
+  const defaultRoute = resolveModelRoute(provider, "power", env);
   if (!advisorModel) advisorModel = defaultRoute.requestedModel;
-  if (provider === "workbuddy" && !defaultRoute.modelCandidates.includes(advisorModel)) {
-    return { available: false, reason: "Advisor 模型不在 WorkBuddy Power 模型配置候选列表中；请设置 WORKBUDDY_POWER_MODEL 或选择当前配置的 Power 模型。" };
-  }
-  const modelRoute = resolveModelRoute(provider, tier, env, advisorModel);
   if (!advisorModel || advisorModel.toLowerCase() === "auto") {
-    return { available: false, reason: "Advisor 必须指定具体的 Power 模型，不能使用 auto。" };
+    return { available: false, reason: "Advisor 必须指定可识别的 Power 模型，不能使用 auto。" };
   }
-  const sameProvider = workerProvider === provider;
   if (workerModel.toLowerCase() === advisorModel.toLowerCase()) {
-    return { available: false, reason: "Worker 与 Advisor 不能使用同一模型标识，即使供应商名称不同；请选择不同模型。" };
+    return { available: false, reason: "Executor 与 Advisor 不能使用同一个模型标识；请配置不同的 ADVISOR_PROVIDER 或 ADVISOR_MODEL。" };
   }
 
+  const modelRoute = resolveModelRoute(provider, "power", env, advisorModel);
+  const sameProvider = workerProvider === provider;
   return {
-    available: true, provider, workerProvider, workerModel, advisorModel, tier,
-    effort, reasoningEffort,
+    available: true,
+    provider,
+    workerProvider,
+    workerModel,
+    advisorModel,
+    tier: "power",
+    effort,
+    reasoningEffort,
     independence: sameProvider ? "same-provider-different-model" : "different-provider-different-model",
     modelPair: { workerProvider, workerModel, advisorProvider: provider, advisorModel },
     modelCandidates: modelRoute.modelCandidates,

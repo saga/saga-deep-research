@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { runSmartTask, resolveTaskRoute, TASK_DEFAULT_TIERS } = require('./smart-task');
+const { runSmartTask, resolveTaskRoute, TASK_DEFAULT_TIERS, validateInput, ADVISOR_SCHEMA } = require('./smart-task');
 
 async function fixture() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'smart-task-'));
@@ -70,11 +70,108 @@ test('脚本执行的 Smart Function 调用追加到本轮 execution-events.json
   assert.equal(event.output_ref, 'runs/run-events/analysis/output.json');
 });
 
+
+test('Advisor consultation 在需要时使用独立 Power 模型并记录原因与模型配对', async () => {
+  const root = await fixture();
+  const runRoot = path.join(root, 'runs', 'run-advisor');
+  await fs.mkdir(path.join(runRoot, 'analysis'), { recursive: true });
+  const input = {
+    version: 1,
+    task_id: 'advisor-001',
+    task_type: 'advisor-consultation',
+    execution_policy: 'preferred',
+    data_policy: 'public-research-material',
+    advisor_reason: '当前 Executor 为 Normal 模型，遇到多个相互矛盾的因果解释。',
+    executor: { provider: 'anthropic', model: 'claude-sonnet-5.6' },
+    prompt: '独立挑战当前分析，寻找替代解释和关键反证。',
+    context: { hypothesis: '方案 A 导致指标改善', alternatives: ['样本选择偏差'], sources: [{ source_id: 'S01', finding: '相关性上升' }] },
+    output_contract: { required_keys: ['recommendation', 'executive_summary', 'findings', 'alternatives', 'next_steps', 'uncertainties'] }
+  };
+  await fs.writeFile(path.join(runRoot, 'analysis/advisor.input.json'), JSON.stringify(input));
+  let called = false;
+  const record = await runSmartTask({
+    input: 'runs/run-advisor/analysis/advisor.input.json',
+    output: 'runs/run-advisor/analysis/advisor.output.json',
+    workdir: root
+  }, async (request) => {
+    called = true;
+    assert.equal(request.provider, 'workbuddy');
+    assert.equal(request.model, 'minimax-m4');
+    assert.equal(request.tier, 'power');
+    assert.equal(request.effort, 'high');
+    assert.equal(request.schema, ADVISOR_SCHEMA);
+    return {
+      recommendation: 'revise',
+      executive_summary: '当前解释尚不能排除样本选择偏差。',
+      findings: [{
+        severity: 'major',
+        issue: '没有区分相关性与因果关系。',
+        rationale: '提供的证据只说明两者同时变化。',
+        evidence_refs: ['S01'],
+        recommendation: '补充时间顺序和反事实证据。'
+      }],
+      alternatives: ['样本结构变化导致表观改善'],
+      next_steps: ['检查分组样本构成'],
+      uncertainties: ['缺少干预前后的可比样本']
+    };
+  }, { SMART_FUNC_ENABLED: 'true', SMART_FUNC_PROVIDER: 'workbuddy' });
+  assert.equal(called, true);
+  assert.equal(record.status, 'completed');
+  assert.equal(record.requested_tier, 'power');
+  assert.equal(record.advisor_reason, input.advisor_reason);
+  assert.equal(record.executor_model, 'claude-sonnet-5.6');
+  assert.equal(record.model_pair.advisorModel, 'minimax-m4');
+  assert.equal(record.independence, 'different-provider-different-model');
+});
+
+test('Advisor consultation 不允许缺少 Executor 身份或降低 Power 档位', async () => {
+  const root = await fixture();
+  const inputPath = path.join(root, 'analysis/input.json');
+  const input = JSON.parse(await fs.readFile(inputPath, 'utf8'));
+  input.task_type = 'advisor-consultation';
+  input.advisor_reason = '复杂分析需要第二意见。';
+  input.executor = { provider: 'workbuddy', model: 'claude-sonnet-5.6' };
+  input.tier = 'normal';
+  input.output_contract.required_keys = ['recommendation', 'executive_summary', 'findings', 'alternatives', 'next_steps', 'uncertainties'];
+  await fs.writeFile(inputPath, JSON.stringify(input));
+  assert.throws(() => validateInput(input), /固定使用 Power/);
+  delete input.tier;
+  delete input.executor.model;
+  assert.throws(() => validateInput(input), /真实模型标识/);
+});
+
+test('Advisor 与 Executor 使用相同模型时不调用模型而是记录跳过原因', async () => {
+  const root = await fixture();
+  const inputPath = path.join(root, 'analysis/input.json');
+  const input = JSON.parse(await fs.readFile(inputPath, 'utf8'));
+  input.task_type = 'advisor-consultation';
+  delete input.provider;
+  delete input.tier;
+  input.advisor_reason = '需要独立第二意见。';
+  input.executor = { provider: 'workbuddy', model: 'minimax-m4' };
+  input.output_contract.required_keys = ['recommendation', 'executive_summary', 'findings', 'alternatives', 'next_steps', 'uncertainties'];
+  await fs.writeFile(inputPath, JSON.stringify(input));
+  let called = false;
+  const record = await runSmartTask({
+    input: 'analysis/input.json',
+    output: 'analysis/advisor-skipped.json',
+    workdir: root,
+  }, async () => { called = true; throw new Error('不应调用相同模型'); }, {
+    SMART_FUNC_ENABLED: 'true',
+    SMART_FUNC_PROVIDER: 'workbuddy',
+    SMART_FUNC_PROFILE_PATH: path.join(root, 'missing-profile.json')
+  });
+  assert.equal(called, false);
+  assert.equal(record.status, 'skipped');
+  assert.match(record.reason, /不能使用同一个模型标识/);
+});
+
 test('研究子任务按类型分配 fast、normal 和 power', () => {
   assert.equal(TASK_DEFAULT_TIERS['source-screening'], 'fast');
   assert.equal(TASK_DEFAULT_TIERS['source-analysis'], 'normal');
   assert.equal(TASK_DEFAULT_TIERS['cross-source-synthesis'], 'power');
   assert.equal(TASK_DEFAULT_TIERS['research-question-challenge'], 'power');
+  assert.equal(TASK_DEFAULT_TIERS['advisor-consultation'], 'power');
 });
 
 test('任务读取本轮预检记录并路由到可用 Provider 与分档模型', async () => {

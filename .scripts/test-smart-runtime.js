@@ -8,6 +8,7 @@ const {
   normalizeTier,
   resolveProviderOrder,
   resolveModelRoute,
+  resolveAdvisorConfiguration,
   loadRuntimeProfile,
 } = require('./smart-runtime');
 const { runSmartPreflight } = require('./smart-preflight');
@@ -47,6 +48,39 @@ test('WorkBuddy 使用内置 fast/normal/power 模型链，Copilot 使用显式�
   });
   assert.equal(copilot.model, 'power-model');
   assert.equal(copilot.reasoningEffort, 'high');
+});
+
+
+test('Advisor 从主 LLM 提供的实际模型身份路由到不同的 Power 模型', () => {
+  const profile = { selected_provider: 'workbuddy' };
+  const config = resolveAdvisorConfiguration('ADVISOR', {
+    SMART_FUNC_PROVIDER: 'auto',
+  }, profile, { provider: 'workbuddy', model: 'kimi-k3.2-flash' });
+  assert.equal(config.available, true);
+  assert.equal(config.provider, 'workbuddy');
+  assert.equal(config.advisorModel, 'minimax-m4');
+  assert.equal(config.tier, 'power');
+  assert.equal(config.independence, 'same-provider-different-model');
+
+  const same = resolveAdvisorConfiguration('ADVISOR', {
+    SMART_FUNC_PROVIDER: 'auto',
+  }, profile, { provider: 'workbuddy', model: 'minimax-m4' });
+  assert.equal(same.available, false);
+  assert.match(same.reason, /不能使用同一个模型标识/);
+});
+
+test('Executor 已使用 Power 默认模型时允许显式选择另一个 Provider 的 Advisor', () => {
+  const config = resolveAdvisorConfiguration('ADVISOR', {
+    ADVISOR_PROVIDER: 'copilot',
+    COPILOT_POWER_MODEL: 'gpt-6.1-power',
+  }, { selected_provider: 'workbuddy' }, {
+    provider: 'workbuddy',
+    model: 'minimax-m4',
+  });
+  assert.equal(config.available, true);
+  assert.equal(config.provider, 'copilot');
+  assert.equal(config.advisorModel, 'gpt-6.1-power');
+  assert.equal(config.independence, 'different-provider-different-model');
 });
 
 test('启动检测先试 CodeBuddy，失败后检测 Copilot 并持久化所选客户端', async () => {
