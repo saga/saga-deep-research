@@ -451,8 +451,16 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
         const run = JSON.parse(fs.readFileSync(runPath, "utf8"));
         if (run.run_id !== runId) errors.push("run.json run_id 与目录名不一致");
         if (!RUN_STATES.has(run.status)) errors.push("run.json status 无效：" + run.status);
-        if (stage === "report" && run.lifecycle_contract === LIFECYCLE_CONTRACT_VERSION) {
-          errors.push(...validateReportAdvisorReview({ topicDir, runRoot, run, context: ctx }));
+        if (run.lifecycle_contract === LIFECYCLE_CONTRACT_VERSION) {
+          const reportAdvisorFile = path.join(runRoot, "report-advisor-review.json");
+          if (fs.existsSync(reportAdvisorFile)) {
+            errors.push(...validateReportAdvisorReview({ topicDir, runRoot, run, context: ctx }));
+          }
+          const designAdvisorFile = path.join(runRoot, "research-design-advisor-review.json");
+          if (fs.existsSync(designAdvisorFile)) {
+            const { validateResearchDesignAdvisorReview } = require("./research-design-advisor-runner");
+            errors.push(...validateResearchDesignAdvisorReview({ topicDir, runRoot, run, context: ctx }));
+          }
         }
         for (const [i, output] of (run.outputs || []).entries()) checkPaths([output], "run.outputs");
         if (stage === "delivery" && run.lifecycle_contract === LIFECYCLE_CONTRACT_VERSION && run.status !== "completed") errors.push(...validateDeliveryArtifacts({topicDir,runRoot,run,context:ctx}));
