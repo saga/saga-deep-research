@@ -190,7 +190,7 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
   status:"skipped",model_call_attempted:false,execution_policy:"preferred",
   input_ref:"runs/run-complete/research-plan.md",input_sha256:planSha,
   output_ref:designReviewPath,completed_at:"2026-12-30T06:56:00.000Z"
- })+"\\n");
+ })+"\n");
 
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"search",summary:"搜索响应完成",paths:["raw/search-responses/search.md"],now:new Date("2026-12-30T07:10:00.000Z")});
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"source",summary:"来源保存完成",paths:["raw/sources/source.html","runs/run-complete/source-index.md"],now:new Date("2026-12-30T07:20:00.000Z")});
@@ -266,7 +266,7 @@ test("报告 Gate 核验 Advisor 的真实调用事件、当前报告哈希和 C
  const reportHash=crypto.createHash("sha256").update(fs.readFileSync(reportFile)).digest("hex");
  const review={
   schema_version:"1.0.0",status:"completed",execution_policy:"preferred",
-  report_sha256:reportHash,completed_at:"2026-12-30T10:00:00.000Z",reviewed_at:"2026-12-30T09:59:59.000Z",
+  report_sha256:reportHash,model_call_attempted:true,input_manifest:[{path:"runs/run-advisor/report.md",bytes:fs.statSync(reportFile).size,sha256:reportHash,role:"report"}],completed_at:"2026-12-30T10:00:00.000Z",reviewed_at:"2026-12-30T09:59:59.000Z",
   advisor_provider:"workbuddy",advisor_model:"minimax-m4",advisor_tier:"power",
   model_pair:{workerProvider:"openai",workerModel:"gpt-6",advisorProvider:"workbuddy",advisorModel:"minimax-m4"},
   result:{findings:[{severity:"high",location:"结论章节",issue:"证据范围需要说明"}]}
