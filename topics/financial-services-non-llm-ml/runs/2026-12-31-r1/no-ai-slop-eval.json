@@ -1,0 +1,48 @@
+{
+  "reviewer": "Creator（Hy4.1 flash，按 .skills/no-ai-slop/SKILL.md 与 eval.md 执行）",
+  "independence": "same-model-self-review",
+  "reviewed_at": "2026-12-31T06:46:01Z",
+  "report_sha256": "2ac38d5597f6213eafcc2fc6a8934f08bdaf79d9e46fb62fdb177a6c668e28f5",
+  "checklist": [
+    {
+      "id": "audience-purpose",
+      "verdict": "pass",
+      "evidence": "读者为金融机构技术选型、风控与模型风险负责人；第 1 节按三层决策影响给出任务—方法矩阵，第 4 节拆分监管强制与工程建议，直接回答用户原问题的两个半句。"
+    },
+    {
+      "id": "facts-and-uncertainty",
+      "verdict": "pass",
+      "evidence": "第 1 节边界段把 S02/S03/S23/S44/S49/S51 的样本与自述性质逐条写明；I03 将 30–50ms、<5ms、15–20ms 标为未核验示例；I04 与第 5 节把组织签字责任、图/AML 独立基准、C2 异常检测与序列决策标为未知或未覆盖；全文无加权评分或伪精确阈值。"
+    },
+    {
+      "id": "author-voice",
+      "verdict": "pass",
+      "evidence": "保留直接判断与保留意见，例如核心结论第 1 条'树模型必胜是过度简化'、I03 '责任分割比毫秒数更硬'、第 4 节'把不在范围写成无要求是最需要避开的误读之一'；I02 明确写'暂不进入受监管生产候选'。"
+    },
+    {
+      "id": "concrete-language",
+      "verdict": "pass",
+      "evidence": "I01 写清 Booking.com 用全量未标注流量自监督加随机控制组修正选择偏差、S20 的 20k 行推理慢约 17 倍；I05 写出 198 条策略、403 次审计、32/403 跑赢与 3/48 编造结果块；第 4 节列具体动作如留出集物理隔离、暴露匹配零假设、git 差异审计；第 1 节无空泛大词。"
+    },
+    {
+      "id": "sentence-rhythm",
+      "verdict": "pass",
+      "evidence": "核心结论为 6 条长短不一的判断，正文 29 个解释性段落长短交替；I02 三段分别写 L1/L2/L3，段落推进随内容变化而非固定三段模板；全文无连续排比短句链。"
+    },
+    {
+      "id": "repeated-templates",
+      "verdict": "pass",
+      "evidence": "第 2 节六条洞察按各自证据推进：I01 对比反例与规模边界、I02 按三层展开、I03 从延迟转到责任、I04 讲监管分界、I05 列失效与护栏、I06 对照支付与保险；结尾第 5 节停在证据缺口清单，不复述摘要。"
+    },
+    {
+      "id": "terms-and-tables",
+      "verdict": "pass",
+      "evidence": "表格仅用于决策矩阵、三层成熟度与监管强制/工程建议对照，结构化块占比 0.121；L1/L2/L3、MRM、ECOA/Reg B、PSI、暴露匹配零假设在首次出现处给出上下文解释；表内无内部 Claim ID 泄露，所有核心洞察以 I01–I06 明文引用。"
+    },
+    {
+      "id": "citations-and-structure",
+      "verdict": "pass",
+      "evidence": "正文引用 I01–I06 全部 6 条洞察，check:citations 通过（引用与脚注定义一一对应，无重复）；check:report-quality 通过（核心结论 6 条、解释性段落 29 段、推理表达 6 处）；参考来源逐条标注已核对摘要/全文/转录/空壳页状态。"
+    }
+  ]
+}

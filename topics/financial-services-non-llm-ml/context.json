@@ -1,0 +1,255 @@
+{
+  "schema_version": "1.0.0",
+  "context_id": "financial-services-non-llm-ml",
+  "status": "in_progress",
+  "updated_at": "2026-12-31",
+  "language": "zh-CN",
+  "topic": {
+    "title": "LLM 时代金融服务中的非 LLM 机器学习与 LLM 生成小模型实践",
+    "slug": "financial-services-non-llm-ml",
+    "question": "在 LLM 普及的金融服务领域，哪些任务仍适合传统机器学习、非 LLM 深度学习、小模型或神经网络；以及 LLM 快速生成/训练小模型并投入使用的做法有哪些最佳实践、研究与注意事项？",
+    "background": "LLM 在金融文本、客服、研报等场景快速普及，但金融核心业务大量任务仍是表格、时序、图结构和低延迟实时决策；同时出现让 LLM 现场生成特征/训练代码/小模型并直接使用的做法（类似 code mode，但产出是模型而非普通程序）。需要厘清哪些任务该继续用非 LLM 方法，以及 LLM 造小模型这条路的可行边界与风险。",
+    "decision_or_use": "用于技术选型与架构决策：为具体金融任务选择模型类型，评估是否引入 LLM 自动建模/生成小模型，并制定验证、风控与合规要点。"
+  },
+  "scope": {
+    "include": [
+      "金融服务中的表格/时序/图/优化/强化学习等任务与非 LLM 方法（树模型、线性模型、经典深度网络、小模型、蒸馏/量化）的适用边界",
+      "LLM 生成特征、训练脚本、小模型或推理程序并投入使用的研究与实践（AutoML Agent、程序合成、测试时训练、表格基础模型相关）",
+      "实证对比、基准、失败案例、模型风险与监管要求（可解释性、验证、漂移、回测、治理）"
+    ],
+    "exclude": [
+      "LLM 本身在客服/研报/文档问答等纯文本生成场景的应用综述（仅作为对照）",
+      "具体投资建议、个股预测结论与实盘策略收益承诺",
+      "未提供公开证据的厂商宣传口径作为独立事实"
+    ],
+    "time_range": {
+      "from": "2018-01-01",
+      "to": "2026-12-31",
+      "as_of": "2026-12-31"
+    },
+    "geography": [
+      "全球，兼顾中国、美国、欧盟监管与实践"
+    ],
+    "domains": [
+      "信贷与风控",
+      "反欺诈与反洗钱",
+      "支付与交易",
+      "量化与资产管理",
+      "保险精算与定价",
+      "模型风险与合规治理"
+    ],
+    "definitions": [
+      "非 LLM 机器学习：逻辑回归/线性模型、GBDT/XGBoost/LightGBM/CatBoost、随机森林、SVM、聚类等传统方法",
+      "非 LLM 深度学习：CNN/RNN/TCN、非自回归时序 Transformer、GNN、自编码器、GAN、深度强化学习、MLP/ResNet 等",
+      "小模型：参数量或计算成本显著低于通用 LLM、面向单一任务或端侧/低延迟部署的模型，含蒸馏、剪枝、量化后的模型与小型专用网络",
+      "LLM 生成小模型（分三层）：L1 生成特征/训练与部署代码/流水线；L2 生成训练数据或标签；L3 生成模型权重或测试时自适应。蒸馏教师属于压缩手段，不计入生成",
+      "决策影响层级：仅内部参考 / 内部运营决策 / 影响客户权益的决策（授信、定价、理赔、拦截、冻结等）"
+    ]
+  },
+  "research_plan": {
+    "questions": [
+      "金融服务中哪些任务仍适合传统 ML、非 LLM 深度学习、小模型或专用神经网络，判断依据是什么",
+      "LLM 快速生成/训练小模型并投入使用的做法有哪些研究、基准、最佳实践与风险",
+      "金融模型风险治理与监管如何影响自动生成模型的落地"
+    ],
+    "directions": [
+      {
+        "id": "C1",
+        "name": "混合架构基线与任务—数据—方法匹配（三候选对照）",
+        "priority": "core"
+      },
+      {
+        "id": "C2",
+        "name": "非 LLM 深度学习与小模型的金融适用位置",
+        "priority": "core"
+      },
+      {
+        "id": "C3",
+        "name": "LLM 生成小模型的三层成熟度（L1 代码/流水线、L2 数据/标签、L3 权重/测试时自适应）",
+        "priority": "core"
+      },
+      {
+        "id": "S1",
+        "name": "模型风险治理、责任归属与自动生成新增失效模式",
+        "priority": "supporting"
+      },
+      {
+        "id": "S2",
+        "name": "决策规则（硬门槛 vs 可交易维度）与端到端成本/延迟口径",
+        "priority": "supporting"
+      }
+    ],
+    "exploration_leads": [
+      {
+        "lead": "E1 表格基础模型在严格时序切分金融风控上的迁移；升级条件=1 篇可核对时序切分金融实证 + 1 份独立复现或第三方评测",
+        "status": "待调查"
+      },
+      {
+        "lead": "E2 通用 ML 工程最佳实践清单、联邦学习/隐私计算一般综述（暂不展开，除与 LLM 生成模型直接相关）",
+        "status": "暂存"
+      }
+    ],
+    "success_criteria": [
+      "每条核心主张标注证据层级；核心主张至少 2 个独立来源（至少 1 个非厂商），否则标为单来源或推断",
+      "至少找到 1 条与初始假设相反的证据并解释其适用条件；未找到写明检索范围与缺口",
+      "至少 3 条按决策含义区分的洞察",
+      "三层成熟度各自至少 1 个可核验代表工作与 1 条已知失效或限制记录，缺失写为未知",
+      "适用边界以任务类别 × 决策影响层级 × 证据强度三列表交付；硬门槛与可交易维度分离",
+      "成本与延迟标注口径，单列瓶颈在特征管道/外部依赖的判定方法",
+      "未解决问题与证据缺口单列成节"
+    ],
+    "deliverables": [
+      {
+        "type": "report",
+        "path": "runs/2026-12-31-r1/report.md",
+        "status": "pending"
+      }
+    ]
+  },
+  "constraints": {
+    "must": [],
+    "must_not": [],
+    "preferred_sources": [],
+    "source_exclusions": [],
+    "budget": {
+      "max_search_calls": null,
+      "max_parallel_agents": null,
+      "notes": null
+    }
+  },
+  "project_context": {
+    "facts": [],
+    "existing_systems": [],
+    "architecture_decisions": [],
+    "assumptions": []
+  },
+  "evidence": {
+    "important_sources": [],
+    "verified_findings": [],
+    "disputed_findings": [],
+    "evidence_gaps": []
+  },
+  "analysis": {
+    "quantitative_inputs": [],
+    "definitions_and_units": [],
+    "calculations": [],
+    "limitations": []
+  },
+  "decisions": [],
+  "artifacts": {
+    "working_files": [],
+    "final_outputs": [],
+    "external_references": []
+  },
+  "execution": {
+    "active_skill": "deep-research",
+    "loaded_skills": [],
+    "completed_steps": [],
+    "pending_steps": [],
+    "blocked_items": [],
+    "gate_reviews": [
+      {
+        "gate": "Gate 0",
+        "run_id": "2026-12-31-r1",
+        "reviewed_at": "2026-12-31T05:38:51Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "PASS_WITH_ACTIONS",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理（配置 minimax-m4）独立只读审查；自报无法确认与 Creator 底层模型不同，按独立性有限记录",
+        "file": "runs/2026-12-31-r1/gate-reviews.md",
+        "notes": "3 项 Minor 已关闭：用户原话逐字留存、执行假设与 Agent 自设定义声明"
+      },
+      {
+        "gate": "Gate 1",
+        "run_id": "2026-12-31-r1",
+        "reviewed_at": "2026-12-31T05:41:32Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理（配置 minimax-m4）独立只读审查；自报无法确认与 Creator 底层模型不同，按独立性有限记录",
+        "file": "runs/2026-12-31-r1/gate-reviews.md",
+        "notes": "初审 Major（Advisor findings/处置被覆盖）通过 decision-log 恢复逐条处置关闭；复审 PASS_WITH_ACTIONS；支付/清算检索留痕列为 Gate 2 执行要求"
+      },
+      {
+        "run_id": "2026-12-31-r1",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理（配置 minimax-m4）独立只读审查；自报无法确认与 Creator 底层模型不同，按独立性有限记录",
+        "file": "runs/2026-12-31-r1/gate-reviews.md",
+        "gate": "Gate 2",
+        "reviewed_at": "2026-12-31T06:02:07Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "notes": "初审 Major（支付/清算与保险定价覆盖缺失）经第四批检索 SR-19–SR-22 关闭；S2 延迟/成本仍只有机构自述与转录，列为 Gate 4 待采集/待核验"
+      },
+      {
+        "run_id": "2026-12-31-r1",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理（配置 minimax-m4）独立只读审查；自报无法确认与 Creator 底层模型不同，按独立性有限记录",
+        "file": "runs/2026-12-31-r1/gate-reviews.md",
+        "gate": "Gate 3",
+        "reviewed_at": "2026-12-31T06:02:07Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "notes": "初审 Major（FIL 文号错误）与二轮 Major（S48 空壳页标已核对）已关闭；54 个来源 ID 通过 check:topic；S36/S37 层级 Minor 同步下调；未提及不得升级为不支持"
+      },
+      {
+        "gate": "Gate 4",
+        "run_id": "2026-12-31-r1",
+        "reviewed_at": "2026-12-31T06:43:00Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理（配置 minimax-m4）独立只读审查；自报无法确认与 Creator 底层模型不同，按独立性有限记录",
+        "file": "runs/2026-12-31-r1/gate-reviews.md",
+        "notes": "初审 Major（L1 只取 2024 口径、空壳 FAQ 被当成网络侧能力边界）已通过 S55–S57 登记与口径修正关闭；主张矩阵改为 C01–C17 并拆列，metrics 显示 17 条主张字段覆盖 1；剩余 3 项 Minor 在 insight-map 与报告中对齐；注：终审决定的 reviewed_at 取最后一次 analysis checkpoint（06:41:55Z）之后的确认时间"
+      }
+    ],
+    "model_routing": null,
+    "active_run_id": "2026-12-31-r1",
+    "runs": [
+      {
+        "run_id": "2026-12-31-r1",
+        "path": "runs/2026-12-31-r1/",
+        "manifest": "runs/2026-12-31-r1/run.json",
+        "kind": "research",
+        "status": "in_progress",
+        "started_at": "2026-12-31T05:27:13.340Z",
+        "previous_run": null,
+        "scope": {
+          "mode": "new",
+          "confirmed_by_user": false
+        },
+        "outputs": [
+          {
+            "type": "smart-function-preflight",
+            "path": "runs/2026-12-31-r1/smart-function-preflight.json"
+          },
+          {
+            "type": "research-design-advisor-review",
+            "path": "runs/2026-12-31-r1/research-design-advisor-review.json"
+          },
+          {
+            "type": "report-advisor-review",
+            "path": "runs/2026-12-31-r1/report-advisor-review.json"
+          }
+        ],
+        "last_checkpoint_at": "2026-12-31T06:46:29.065Z",
+        "checkpoint_count": 16
+      }
+    ],
+    "latest_checkpoint": {
+      "run_id": "2026-12-31-r1",
+      "at": "2026-12-31T06:46:29.065Z",
+      "type": "report",
+      "summary": "完成中文研究报告与 no-ai-slop 逐项语义自检",
+      "journal_path": "runs/2026-12-31-r1/research-journal.md"
+    }
+  },
+  "handoff": {
+    "current_summary": null,
+    "current_run_id": "2026-12-31-r1",
+    "current_run_status": "in_progress",
+    "next_actions": [],
+    "open_questions": []
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0.0",
+  "service": "report-advisor",
+  "architecture": "separate-session-no-business-tools",
+  "execution_policy": "preferred",
+  "data_policy": "public-research-material",
+  "report_file": "runs/2026-12-31-r1/report.md",
+  "report_sha256": "2ac38d5597f6213eafcc2fc6a8934f08bdaf79d9e46fb62fdb177a6c668e28f5",
+  "input_manifest": [
+    {
+      "path": "runs/2026-12-31-r1/report.md",
+      "bytes": 34478,
+      "sha256": "2ac38d5597f6213eafcc2fc6a8934f08bdaf79d9e46fb62fdb177a6c668e28f5",
+      "role": "report"
+    },
+    {
+      "path": "runs/2026-12-31-r1/analysis.md",
+      "bytes": 10734,
+      "sha256": "cf8d6abd2d0f2b4ec5ac0d5282149785ece9c9c3ce0e09ab6ad5ddbbe99d7a2b",
+      "role": "supporting_context"
+    },
+    {
+      "path": "runs/2026-12-31-r1/insight-map.md",
+      "bytes": 11986,
+      "sha256": "3373f8f029d95b13617a6ee4bc650d32d2107d9cf3611660505f6b2aca99b5bf",
+      "role": "supporting_context"
+    },
+    {
+      "path": "runs/2026-12-31-r1/claim-evidence-matrix.md",
+      "bytes": 10352,
+      "sha256": "cca7b7fdd7679122b01c5a64475d7ec3e6fab38dcf2d64003a46c869b762c51c",
+      "role": "supporting_context"
+    },
+    {
+      "path": "runs/2026-12-31-r1/report-brief.md",
+      "bytes": 2266,
+      "sha256": "7efc4a44691b69142db05479abffe60665d69d00acb8a0328869d2a820bb67bb",
+      "role": "supporting_context"
+    }
+  ],
+  "input_characters": 33840,
+  "runtime_profile_file": "runs/2026-12-31-r1/smart-function-preflight.json",
+  "runtime_profile_checked_at": "2026-12-31T05:27:13.342Z",
+  "worker_provider": "workbuddy",
+  "worker_model": "hy4.1-flash",
+  "advisor_provider": "workbuddy",
+  "advisor_model": "minimax-m4",
+  "advisor_tier": "power",
+  "model_candidates": [
+    "minimax-m4"
+  ],
+  "routing_source": "advisor-provider-config",
+  "model_routing_source": "task-model-override",
+  "model_pair": {
+    "workerProvider": "workbuddy",
+    "workerModel": "hy4.1-flash",
+    "advisorProvider": "workbuddy",
+    "advisorModel": "minimax-m4"
+  },
+  "independence": "same-provider-different-model",
+  "created_at": "2026-12-31T06:46:29.222Z",
+  "human_or_host_review_required": true,
+  "gate_decision": null,
+  "model_call_attempted": true,
+  "started_at": "2026-12-31T06:46:29.218Z",
+  "status": "failed",
+  "duration_ms": 161057,
+  "reason": "模型 minimax-m4 返回内容不是有效 JSON：",
+  "result": null,
+  "completed_at": "2026-12-31T06:49:10.279Z"
+}

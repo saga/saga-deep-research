@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0.0",
+  "lifecycle_contract": "2.1.0",
+  "run_id": "2026-12-31-r1",
+  "kind": "research",
+  "status": "in_progress",
+  "started_at": "2026-12-31T05:27:13.340Z",
+  "completed_at": null,
+  "previous_run": null,
+  "scope": {
+    "mode": "new",
+    "confirmed_by_user": false,
+    "rationale": "新建研究运行；用户给出的范围写入 context.json，不将脚本推断视为用户确认。"
+  },
+  "execution": {
+    "data_policy": "public-research-material",
+    "model_tiers": {
+      "flash": null,
+      "normal": null,
+      "power": null
+    },
+    "model_tiers_note": null,
+    "actual_execution": null,
+    "limits": [],
+    "runtime_environment": {
+      "node": "v26.15.1",
+      "platform": "darwin",
+      "arch": "arm64"
+    },
+    "persistence": {
+      "status": "active",
+      "journal_path": "runs/2026-12-31-r1/research-journal.md"
+    },
+    "checkpoint_count": 16,
+    "last_checkpoint_at": "2026-12-31T06:46:29.065Z",
+    "last_checkpoint_type": "report",
+    "last_checkpoint_summary": "完成中文研究报告与 no-ai-slop 逐项语义自检"
+  },
+  "outputs": [
+    {
+      "type": "smart-function-preflight",
+      "path": "runs/2026-12-31-r1/smart-function-preflight.json"
+    },
+    {
+      "type": "research-design-advisor-review",
+      "path": "runs/2026-12-31-r1/research-design-advisor-review.json"
+    },
+    {
+      "type": "report-advisor-review",
+      "path": "runs/2026-12-31-r1/report-advisor-review.json"
+    }
+  ],
+  "archive_audit": {
+    "status": "not_captured",
+    "note": "研究资料获取后，按来源索引与原始材料保存规则更新。"
+  }
+}

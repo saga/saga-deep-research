@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0.0",
+  "service": "research-design-advisor",
+  "architecture": "independent-advisor-no-tools",
+  "execution_policy": "preferred",
+  "data_policy": "public-research-material",
+  "plan_file": "runs/2026-12-31-r1/research-plan.md",
+  "plan_sha256": "f4afebedc9f41b4a9cfcf19a5316004d1f642d92de2123c9298d38df22a7ee6c",
+  "context_file": "context.json",
+  "context_sha256": "f3f666fa54f79e34642ce7304f1ae360bf676c57e38f684c61375964cd3bdb74",
+  "design_context_sha256": "d4bd8af087f62f573c1728cae7859f48ee398314ef7d0ad7982e7580a3c4bca9",
+  "input_manifest": [
+    {
+      "path": "runs/2026-12-31-r1/research-plan.md",
+      "role": "research_plan",
+      "bytes": 9856,
+      "sha256": "f4afebedc9f41b4a9cfcf19a5316004d1f642d92de2123c9298d38df22a7ee6c"
+    },
+    {
+      "path": "context.json",
+      "role": "research_brief_and_constraints",
+      "bytes": 8095,
+      "sha256": "f3f666fa54f79e34642ce7304f1ae360bf676c57e38f684c61375964cd3bdb74"
+    }
+  ],
+  "advisor_provider": "workbuddy",
+  "advisor_model": "minimax-m4",
+  "advisor_tier": "power",
+  "worker_provider": "workbuddy",
+  "worker_model": "hy4.1-flash",
+  "model_candidates": [
+    "minimax-m4"
+  ],
+  "model_routing_source": "task-model-override",
+  "model_pair": {
+    "workerProvider": "workbuddy",
+    "workerModel": "hy4.1-flash",
+    "advisorProvider": "workbuddy",
+    "advisorModel": "minimax-m4"
+  },
+  "independence": "same-provider-different-model",
+  "runtime_profile_file": "runs/2026-12-31-r1/smart-function-preflight.json",
+  "runtime_profile_checked_at": "2026-12-31T05:27:13.342Z",
+  "created_at": "2026-12-31T05:34:32.962Z",
+  "started_at": "2026-12-31T05:34:32.962Z",
+  "human_or_host_review_required": true,
+  "advisor_call_budget": {
+    "maximum": 3,
+    "usedBeforeCall": 2
+  },
+  "model_call_attempted": true,
+  "gate_decision": null,
+  "status": "failed",
+  "reason": "[\n  {\n    \"expected\": \"object\",\n    \"code\": \"invalid_type\",\n    \"path\": [],\n    \"message\": \"Invalid input: expected object, received array\"\n  }\n]",
+  "result": null,
+  "completed_at": "2026-12-31T05:37:47.406Z",
+  "duration_ms": 194444
+}
