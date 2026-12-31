@@ -22,8 +22,7 @@ const REVIEW_SCHEMA=z.object({
  }).strict()),
  alternatives:z.array(z.string()),
  assumptions:z.array(z.string()),
- unresolvedQuestions:z.array(z.string()),
- confidence:z.number().min(0).max(1)
+ unresolvedQuestions:z.array(z.string())
 }).strict();
 
 const SYSTEM_PROMPT=[
@@ -34,7 +33,7 @@ const SYSTEM_PROMPT=[
  "重点检查研究洞察是否来自跨来源分析；证据是否真正支持结论；反证、替代解释、适用条件和决策含义是否完整；定量方法是否可复算、口径一致；是否将主观分数包装成客观排名、制造假精度；是否把脚本、模型或内部 ID 泄漏给读者；是否用表格替代解释；是否残留 AI 套话或模板化表达。",
  "没有真实观测数据、可核查评分依据或经验证权重时，不建议使用主观 1–5 分加权排名或小数临界点。成本结论必须基于实际工时、费用和任务质量数据；缺数据就明确指出。",
  "优先指出少量高影响问题。每项 finding 必须定位到章节、表格、行号或短语，并说明证据、影响及可执行建议。需要回到原始来源核验的内容标记为待核验。",
- "confidence 是本次审阅覆盖程度的自评，不是校准概率。只返回符合 JSON Schema 的结果。"
+ "只返回符合 JSON Schema 的结果；对无法核实的发现明确写出证据缺口，不以自评置信分数替代依据。"
 ].join("\n");
 
 const REVIEW_PROMPT="请独立审阅下列报告和辅助材料。报告正文已附逐行编号。你返回的是 Creator 的修订建议，不是 Gate 放行决定。";
