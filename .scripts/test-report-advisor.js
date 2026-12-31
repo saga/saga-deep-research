@@ -72,7 +72,7 @@ test("同一供应商可以选择不同模型，但绝不允许同一模型重�
  assert.equal(sameProvider.independence,"same-provider-different-model");
  const sameModel=resolveConfiguration(env({REPORT_ADVISOR_WORKER_PROVIDER:"workbuddy",REPORT_ADVISOR_WORKER_MODEL:"minimax-m4"}));
  assert.equal(sameModel.available,false);
- assert.match(sameModel.reason,/不能使用同一供应商的同一模型/);
+ assert.match(sameModel.reason,/不能使用同一模型标识/);
 });
 
 test("Report Advisor 从本轮启动检测读取 Provider，并记录 Power 路由",async()=>{
