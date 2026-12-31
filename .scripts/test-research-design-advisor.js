@@ -184,6 +184,27 @@ test("plan checkpoint 调度器持久化 Advisor review、findings disposition �
   assert.equal(Date.parse(disposition.reviewed_at) > Date.parse(review.completed_at), true);
 });
 
+test("研究范围和约束变化会使相同计划文本的 Advisor 缓存失效", async () => {
+  const root = await fixture();
+  let calls = 0;
+  const first = await prepareResearchDesignAdvisorForRun({
+    workdir: root, runId: "test", env: rootEnv,
+    smartFuncImpl: async () => { calls += 1; return result(); },
+  });
+  assert.equal(first.status, "completed");
+  const contextFile = path.join(root, "context.json");
+  const context = JSON.parse(await fs.readFile(contextFile, "utf8"));
+  context.scope.include.push("明确的技术边界");
+  await fs.writeFile(contextFile, JSON.stringify(context, null, 2));
+  const second = await prepareResearchDesignAdvisorForRun({
+    workdir: root, runId: "test", env: rootEnv,
+    smartFuncImpl: async () => { calls += 1; return result(); },
+  });
+  assert.equal(second.status, "completed");
+  assert.equal(second.reused, false);
+  assert.equal(calls, 2);
+});
+
 test("local-only 或未配置数据策略时 Advisor 只写入 skipped 记录，不调用模型", async () => {
   const root = await fixture();
   let called = false;
@@ -213,13 +234,19 @@ test("local-only 或未配置数据策略时 Advisor 只写入 skipped 记录，
 
 test("计划变更后的 Advisor Power 调用受每轮预算上限约束", async () => {
   const root = await fixture();
-  const env = { ...rootEnv, RESEARCH_ADVISOR_MAX_CALLS_PER_RUN: "1" };
+  const env = { ...rootEnv, RESEARCH_ADVISOR_MAX_CALLS_PER_RUN: "2" };
   let calls = 0;
   const first = await prepareResearchDesignAdvisorForRun({
     workdir: root, runId: "test", env,
     smartFuncImpl: async () => { calls += 1; return result(); },
   });
   assert.equal(first.status, "completed");
+  await fs.appendFile(path.join(root, "runs/test/execution-events.jsonl"), JSON.stringify({
+    event_type: "model_call",
+    task_type: "research-design-advisor",
+    status: "completed",
+    model_call_attempted: true,
+  }) + "\\n");
   await fs.appendFile(path.join(root, "runs/test/research-plan.md"), "\\n## 新方向\\n新增一个范围。\\n");
   const second = await prepareResearchDesignAdvisorForRun({
     workdir: root, runId: "test", env,
@@ -228,7 +255,7 @@ test("计划变更后的 Advisor Power 调用受每轮预算上限约束", async
   assert.equal(second.status, "skipped");
   assert.match(second.reason, /达到调用上限/);
   assert.equal(calls, 1);
-  assert.deepEqual(second.record.advisor_call_budget, { maximum: 1, usedBeforeCall: 1 });
+  assert.deepEqual(second.record.advisor_call_budget, { maximum: 2, usedBeforeCall: 2 });
 });
 
 test("通用 Advisor 路由支持专属配置并校验 Worker/Advisor 不能是同一模型", () => {
