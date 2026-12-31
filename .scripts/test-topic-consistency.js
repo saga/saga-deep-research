@@ -312,7 +312,15 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
   advisorReview.input_manifest = completeManifest.filter(item => item.path !== "runs/run-strict/analysis.md");
   fs.writeFileSync(advisorReviewFile, JSON.stringify(advisorReview));
   const missingInputResult = auditTopicRuns(d);
-  assert.ok(missingInputResult.errors.some(message => message.includes("漏掉当前可用的辅助研究材料")));
+  const directRun = JSON.parse(fs.readFileSync(path.join(runRoot, "run.json"), "utf8"));
+  const directContext = JSON.parse(fs.readFileSync(contextPath, "utf8"));
+  const directReviewErrors = require("./lib/research-contract").validateReportAdvisorReview({
+    topicDir: d.topicDir, runRoot, run: directRun, context: directContext
+  });
+  assert.ok(directReviewErrors.some(message => message.includes("漏掉当前可用的辅助研究材料")),
+    "直接 Advisor 审阅校验未发现遗漏：" + JSON.stringify(directReviewErrors));
+  assert.ok(missingInputResult.errors.some(message => message.includes("漏掉当前可用的辅助研究材料")),
+    "topic audit 未保留 Advisor 审阅校验错误：" + JSON.stringify(missingInputResult.errors));
   advisorReview.input_manifest = completeManifest;
   fs.writeFileSync(advisorReviewFile, JSON.stringify(advisorReview));
   result = auditTopicRuns(d);
