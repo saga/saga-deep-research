@@ -174,6 +174,23 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  fs.writeFileSync(path.join(root,"source-index.md"),"| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 |\\n|---|---|---|---|---|---|---|---|\\n| S01 | 来源 | 已获取 | raw/sources/source.html | HTTP 原始响应 | complete | http_raw_bytes | — |");
  for(const name of ["analysis.md","claim-evidence-matrix.md","insight-map.md","report-brief.md"])fs.writeFileSync(path.join(root,name),"分析产物");
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"plan",summary:"计划完成",paths:["runs/run-complete/research-plan.md"],now:new Date("2026-12-30T06:50:00.000Z")});
+ const planSha=require("node:crypto").createHash("sha256").update(fs.readFileSync(planFile)).digest("hex");
+ const designReviewPath="runs/run-complete/research-design-advisor-review.json";
+ const designContextSha=require("./research-design-advisor").designContextSha256(ctx);
+ fs.writeFileSync(path.join(f.topicDir,designReviewPath),JSON.stringify({
+  schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",model_call_attempted:false,
+  reason:"测试环境未配置独立 Research Design Advisor",
+  plan_file:"runs/run-complete/research-plan.md",plan_sha256:planSha,
+  context_file:"context.json",design_context_sha256:designContextSha,
+  created_at:"2026-12-30T06:55:00.000Z",started_at:"2026-12-30T06:55:00.000Z",completed_at:"2026-12-30T06:56:00.000Z"
+ }));
+ fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({
+  event_type:"model_task",task_type:"research-design-advisor",task_id:"research-design-advisor",
+  status:"skipped",model_call_attempted:false,execution_policy:"preferred",
+  input_ref:"runs/run-complete/research-plan.md",input_sha256:planSha,
+  output_ref:designReviewPath,completed_at:"2026-12-30T06:56:00.000Z"
+ })+"\\n");
+
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"search",summary:"搜索响应完成",paths:["raw/search-responses/search.md"],now:new Date("2026-12-30T07:10:00.000Z")});
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"source",summary:"来源保存完成",paths:["raw/sources/source.html","runs/run-complete/source-index.md"],now:new Date("2026-12-30T07:20:00.000Z")});
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"analysis",summary:"分析完成",paths:["runs/run-complete/analysis.md","runs/run-complete/claim-evidence-matrix.md","runs/run-complete/insight-map.md","runs/run-complete/report-brief.md"],now:new Date("2026-12-30T09:00:00.000Z")});
@@ -185,9 +202,9 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  ctx.handoff={current_summary:"本轮研究完成，报告已交付。",current_run_id:"run-complete",current_run_status:"in_progress",next_actions:[],open_questions:[]};fs.writeFileSync(ctxPath,JSON.stringify(ctx));
  ctx.artifacts.final_outputs=[{type:"report",path:"runs/run-complete/report.md"}];
  fs.writeFileSync(ctxPath,JSON.stringify(ctx));
- fs.writeFileSync(path.join(root,"report-advisor-review.json"),JSON.stringify({schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",report_sha256:reportHash,created_at:"2026-12-30T10:05:00.000Z",completed_at:"2026-12-30T10:05:00.000Z",reason:"测试环境未配置独立 Advisor，按 preferred 策略跳过"}));
+ fs.writeFileSync(path.join(root,"report-advisor-review.json"),JSON.stringify({schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",model_call_attempted:false,report_sha256:reportHash,input_manifest:[{path:"runs/run-complete/report.md",bytes:Buffer.byteLength(reportContent),sha256:reportHash,role:"report"}],created_at:"2026-12-30T10:05:00.000Z",completed_at:"2026-12-30T10:05:00.000Z",reason:"测试环境未配置独立 Advisor，按 preferred 策略跳过"}));
  fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_call",task_type:"research-question-challenge",status:"completed",requested_tier:"power",provider:"workbuddy",requested_model:"minimax-m4"})+"\n");
- fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_task",task_type:"report-advisor",status:"skipped",execution_policy:"preferred",provider:"unknown",requested_model:null,requested_tier:null,report_sha256:reportHash,output_ref:"runs/run-complete/report-advisor-review.json",completed_at:"2026-12-30T10:05:00.000Z"})+"\n");
+ fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_task",task_type:"report-advisor",status:"skipped",model_call_attempted:false,execution_policy:"preferred",provider:"unknown",requested_model:null,requested_tier:null,report_sha256:reportHash,output_ref:"runs/run-complete/report-advisor-review.json",completed_at:"2026-12-30T10:05:00.000Z"})+"\n");
  fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_call",task_type:"source-screening",status:"completed",provider:"copilot",requested_model:"copilot-fast-model",requested_tier:"fast"})+"\n");
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"handoff",summary:"交接完成",paths:["context.json"],now:new Date("2026-12-30T12:00:00.000Z")});
  let latestContext=JSON.parse(fs.readFileSync(ctxPath,"utf8"));
@@ -195,7 +212,7 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  fs.writeFileSync(ctxPath,JSON.stringify(latestContext));
  assert.throws(()=>completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",now:new Date("2026-12-30T13:00:00.000Z")}),/run.json outputs 不能为空/);
  run=JSON.parse(fs.readFileSync(runPath,"utf8"));
- run.outputs=[{type:"report",path:"runs/run-complete/report.md"},{type:"source-index",path:"runs/run-complete/source-index.md"},{type:"analysis",path:"runs/run-complete/analysis.md"},{type:"no-ai-slop-review",path:"runs/run-complete/no-ai-slop-review.json"},{type:"report-advisor-review",path:"runs/run-complete/report-advisor-review.json"}];
+ run.outputs=[{type:"report",path:"runs/run-complete/report.md"},{type:"research-design-advisor-review",path:"runs/run-complete/research-design-advisor-review.json"},{type:"source-index",path:"runs/run-complete/source-index.md"},{type:"analysis",path:"runs/run-complete/analysis.md"},{type:"no-ai-slop-review",path:"runs/run-complete/no-ai-slop-review.json"},{type:"report-advisor-review",path:"runs/run-complete/report-advisor-review.json"}];
  fs.writeFileSync(runPath,JSON.stringify(run));latestContext=JSON.parse(fs.readFileSync(ctxPath,"utf8"));latestContext.execution.runs[0].outputs=run.outputs;fs.writeFileSync(ctxPath,JSON.stringify(latestContext));
  const result=completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",now:new Date("2026-12-30T13:00:00.000Z")});
  assert.equal(result.passed,true);
@@ -250,7 +267,7 @@ test("报告 Gate 核验 Advisor 的真实调用事件、当前报告哈希和 C
  const reviewFile=path.join(runRoot,"report-advisor-review.json");fs.writeFileSync(reviewFile,JSON.stringify(review,null,2));
  const reviewHash=crypto.createHash("sha256").update(fs.readFileSync(reviewFile)).digest("hex");
  fs.writeFileSync(path.join(runRoot,"execution-events.jsonl"),JSON.stringify({
-  event_type:"model_call",task_type:"report-advisor",status:"completed",provider:"workbuddy",
+  event_type:"model_call",task_type:"report-advisor",status:"completed",model_call_attempted:true,provider:"workbuddy",
   requested_model:"minimax-m4",requested_tier:"power",report_sha256:reportHash,
   output_ref:"runs/run-advisor/report-advisor-review.json",completed_at:review.completed_at
  })+"\n");
