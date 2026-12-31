@@ -20,7 +20,7 @@ Anthropic Advisor Tool 的关键模式是：较快的执行器在长周期工作
 4. Advisor 输出写入 `research-design-advisor-review.json` 并记录输入 SHA、模型配对、实际调用事件和输出清单。存在 findings 时创建 `research-design-advisor-disposition.json`；Creator 逐条核实并记录 accepted/rejected、理由与 UTC 时间。
 5. 计划修改后重新执行 `plan` checkpoint；新计划 SHA 触发新一轮审阅，相同 SHA 的已完成结果复用。每轮默认最多三次 Power 调用，可通过 `RESEARCH_ADVISOR_MAX_CALLS_PER_RUN` 配置为 1–10；达到上限后记录 skipped，不继续消耗 Power 预算。Gate 0/1 必须晚于 Advisor 完成和 findings 处置，并由脚本校验哈希、事件、输出清单和时间顺序。
 6. Advisor 建议若实质改变用户已确认的核心问题、范围或交付目标，必须回到用户范围确认；Advisor 不拥有自主扩张授权。
-7. Research Advisor 优先读取 `RESEARCH_ADVISOR_*`，未设置时兼容复用 `REPORT_ADVISOR_*` 配置。Worker 的实际 Provider/模型必须显式提供，Advisor 必须走 Power 并与 Worker 模型保持有效区分。
+7. Research Advisor 优先读取 `RESEARCH_ADVISOR_*`，未设置时兼容复用 `REPORT_ADVISOR_*` 配置。Worker 的实际 Provider/模型必须显式提供，Advisor 必须走 Power，并使用与 Worker 不同的模型标识；不能仅靠填写不同供应商名称制造独立性。
 8. 沿用 preferred / required 策略和数据外发策略。缺少明确 data policy、local-only 或 Advisor 不可用时，preferred 记录 skipped/failed 并由 Creator 继续；required 阻断计划阶段。
 9. 不对每个搜索、字段抽取、普通来源阅读或确定性检查调用 Advisor。普通任务使用 Fast / Normal 子任务或脚本；只有计划、实质转向和正式报告等战略关口使用 Power Advisor。
 
