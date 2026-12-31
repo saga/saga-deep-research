@@ -16,7 +16,7 @@ const REVIEW_SCHEMA=z.object({
   category:z.enum(["argument-quality","evidence-integrity","quantitative-method","scope-and-uncertainty","ai-slop","reader-usability","internal-consistency"]),
   location:z.string().min(1),
   issue:z.string().min(1),
-  evidence:z.array(z.string()),
+  evidence:z.array(z.string().min(1)).min(1),
   impact:z.string().min(1),
   recommendation:z.string().min(1)
  }).strict()),
@@ -37,7 +37,7 @@ const SYSTEM_PROMPT=[
  "confidence 是本次审阅覆盖程度的自评，不是校准概率。只返回符合 JSON Schema 的结果。"
 ].join("\n");
 
-const REVIEW_PROMPT=SYSTEM_PROMPT+"\n\n请独立审阅下列报告和辅助材料。报告正文已附逐行编号。你返回的是 Creator 的修订建议，不是 Gate 放行决定。";
+const REVIEW_PROMPT="请独立审阅下列报告和辅助材料。报告正文已附逐行编号。你返回的是 Creator 的修订建议，不是 Gate 放行决定。";
 
 function within(root,file){const r=path.relative(root,file);return r===""||(r!==".."&&!r.startsWith(".."+path.sep)&&!path.isAbsolute(r));}
 function isOriginal(file){const p=path.resolve(file).split(path.sep);return p.some((x,i)=>x==="raw"&&p[i+1]==="original");}
@@ -138,7 +138,7 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
   record.completed_at=new Date().toISOString();
   if(record.duration_ms===undefined)record.duration_ms=Date.now()-startedAt;
   await saveJson(destination,record);
-  await appendExecutionEvent({workdir:root,references:[options.output,options.report],event:{event_type:["skipped","blocked"].includes(record.status)?"model_task":"model_call",task_type:"report-advisor",task_id:"report-advisor",status:record.status,execution_policy:record.execution_policy,provider:record.advisor_provider,requested_model:record.advisor_model,requested_tier:record.advisor_tier,independence:record.independence,started_at:record.started_at,completed_at:record.completed_at,duration_ms:record.duration_ms,input_ref:record.report_file,report_sha256:record.report_sha256,output_ref:options.output,reason:record.reason||null}});
+  await appendExecutionEvent({workdir:root,references:[options.output,options.report],event:{event_type:record.model_call_attempted?"model_call":"model_task",task_type:"report-advisor",task_id:"report-advisor",status:record.status,model_call_attempted:Boolean(record.model_call_attempted),execution_policy:record.execution_policy,provider:record.advisor_provider,requested_model:record.advisor_model,requested_tier:record.advisor_tier,independence:record.independence,started_at:record.started_at,completed_at:record.completed_at,duration_ms:record.duration_ms,input_ref:record.report_file,report_sha256:record.report_sha256,output_ref:options.output,reason:record.reason||null}});
   return record;
  }
  let reason=null;
@@ -180,7 +180,7 @@ async function main(argv=process.argv.slice(2),smartFuncImpl=smartFunc){
   return;
  }
  const result=await runReportAdvisor(options,smartFuncImpl);
- process.stdout.write(JSON.stringify({status:result.status,output:path.resolve(options.workdir,options.output),provider:result.advisor_provider,model:result.advisor_model,independence:result.independence,reason:result.reason||null},null,2)+"\\n");
+ process.stdout.write(JSON.stringify({status:result.status,output:path.resolve(options.workdir,options.output),provider:result.advisor_provider,model:result.advisor_model,independence:result.independence,reason:result.reason||null},null,2)+"\n");
  if(result.status==="blocked")process.exitCode=1;
 }
 if(require.main===module)main().catch(e=>{process.stderr.write("报告顾问失败："+e.message+"\\n");process.exitCode=1;});
