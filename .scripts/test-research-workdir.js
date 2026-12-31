@@ -203,7 +203,13 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  ctx.handoff={current_summary:"本轮研究完成，报告已交付。",current_run_id:"run-complete",current_run_status:"in_progress",next_actions:[],open_questions:[]};fs.writeFileSync(ctxPath,JSON.stringify(ctx));
  ctx.artifacts.final_outputs=[{type:"report",path:"runs/run-complete/report.md"}];
  fs.writeFileSync(ctxPath,JSON.stringify(ctx));
- fs.writeFileSync(path.join(root,"report-advisor-review.json"),JSON.stringify({schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",model_call_attempted:false,report_sha256:reportHash,input_manifest:[{path:"runs/run-complete/report.md",bytes:Buffer.byteLength(reportContent),sha256:reportHash,role:"report"}],created_at:"2026-12-30T10:05:00.000Z",completed_at:"2026-12-30T10:05:00.000Z",reason:"测试环境未配置独立 Advisor，按 preferred 策略跳过"}));
+ fs.writeFileSync(path.join(root,"report-advisor-review.json"),JSON.stringify({schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",model_call_attempted:false,report_sha256:reportHash,input_manifest:[
+  {path:"runs/run-complete/report.md",bytes:Buffer.byteLength(reportContent),sha256:reportHash,role:"report"},
+  ...["analysis.md","insight-map.md","claim-evidence-matrix.md","report-brief.md"].map(name=>{
+    const file=path.join(root,name),bytes=fs.readFileSync(file);
+    return {path:"runs/run-complete/"+name,bytes:bytes.length,sha256:require("node:crypto").createHash("sha256").update(bytes).digest("hex"),role:"supporting_context"};
+  })
+ ],created_at:"2026-12-30T10:05:00.000Z",completed_at:"2026-12-30T10:05:00.000Z",reason:"测试环境未配置独立 Advisor，按 preferred 策略跳过"}));
  fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_call",task_type:"research-question-challenge",status:"completed",requested_tier:"power",provider:"workbuddy",requested_model:"minimax-m4"})+"\n");
  fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_task",task_type:"report-advisor",status:"skipped",model_call_attempted:false,execution_policy:"preferred",provider:"unknown",requested_model:null,requested_tier:null,report_sha256:reportHash,output_ref:"runs/run-complete/report-advisor-review.json",completed_at:"2026-12-30T10:05:00.000Z"})+"\n");
  fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_call",task_type:"source-screening",status:"completed",provider:"copilot",requested_model:"copilot-fast-model",requested_tier:"fast"})+"\n");
