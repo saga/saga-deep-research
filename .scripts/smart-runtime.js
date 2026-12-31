@@ -132,8 +132,8 @@ function resolveAdvisorConfiguration(prefix, env = process.env, runtimeProfile =
     return { available: false, reason: "Advisor 必须指定具体的 Power 模型，不能使用 auto。" };
   }
   const sameProvider = workerProvider === provider;
-  if (sameProvider && workerModel.toLowerCase() === advisorModel.toLowerCase()) {
-    return { available: false, reason: "Worker 与 Advisor 不能使用同一供应商的同一模型；请选择另一模型或另一供应商。" };
+  if (workerModel.toLowerCase() === advisorModel.toLowerCase()) {
+    return { available: false, reason: "Worker 与 Advisor 不能使用同一模型标识，即使供应商名称不同；请选择不同模型。" };
   }
 
   return {
