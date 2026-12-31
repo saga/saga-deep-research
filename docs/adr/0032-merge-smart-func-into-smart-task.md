@@ -15,6 +15,10 @@
 3. npm 命令（`smart:task`、`smart:preflight`、`report:advisor` 等）、环境变量（`SMART_FUNC_*`）、任务输入/输出格式、Provider 适配器和审计记录保持不变；本次只合并模块，不改对外契约。
 4. 不新增依赖、不新增 Provider 注册系统或运行时。
 
+## 后续决策
+
+本 ADR 关于 `report:advisor` 命令和独立 Advisor 脚本继续保留的历史约定，已由 [ADR-0035](0035-dynamic-advisor-consultation.md) 替代。Smart Function 底层调用合并到 `smart-task.js` 的决策继续有效。
+
 ## 影响
 
 - 调用方和脚本只需认识一个模块；模型调用与任务策略在同一文件内维护，避免两处逻辑漂移。
