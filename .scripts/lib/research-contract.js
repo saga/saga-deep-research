@@ -229,6 +229,10 @@ function validateDeliveryArtifacts({ topicDir, runRoot, run, context }) {
   if (!finalOutputs.some(item => item && item.type === "report" && item.path === reportPath)) errors.push("context.artifacts.final_outputs 必须登记当前运行的 report.md：" + reportPath);
 
   errors.push(...validateReportAdvisorReview({ topicDir, runRoot, run, context }));
+  if (run.lifecycle_contract === LIFECYCLE_CONTRACT_VERSION) {
+    const { validateResearchDesignAdvisorReview } = require("../research-design-advisor-runner");
+    errors.push(...validateResearchDesignAdvisorReview({ topicDir, runRoot, run, context }));
+  }
   return errors;
 }
 
