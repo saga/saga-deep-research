@@ -237,7 +237,13 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
   };
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run));
   const advisorCompletedAt = "2026-12-30T10:00:30.000Z";
-  fs.writeFileSync(path.join(runRoot, "report-advisor-review.json"), JSON.stringify({status:"skipped",execution_policy:"preferred",model_call_attempted:false,report_sha256:reportHash,input_manifest:[{path:"runs/run-strict/report.md",bytes:fs.statSync(reportFile).size,sha256:reportHash,role:"report"}],created_at:"2026-12-30T10:00:00.000Z",completed_at:advisorCompletedAt,reason:"测试记录：preferred 策略下明确跳过"}));
+  fs.writeFileSync(path.join(runRoot, "report-advisor-review.json"), JSON.stringify({status:"skipped",execution_policy:"preferred",model_call_attempted:false,report_sha256:reportHash,input_manifest:[
+  {path:"runs/run-strict/report.md",bytes:fs.statSync(reportFile).size,sha256:reportHash,role:"report"},
+  ...["analysis.md","insight-map.md","claim-evidence-matrix.md","report-brief.md"].map(name=>{
+    const file=path.join(runRoot,name),bytes=fs.readFileSync(file);
+    return {path:"runs/run-strict/"+name,bytes:bytes.length,sha256:require("node:crypto").createHash("sha256").update(bytes).digest("hex"),role:"supporting_context"};
+  })
+ ],created_at:"2026-12-30T10:00:00.000Z",completed_at:advisorCompletedAt,reason:"测试记录：preferred 策略下明确跳过"}));
   fs.writeFileSync(path.join(runRoot, "execution-events.jsonl"), JSON.stringify({event_type:"model_task",task_type:"report-advisor",status:"skipped",model_call_attempted:false,report_sha256:reportHash,output_ref:"runs/run-strict/report-advisor-review.json",completed_at:advisorCompletedAt}) + "\n");
   const contextPath = path.join(d.topicDir, "context.json");
   const context = JSON.parse(fs.readFileSync(contextPath, "utf8"));
@@ -277,6 +283,18 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
   let result = auditTopicRuns(d);
   assert.deepEqual(result.errors, []);
   assert.deepEqual(result.warnings, []);
+
+  const advisorReviewFile = path.join(runRoot, "report-advisor-review.json");
+  const advisorReview = JSON.parse(fs.readFileSync(advisorReviewFile, "utf8"));
+  const completeManifest = advisorReview.input_manifest;
+  advisorReview.input_manifest = completeManifest.filter(item => item.path !== "runs/run-strict/analysis.md");
+  fs.writeFileSync(advisorReviewFile, JSON.stringify(advisorReview));
+  const missingInputResult = auditTopicRuns(d);
+  assert.ok(missingInputResult.errors.some(message => message.includes("漏掉当前可用的辅助研究材料")));
+  advisorReview.input_manifest = completeManifest;
+  fs.writeFileSync(advisorReviewFile, JSON.stringify(advisorReview));
+  result = auditTopicRuns(d);
+  assert.deepEqual(result.errors, []);
 
   run.completed_at = "2026-12-30T09:00:00.000Z";
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run));
