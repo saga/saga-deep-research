@@ -45,16 +45,16 @@ test("Report Advisor 必须在 Gate 5 前完成，按完成时间而非创建时
   const advisorFile=path.join(runRoot,"report-advisor-review.json");
   const run={run_id:"run-a",lifecycle_contract:"2.1.0",outputs:[{type:"report-advisor-review",path:"runs/run-a/report-advisor-review.json"}]};
   const context={execution:{gate_reviews:[{gate:"Gate 5",run_id:"run-a",reviewed_at:"2026-12-30T10:01:00.000Z"}]}};
-  const advisor={status:"skipped",execution_policy:"preferred",reason:"测试环境没有配置独立 Advisor",report_sha256:reportHash,created_at:"2026-12-30T10:00:00.000Z",completed_at:"2026-12-30T10:02:00.000Z"};
+  const advisor={status:"skipped",execution_policy:"preferred",model_call_attempted:false,reason:"测试环境没有配置独立 Advisor",report_sha256:reportHash,input_manifest:[{path:"runs/run-a/report.md",bytes:fs.statSync(reportFile).size,sha256:reportHash,role:"report"}],created_at:"2026-12-30T10:00:00.000Z",completed_at:"2026-12-30T10:02:00.000Z"};
   fs.writeFileSync(advisorFile,JSON.stringify(advisor));
   fs.writeFileSync(path.join(runRoot,"research-journal.md"),"## 2026-12-30T09:59:00.000Z\n- 类型：report\n- 摘要：报告检查完成\n");
-  fs.writeFileSync(path.join(runRoot,"execution-events.jsonl"),JSON.stringify({event_type:"model_task",task_type:"report-advisor",status:"skipped",report_sha256:reportHash,output_ref:"runs/run-a/report-advisor-review.json",completed_at:advisor.completed_at})+"\n");
+  fs.writeFileSync(path.join(runRoot,"execution-events.jsonl"),JSON.stringify({event_type:"model_task",task_type:"report-advisor",status:"skipped",model_call_attempted:false,report_sha256:reportHash,output_ref:"runs/run-a/report-advisor-review.json",completed_at:advisor.completed_at})+"\n");
   let errors=validateReportAdvisorReview({topicDir,runRoot,run,context});
   assert.ok(errors.some(message=>message.includes("必须在 Gate 5 审查前")));
   advisor.completed_at="2026-12-30T10:00:30.000Z";
   fs.writeFileSync(advisorFile,JSON.stringify(advisor));
   fs.writeFileSync(path.join(runRoot,"execution-events.jsonl"),JSON.stringify({
-    event_type:"model_task",task_type:"report-advisor",status:"skipped",
+    event_type:"model_task",task_type:"report-advisor",status:"skipped",model_call_attempted:false,
     report_sha256:reportHash,output_ref:"runs/run-a/report-advisor-review.json",
     completed_at:advisor.completed_at
   })+"\n");
@@ -237,8 +237,8 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
   };
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run));
   const advisorCompletedAt = "2026-12-30T10:00:30.000Z";
-  fs.writeFileSync(path.join(runRoot, "report-advisor-review.json"), JSON.stringify({status:"skipped",execution_policy:"preferred",report_sha256:reportHash,created_at:"2026-12-30T10:00:00.000Z",completed_at:advisorCompletedAt,reason:"测试记录：preferred 策略下明确跳过"}));
-  fs.writeFileSync(path.join(runRoot, "execution-events.jsonl"), JSON.stringify({event_type:"model_task",task_type:"report-advisor",status:"skipped",report_sha256:reportHash,output_ref:"runs/run-strict/report-advisor-review.json",completed_at:advisorCompletedAt}) + "\n");
+  fs.writeFileSync(path.join(runRoot, "report-advisor-review.json"), JSON.stringify({status:"skipped",execution_policy:"preferred",model_call_attempted:false,report_sha256:reportHash,input_manifest:[{path:"runs/run-strict/report.md",bytes:fs.statSync(reportFile).size,sha256:reportHash,role:"report"}],created_at:"2026-12-30T10:00:00.000Z",completed_at:advisorCompletedAt,reason:"测试记录：preferred 策略下明确跳过"}));
+  fs.writeFileSync(path.join(runRoot, "execution-events.jsonl"), JSON.stringify({event_type:"model_task",task_type:"report-advisor",status:"skipped",model_call_attempted:false,report_sha256:reportHash,output_ref:"runs/run-strict/report-advisor-review.json",completed_at:advisorCompletedAt}) + "\n");
   const contextPath = path.join(d.topicDir, "context.json");
   const context = JSON.parse(fs.readFileSync(contextPath, "utf8"));
   context.status = "completed";
