@@ -53,7 +53,7 @@ test('WorkBuddy 使用内置 fast/normal/power 模型链，Copilot 使用显式�
 
 test('Advisor 从主 LLM 提供的实际模型身份路由到不同的 Power 模型', () => {
   const profile = { selected_provider: 'workbuddy' };
-  const config = resolveAdvisorConfiguration('ADVISOR', {
+  const config = resolveAdvisorConfiguration({
     SMART_FUNC_PROVIDER: 'auto',
     WORKBUDDY_MODEL: 'kimi-k3.2-flash',
   }, profile, { provider: 'workbuddy', model: 'kimi-k3.2-flash' });
@@ -63,7 +63,7 @@ test('Advisor 从主 LLM 提供的实际模型身份路由到不同的 Power 模
   assert.equal(config.tier, 'power');
   assert.equal(config.independence, 'same-provider-different-model');
 
-  const same = resolveAdvisorConfiguration('ADVISOR', {
+  const same = resolveAdvisorConfiguration({
     SMART_FUNC_PROVIDER: 'auto',
   }, profile, { provider: 'workbuddy', model: 'minimax-m4' });
   assert.equal(same.available, false);
@@ -71,7 +71,7 @@ test('Advisor 从主 LLM 提供的实际模型身份路由到不同的 Power 模
 });
 
 test('Executor 已使用 Power 默认模型时允许显式选择另一个 Provider 的 Advisor', () => {
-  const config = resolveAdvisorConfiguration('ADVISOR', {
+  const config = resolveAdvisorConfiguration({
     ADVISOR_PROVIDER: 'copilot',
     COPILOT_POWER_MODEL: 'gpt-6.1-power',
   }, { selected_provider: 'workbuddy' }, {

@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const { z } = require('zod');
 const { CopilotProvider } = require('./providers/copilot');
 const { WorkbuddyProvider, parseJsonValue } = require('./providers/workbuddy');
-const { normalizeProvider, normalizeTier, resolveModelRoute, resolveRuntimeProfilePath, loadRuntimeProfile } = require('./smart-runtime');
+const { normalizeProvider, normalizeTier, resolveModelRoute, resolveAdvisorConfiguration, resolveRuntimeProfilePath, loadRuntimeProfile } = require('./smart-runtime');
 const { appendExecutionEvent } = require('./lib/execution-events');
 
 const IMAGE_TYPES = new Map([
@@ -331,8 +331,8 @@ async function resolveTaskRoute(workdir, options, input, env = process.env) {
     }
     if (isRawOriginalPath(profilePath)) throw new Error('--runtime-profile 不能位于 raw/original。');
     const profileResult = await loadRuntimeProfile(profilePath);
-    const advisor = require('./smart-runtime').resolveAdvisorConfiguration(
-      'ADVISOR', env, profileResult.available ? profileResult.profile : null, input.executor
+    const advisor = resolveAdvisorConfiguration(
+      env, profileResult.available ? profileResult.profile : null, input.executor
     );
     if (!advisor.available) {
       return { available: false, tier: 'power', reason: advisor.reason, profilePath };
