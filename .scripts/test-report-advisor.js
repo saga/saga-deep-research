@@ -212,7 +212,7 @@ test("Report Advisor 辅助分析输入变化时不能复用旧审阅",async()=>
   const second=await prepareReportAdvisorForRun(args);
   assert.equal(second.reused,true);
   assert.equal(calls,1);
-  await fs.writeFile(path.join(runRoot,"analysis.md"),"辅助材料已更新，出现新的反例。");
+  await fs.writeFile(path.join(runRoot,"claim-evidence-matrix.md"),"辅助材料已更新，出现新的反例。");
   const third=await prepareReportAdvisorForRun(args);
   assert.equal(third.status,"completed");
   assert.equal(third.reused,false);
@@ -273,4 +273,70 @@ test("拒绝上下文路径越界",async()=>{
 
 test("Advisor 输出必须符合严格 Schema",()=>{
  assert.throws(()=>REVIEW_SCHEMA.parse({recommendation:"accept"}));
+});
+
+test("Report Advisor 归一化单元素数组，且默认超时为 120 秒", async () => {
+ const root=await fixture();
+ const {parseAdvisorResult}=require("./report-advisor");
+ assert.deepEqual(parseAdvisorResult(REVIEW_SCHEMA,[response()]),response());
+ assert.throws(()=>parseAdvisorResult(REVIEW_SCHEMA,[response().findings[0]]));
+ const resultRecord=await runReportAdvisor(options(root,{output:"runs/test/timeout-review.json"}),async req=>{
+  assert.equal(req.timeoutMs,120000);
+  return response();
+ },env());
+ assert.equal(resultRecord.status,"completed");
+});
+
+test("Report Advisor 只复用报告简报和 Claim 矩阵；失败 SHA 不重复调用并保留旧版本", async () => {
+ const root=await fixture(),runRoot=path.join(root,"runs","test");
+ await fs.writeFile(path.join(runRoot,"run.json"),JSON.stringify({
+  run_id:"test",status:"in_progress",execution:{data_policy:"public-research-material"},outputs:[]
+ }));
+ await fs.writeFile(path.join(root,"context.json"),JSON.stringify({
+  execution:{active_run_id:"test",runs:[{run_id:"test",outputs:[]}]}
+ }));
+ await fs.writeFile(path.join(runRoot,"smart-function-preflight.json"),JSON.stringify({
+  schema_version:1,status:"available",selected_provider:"workbuddy",
+  checked_at:new Date(Date.now()-60000).toISOString(),expires_at:new Date(Date.now()+3600000).toISOString(),
+  attempts:[{provider:"workbuddy",status:"available"}]
+ }));
+ for(const name of ["analysis.md","insight-map.md","claim-evidence-matrix.md","report-brief.md"])
+  await fs.writeFile(path.join(runRoot,name),"辅助材料");
+ await fs.writeFile(path.join(runRoot,"research-journal.md"),
+  "## "+new Date(Date.now()-30000).toISOString()+"\n- 类型：report\n- 摘要：报告 checkpoint\n");
+ await fs.writeFile(path.join(runRoot,"execution-events.jsonl"),"");
+ let calls=0;
+ const args={
+  workdir:root,runId:"test",
+  env:env({REPORT_ADVISOR_DATA_POLICY:"public-research-material",REPORT_ADVISOR_PROVIDER:"",
+   REPORT_ADVISOR_MODEL:"",REPORT_ADVISOR_WORKER_PROVIDER:"anthropic",
+   REPORT_ADVISOR_WORKER_MODEL:"claude-opus-5.5",WORKBUDDY_POWER_MODEL:""}),
+  smartFuncImpl:async req=>{
+   calls+=1;
+   const paths=req.context.sources.map(item=>item.path);
+   assert.deepEqual(paths,[
+    "runs/test/report.md",
+    "runs/test/report-brief.md",
+    "runs/test/claim-evidence-matrix.md"
+   ]);
+   if(calls===1)return response();
+   throw new Error("模拟报告顾问超时");
+  }
+ };
+ const first=await prepareReportAdvisorForRun(args);
+ assert.equal(first.status,"completed");
+ await fs.appendFile(path.join(runRoot,"report.md"),"\n新增修订。\n");
+ const second=await prepareReportAdvisorForRun(args);
+ assert.equal(second.status,"failed");
+ const third=await prepareReportAdvisorForRun(args);
+ assert.equal(third.status,"failed");
+ assert.equal(third.reused,true);
+ assert.equal(calls,2);
+ const historyDir=path.join(runRoot,"advisor-history");
+ const history=await fs.readdir(historyDir);
+ const reviewName=history.find(name=>name.startsWith("report-advisor-review-"));
+ assert.ok(reviewName);
+ assert.ok(history.some(name=>name.startsWith("report-advisor-disposition-")));
+ const preserved=JSON.parse(await fs.readFile(path.join(historyDir,reviewName),"utf8"));
+ assert.equal(preserved.status,"completed");
 });

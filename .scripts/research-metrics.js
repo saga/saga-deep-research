@@ -79,6 +79,28 @@ function median(values) {
   return sorted.length % 2 ? sorted[mid] : Number(((sorted[mid - 1] + sorted[mid]) / 2).toFixed(1));
 }
 
+function classifySourceDepth(row) {
+  const status = String(row["状态"] || row["来源状态"] || "");
+  const archive = String(row["归档状态"] || "");
+  const representation = String(row["内容表示"] || "");
+  const note = String(row["用途与限制"] || row["限制"] || "");
+  const rawPath = String(row["原始内容路径"] || "");
+  if (/受限|空壳|动态页面外壳|restricted|shell/i.test(status + " " + archive + " " + note)) {
+    return "restricted_or_empty";
+  }
+  if (/model_transcription|model_summary|search_transcription/i.test(representation)) {
+    return "model_transcription_only";
+  }
+  if (/仅抓到.{0,12}(abs|摘要)|仅核对.{0,12}(摘要|abstract)|仅摘要|摘要页|未核验原文|未核对原文/i.test(note)) {
+    return "abstract_or_excerpt_only";
+  }
+  if (rawPath && !["—", "-"].includes(rawPath.trim())
+    && ["complete", "partial"].includes(archive)) {
+    return "original_bytes_captured";
+  }
+  return "unknown";
+}
+
 function analyzeSources(markdown, asOf) {
   if (!markdown) return { available: false, reason: "缺少 source-index.md。" };
   const table = findMarkdownTable(markdown, headers => headers.includes("ID") && headers.some(value => /状态/.test(value)));
@@ -94,6 +116,7 @@ function analyzeSources(markdown, asOf) {
   const publisherColumn = columnIndex(table.headers, /发布者|发布机构|机构|publisher|organization/i);
   const titleColumn = columnIndex(table.headers, /标题|名称/);
   const representationColumn = columnIndex(table.headers, /内容表示/);
+  const sourceDepthById = {};
   const rawPathColumn = columnIndex(table.headers, /原始内容路径/);
   const derivedPathColumn = columnIndex(table.headers, /派生内容路径/);
 
@@ -122,6 +145,14 @@ function analyzeSources(markdown, asOf) {
     }
     const title = titleColumn >= 0 ? row[table.headers[titleColumn]] : "";
     if (!String(title || "").trim()) missingTitle += 1;
+    const sourceId = String(row.ID || "").trim();
+    if (SOURCE_ID.test(sourceId)) {
+      sourceDepthById[sourceId] = {
+        depth: classifySourceDepth(row),
+        publisher: publisherColumn >= 0 ? String(row[table.headers[publisherColumn]] || "").trim() : "",
+        domain: url ? extractDomain(url) : null
+      };
+    }
     if (dateColumn >= 0) {
       const date = parseIsoDate(row[table.headers[dateColumn]]);
       if (date) dated.push({ date, ageDays: Math.floor((Date.parse(asOf + "T00:00:00Z") - Date.parse(date + "T00:00:00Z")) / 86400000) });
@@ -182,6 +213,8 @@ function analyzeSources(markdown, asOf) {
       originalArchivePathCount: archivedOriginals,
       derivedPathCount: derivedPaths
     },
+    sourceDepthDistribution: countValues(Object.values(sourceDepthById).map(item => item.depth)),
+    sourceDepthById,
     publisherDiversity: {
       uniqueDomains: Object.keys(domainCounts).length,
       publisherOrDomainDistribution: publisherCounts,
@@ -194,7 +227,7 @@ function analyzeSources(markdown, asOf) {
   };
 }
 
-function analyzeClaims(markdown) {
+function analyzeClaims(markdown, sourceDepthById = {}) {
   if (!markdown) return { available: false, reason: "缺少 claim-evidence-matrix.md。" };
   const table = findMarkdownTable(markdown, headers =>
     headers.some(value => /Claim ID|主张 ID/i.test(value)) && headers.some(value => /主张/.test(value))
@@ -208,11 +241,29 @@ function analyzeClaims(markdown) {
   const decisionHeader = table.headers.find(value => /决策含义|决策影响/i.test(value));
   const confidenceHeader = table.headers.find(value => /置信边界|置信|缺口/i.test(value));
   let withoutSupport = 0, withCounterEvidence = 0, withReasoning = 0, withDecision = 0, withConfidenceBoundary = 0;
+  let claimsWithAtLeastOneOriginalCapture = 0;
+  let claimsDependingOnlyOnTranscriptions = 0;
+  let claimsWithOnlyAbstractOrExcerptEvidence = 0;
+  let claimsWithMultiplePublishers = 0;
   const sourceCounts = [];
+  const claimEvidenceDetails = [];
   for (const row of rows) {
     const evidence = evidenceHeader ? row[evidenceHeader] : Object.values(row).join(" ");
     const sourceIds = [...new Set(evidence.match(/S\d{2,}/g) || [])];
     sourceCounts.push(sourceIds.length);
+    const sourceDetails = sourceIds.map(id => ({ id, ...(sourceDepthById[id] || { depth: "unknown", publisher: "", domain: null }) }));
+    const depthCounts = countValues(sourceDetails.map(item => item.depth));
+    const publishers = new Set(sourceDetails.map(item => item.publisher || item.domain).filter(Boolean));
+    if (sourceDetails.some(item => item.depth === "original_bytes_captured")) claimsWithAtLeastOneOriginalCapture += 1;
+    if (sourceDetails.length && sourceDetails.every(item => item.depth === "model_transcription_only")) claimsDependingOnlyOnTranscriptions += 1;
+    if (sourceDetails.length && sourceDetails.every(item => item.depth === "abstract_or_excerpt_only")) claimsWithOnlyAbstractOrExcerptEvidence += 1;
+    if (publishers.size >= 2) claimsWithMultiplePublishers += 1;
+    claimEvidenceDetails.push({
+      claimId: row[idHeader],
+      sourceIds,
+      distinctPublisherOrDomainCount: publishers.size,
+      depthDistribution: depthCounts
+    });
     if (!sourceIds.length) withoutSupport += 1;
     if (counterHeader && hasContent(row[counterHeader])) withCounterEvidence += 1;
     if (reasoningHeader && hasContent(row[reasoningHeader])) withReasoning += 1;
@@ -233,6 +284,13 @@ function analyzeClaims(markdown) {
       reasoning: rows.length ? Number((withReasoning / rows.length).toFixed(3)) : null,
       decisionImplication: rows.length ? Number((withDecision / rows.length).toFixed(3)) : null,
       confidenceBoundary: rows.length ? Number((withConfidenceBoundary / rows.length).toFixed(3)) : null
+    },
+    evidenceDepth: {
+      claimsWithAtLeastOneOriginalCapture,
+      claimsDependingOnlyOnTranscriptions,
+      claimsWithOnlyAbstractOrExcerptEvidence,
+      claimsWithMultiplePublishers,
+      claimDetails: claimEvidenceDetails
     }
   };
 }
@@ -321,7 +379,7 @@ function buildMetrics({ workdir, runId, asOf }) {
   }
   const plan = context?.research_plan || {};
   const sources = analyzeSources(sourceMarkdown, asOf);
-  const claims = analyzeClaims(claimMarkdown);
+  const claims = analyzeClaims(claimMarkdown, sources.sourceDepthById || {});
   const insights = analyzeInsights(insightMarkdown);
   const sourceTable = sources.available ? findMarkdownTable(sourceMarkdown, headers => headers.includes("ID") && headers.some(value => /状态/.test(value))) : null;
   const insightTable = insights.available ? findMarkdownTable(insightMarkdown, headers => headers.includes("ID") && headers.includes("洞察命题")) : null;
@@ -346,7 +404,8 @@ function buildMetrics({ workdir, runId, asOf }) {
       "这些指标只描述当前文件中能够被脚本识别的记录，不代表研究质量总分。",
       "来源域名集中度不等于来源不独立；同一域名可能发布不同类型的独立材料。",
       "日期统计只识别 YYYY-MM-DD 或 YYYY/MM/DD 格式；版本号或模糊日期不会被猜测。",
-      "字段完整率不代表证据真正支持主张；证据相关性、反证分量和洞察价值仍由 Gate 语义审查。"
+      "字段完整率不代表证据真正支持主张；证据相关性、反证分量和洞察价值仍由 Gate 语义审查。",
+      "原始字节已捕获不等于全文已阅读或已核验；摘要/转录分类只依据来源索引中的明确状态和限制文字。"
     ]
   };
 }
@@ -382,7 +441,8 @@ function renderMarkdown(metrics) {
       "- 不同域名数：" + metrics.sources.publisherDiversity.uniqueDomains,
       "- 最大单一发布者/域名占比：" + (metrics.sources.publisherDiversity.topPublisherOrDomainShare ?? "未知"),
       "- 域名集中度 HHI：" + (metrics.sources.publisherDiversity.domainHhi ?? "未知"),
-      "- 重复 URL：" + metrics.sources.metadata.duplicateUrlCount
+      "- 重复 URL：" + metrics.sources.metadata.duplicateUrlCount,
+      "- 内容深度分布：" + JSON.stringify(metrics.sources.sourceDepthDistribution)
     );
     for (const warning of metrics.sources.warnings) lines.push("- 提示：" + warning);
   }
@@ -393,6 +453,9 @@ function renderMarkdown(metrics) {
       "- 主张数：" + metrics.claims.total,
       "- 没有识别到支持来源的主张：" + metrics.claims.withoutSupportCount,
       "- 每条主张平均来源数：" + (metrics.claims.averageSupportingSourcesPerClaim ?? "未知"),
+      "- 至少有一份原始字节捕获来源的主张：" + metrics.claims.evidenceDepth.claimsWithAtLeastOneOriginalCapture,
+      "- 仅依赖模型转录来源的主张：" + metrics.claims.evidenceDepth.claimsDependingOnlyOnTranscriptions,
+      "- 至少涉及两个发布者/域名的主张：" + metrics.claims.evidenceDepth.claimsWithMultiplePublishers,
       "- 反证字段覆盖率：" + (metrics.claims.fieldCoverage.counterEvidence ?? "未知"),
       "- 推理连接字段覆盖率：" + (metrics.claims.fieldCoverage.reasoning ?? "未知"),
       "- 决策含义字段覆盖率：" + (metrics.claims.fieldCoverage.decisionImplication ?? "未知"),

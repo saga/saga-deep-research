@@ -31,10 +31,43 @@ function registerRunOutput(root, runId, type, relativePath) {
   if (summary) summary.outputs = run.outputs;
   writeJsonAtomic(contextFile, context);
 }
+
+function registerHistoryOutput(root, runId, relativePath) {
+  const runFile = path.join(root, "runs", runId, "run.json");
+  const run = readJson(runFile, "run.json");
+  run.outputs = Array.isArray(run.outputs) ? run.outputs : [];
+  if (!run.outputs.some(item => item && item.type === "advisor-history" && item.path === relativePath)) {
+    run.outputs.push({ type: "advisor-history", path: relativePath });
+  }
+  writeJsonAtomic(runFile, run);
+  const contextFile = path.join(root, "context.json");
+  const context = readJson(contextFile, "context.json");
+  const summary = (context.execution && context.execution.runs || []).find(item => item.run_id === runId);
+  if (summary) summary.outputs = run.outputs;
+  writeJsonAtomic(contextFile, context);
+}
+
+async function archiveArtifact(root, runId, relativePath, label) {
+  const source = path.join(root, relativePath);
+  let bytes;
+  try { bytes = await fs.readFile(source); }
+  catch (error) { if (error.code === "ENOENT") return null; throw error; }
+  let record = {};
+  try { record = JSON.parse(bytes.toString("utf8")); } catch {}
+  const digest = record.plan_sha256 || record.design_context_sha256 || sha256(bytes);
+  const status = String(record.status || "record").replace(/[^a-z0-9_-]/gi, "-");
+  const historyDir = path.join(root, "runs", runId, "advisor-history");
+  await fs.mkdir(historyDir, { recursive: true });
+  const target = path.join(historyDir, label + "-" + String(digest).slice(0, 12)
+    + "-" + status + "-" + Date.now() + ".json");
+  await fs.copyFile(source, target);
+  await fs.unlink(source);
+  const historyRelative = path.relative(root, target).split(path.sep).join("/");
+  registerHistoryOutput(root, runId, historyRelative);
+  return historyRelative;
+}
 async function clearDisposition(root, runId) {
-  const relative = "runs/" + runId + "/research-design-advisor-disposition.json";
-  try { await fs.unlink(path.join(root, relative)); }
-  catch (error) { if (error.code !== "ENOENT") throw error; }
+  // 只移除当前输出清单中的活动引用；处置文件留在磁盘，必要时由新版本归档。
   const runFile = path.join(root, "runs", runId, "run.json");
   const run = readJson(runFile, "run.json");
   run.outputs = (run.outputs || []).filter(item => item && item.type !== "research-design-advisor-disposition");
@@ -63,6 +96,7 @@ async function ensureDisposition(root, runId, reviewRelative, record) {
     registerRunOutput(root, runId, "research-design-advisor-disposition", relative);
     return relative;
   }
+  if (existing) await archiveArtifact(root, runId, relative, "research-design-advisor-disposition");
   const template = {
     schema_version: "1.0.0",
     reviewer: "",
@@ -106,16 +140,26 @@ async function prepareResearchDesignAdvisorForRun({
   let existing = null;
   try { existing = readJson(outputFile, "research-design-advisor-review.json"); }
   catch (error) { if (!error.message.includes("ENOENT")) throw error; }
-  if (!force && existing && existing.status === "completed" && existing.plan_sha256 === planHash
-    && existing.design_context_sha256 === currentDesignContextHash) {
+  const sameInput = existing && existing.plan_sha256 === planHash
+    && existing.design_context_sha256 === currentDesignContextHash;
+  const cacheableStatuses = new Set(["completed", "failed", "skipped", "blocked"]);
+  if (!force && sameInput && cacheableStatuses.has(existing.status)) {
     registerRunOutput(root, runId, "research-design-advisor-review", outputRelative);
     const disposition = await ensureDisposition(root, runId, outputRelative, existing);
     return {
       status: existing.status, reused: true, plan_sha256: planHash,
       advisor_provider: existing.advisor_provider, advisor_model: existing.advisor_model,
       findings_count: Array.isArray(existing.result && existing.result.findings) ? existing.result.findings.length : 0,
-      output: outputRelative, disposition_output: disposition, record: existing,
+      output: outputRelative, disposition_output: disposition,
+      reason: existing.reason || null, record: existing,
     };
+  }
+
+  if (existing) {
+    await archiveArtifact(root, runId, outputRelative, "research-design-advisor-review");
+    await archiveArtifact(root, runId,
+      "runs/" + runId + "/research-design-advisor-disposition.json",
+      "research-design-advisor-disposition");
   }
 
   const dataPolicy = resolveDataPolicy(env, run, context, dataPolicyOverride);

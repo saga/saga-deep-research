@@ -4,7 +4,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { z } = require("zod");
-const { smartFunc } = require("./smart-task");
+const { smartFunc, parseStructuredOutput } = require("./smart-task");
 const { resolveAdvisorConfiguration, resolveRuntimeProfilePath, loadRuntimeProfile } = require("./smart-runtime");
 const { appendExecutionEvent } = require("./lib/execution-events");
 
@@ -89,6 +89,24 @@ function within(root, file) {
 function isOriginal(file) {
   const parts = path.resolve(file).split(path.sep);
   return parts.some((item, index) => item === "raw" && parts[index + 1] === "original");
+}
+
+function parseAdvisorResult(schema, raw) {
+  const value = typeof raw === "string" ? parseStructuredOutput(raw) : raw;
+  const candidates = [value];
+  if (Array.isArray(value)) candidates.push(...value);
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    for (const key of ["result", "data", "output"]) {
+      if (value[key] !== undefined) candidates.push(value[key]);
+    }
+  }
+  let lastError = null;
+  for (const candidate of candidates) {
+    const parsed = schema.safeParse(candidate);
+    if (parsed.success) return parsed.data;
+    lastError = parsed.error;
+  }
+  throw lastError || new TypeError("Research Advisor 返回值不是有效结构化对象。");
 }
 function numbered(value) {
   return String(value).split(/\r?\n/).map((line, index) =>
@@ -250,7 +268,7 @@ async function runResearchDesignAdvisor({
   };
   try {
     recordBase.model_call_attempted = true;
-    const result = RESEARCH_DESIGN_SCHEMA.parse(await smartFuncImpl({
+    const raw = await smartFuncImpl({
       prompt: PROMPT + "\n\nWorker/Advisor 配对：" + JSON.stringify(config.modelPair),
       systemPrompt: SYSTEM_PROMPT,
       context: contextBundle,
@@ -261,8 +279,9 @@ async function runResearchDesignAdvisor({
       effort: config.effort,
       thinking: config.provider === "workbuddy" ? { type: "enabled" } : undefined,
       reasoningEffort: config.reasoningEffort,
-      timeoutMs: Number(env.RESEARCH_ADVISOR_TIMEOUT_MS || env.REPORT_ADVISOR_TIMEOUT_MS || 300000),
-    }));
+      timeoutMs: Number(env.RESEARCH_ADVISOR_TIMEOUT_MS || env.REPORT_ADVISOR_TIMEOUT_MS || 120000),
+    });
+    const result = parseAdvisorResult(RESEARCH_DESIGN_SCHEMA, raw);
     return persist({
       ...recordBase,
       status: "completed",
@@ -287,6 +306,7 @@ module.exports = {
   designContextSha256,
   PROMPT,
   runResearchDesignAdvisor,
+  parseAdvisorResult,
   resolveDataPolicy,
   within,
   isOriginal,

@@ -3,7 +3,7 @@ const fs=require("node:fs/promises");
 const path=require("node:path");
 const crypto=require("node:crypto");
 const {z}=require("zod");
-const {smartFunc}=require("./smart-task");
+const {smartFunc,parseStructuredOutput}=require("./smart-task");
 const {resolveAdvisorConfiguration,resolveRuntimeProfilePath,loadRuntimeProfile}=require("./smart-runtime");
 const {appendExecutionEvent}=require("./lib/execution-events");
 
@@ -92,6 +92,22 @@ async function saveJson(file,value){
 }
 function disabled(v){return["0","false","off","no"].includes(String(v||"").trim().toLowerCase());}
 
+function parseAdvisorResult(schema, raw) {
+ const value=typeof raw==="string"?parseStructuredOutput(raw):raw;
+ const candidates=[value];
+ if(Array.isArray(value))candidates.push(...value);
+ if(value&&typeof value==="object"&&!Array.isArray(value)){
+  for(const key of ["result","data","output"])if(value[key]!==undefined)candidates.push(value[key]);
+ }
+ let lastError=null;
+ for(const candidate of candidates){
+  const parsed=schema.safeParse(candidate);
+  if(parsed.success)return parsed.data;
+  lastError=parsed.error;
+ }
+ throw lastError||new TypeError("Report Advisor 返回值不是有效结构化对象。");
+}
+
 async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env){
  const startedAt=Date.now(),startedAtIso=new Date(startedAt).toISOString();
  const root=await fs.realpath(path.resolve(options.workdir));
@@ -162,9 +178,9 @@ async function runReportAdvisor(options,smartFuncImpl=smartFunc,env=process.env)
    context,schema:REVIEW_SCHEMA,provider:config.provider,model:config.advisorModel,systemPrompt:SYSTEM_PROMPT,
    tier:config.tier,effort:config.effort,
    thinking:config.provider==="workbuddy"?{type:"enabled"}:undefined,
-   reasoningEffort:config.reasoningEffort,timeoutMs:Number(env.REPORT_ADVISOR_TIMEOUT_MS||300000)
+   reasoningEffort:config.reasoningEffort,timeoutMs:Number(env.REPORT_ADVISOR_TIMEOUT_MS||120000)
   });
-  const result=REVIEW_SCHEMA.parse(raw);
+  const result=parseAdvisorResult(REVIEW_SCHEMA,raw);
   const record={...base,status:"completed",duration_ms:Date.now()-started,result,result_sha256:hash(JSON.stringify(result)),reviewed_at:new Date().toISOString()};
   return persistRecord(record);
  }catch(e){
@@ -184,4 +200,4 @@ async function main(argv=process.argv.slice(2),smartFuncImpl=smartFunc){
  if(result.status==="blocked")process.exitCode=1;
 }
 if(require.main===module)main().catch(e=>{process.stderr.write("报告顾问失败："+e.message+"\n");process.exitCode=1;});
-module.exports={REVIEW_SCHEMA,REVIEW_PROMPT,parseArgs,resolveConfiguration,runReportAdvisor,isWithin:within,isRawOriginalPath:isOriginal};
+module.exports={REVIEW_SCHEMA,REVIEW_PROMPT,parseArgs,resolveConfiguration,runReportAdvisor,parseAdvisorResult,isWithin:within,isRawOriginalPath:isOriginal};

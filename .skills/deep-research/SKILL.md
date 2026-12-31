@@ -86,11 +86,11 @@ Smart Function 的输出不是独立审核，不得作为 Gate 决策的唯一�
 
 正式研究报告完成初稿、引用检查和报告质量自检后，执行 `report` checkpoint 会自动触发 Power Advisor。Advisor 复用本轮启动检测选中的 Smart Function 客户端，使用与 Creator 不同的模型。必须读取审阅结果并逐条处理 findings，具体顺序见本 Skill 的报告交付步骤。
 
-- 输入包含当前 report.md、analysis.md、insight-map.md 和 claim-evidence-matrix.md；如需补充来源索引，只提供与核心结论有关的可公开材料。所有材料须已落盘，绝不把 raw/original 作为输入或输出目录。
+- 输入包含当前 report.md、report-brief.md 和 claim-evidence-matrix.md；报告正文已包含定稿洞察，默认不重复发送 analysis.md 与 insight-map.md。只有 Gate 或 Creator 指出具体争议需要背景时，才按需附加对应的最小章节。所有材料须已落盘，绝不把 raw/original 作为输入或输出目录。
 - 默认 execution_policy 为 preferred。研究材料允许外部处理时，明确使用 public-research-material；只有用户明确批准本次外部处理时才使用 user-approved-external-processing；local-only 禁止调用。
 - Advisor 使用独立会话和 power 模型。启动检测结果决定使用 CodeBuddy/WorkBuddy 或 Copilot；Copilot 必须配置 `COPILOT_POWER_MODEL` 或 `REPORT_ADVISOR_MODEL` 真实模型，不能使用 auto。必须准确提供 `REPORT_ADVISOR_WORKER_MODEL` 与 `REPORT_ADVISOR_WORKER_PROVIDER`，不能猜测 Creator 当前模型。WorkBuddy 限定只可调用 StructuredOutput；Copilot 会话设置空工具列表。
 - Advisor 以结构化 finding 返回问题位置、证据、影响和修改建议。Creator 必须回到研究文件核对每条 finding，记录采纳或拒绝理由；不能把顾问自述或 confidence 直接当作事实。
-- preferred 不可用或调用失败时，持久化 skipped/failed 记录及原因，Creator 继续常规审核；required 只有在用户明确要求必须调用时使用，失败即 BLOCKED。
+- preferred 不可用或调用失败时，持久化 skipped/failed 记录及原因，Creator 继续常规审核；相同输入 SHA 的失败结果默认复用，只有明确要求重试时才使用 force，避免同一输入反复等待 Power 超时。旧版本审阅与处置必须保留在 advisor-history 中，不能被失败重试覆盖或删除。required 只有在用户明确要求必须调用时使用，失败即 BLOCKED。
 - Advisor 不负责最终报告写作，不负责 Gate 放行。Gate Agent 应独立核验来源和修订结果，不能把 Advisor 的结论当成自己的证据。
 
 报告顾问特别检查：研究洞察是否来自跨来源分析；事实、推断与未知是否分开；反证、适用条件和决策含义是否齐全；内部变量名或工具流水账是否泄漏；主观评分加权是否制造无依据排名；成本结论是否有实际工时与费用数据。没有观测数据、可复核评分依据和经验证权重时，使用条件式定性比较，不要创造评分表和伪精确临界值。
@@ -218,7 +218,7 @@ objective: 按确认的方向扩展检索、阅读原始资料、整理来源索
 
 持续性或资料较多的研究维护稳定的来源 ID 和可增量更新的来源索引。完整搜索响应保存到 raw/search-responses/，实际打开/下载的来源内容保存到 raw/sources/，用户提供的原始材料保存到 raw/original/（只读），清洗、抽取和格式转换结果保存到 derived/；证据卡与证据矩阵保存到 evidence/。不得先分析再补存原始材料。按需加载 `web-research`、`source-evidence-review`、`document-extraction`、`visual-analysis`、`quantitative-analysis` 等专项 Skill；批量初筛可委派 `source-screening`，但 Flash 摘要不能替代关键一手资料阅读。
 
-每次搜索响应和来源原文保存后，先登记带 `--path` 的 `search` / `source` checkpoint；更新 source-index 后，再对该索引保存 `source` checkpoint。Gate 2 与 Gate 3 必须分别作出决策，并在最后一个 source checkpoint 之后完成：Gate 2 审查资料搜集覆盖/访问限制，Gate 3 审查索引完整性/状态/溯源。两者均放行后执行 `npm run gate:research -- sources <研究工作目录> --run <run-id>`；脚本会检查 Gate 2/3 的 `reviewed_at` 晚于来源 checkpoint。未通过不得进入证据分析。Gate Agent 尚未返回、审查仍在后台运行或结果尚未写入 `context.json` 与 `gate-reviews.md`，均视为未通过；不得先写 `analysis.md` 再补 Gate。
+每次搜索响应和来源原文保存后，先登记带 `--path` 的 `search` / `source` checkpoint；更新 source-index 后，再对该索引保存 `source` checkpoint。来源索引更新后先运行 `npm run research:metrics -- <研究工作目录> --run <run-id> --format json --output derived/research-metrics-sources.json`，检查内容表示、原始字节捕获、摘要/转录和受限页面的分布；原始字节捕获不代表全文已阅读。Gate 2 与 Gate 3 必须分别作出决策，并在最后一个 source checkpoint 之后完成：Gate 2 审查资料搜集覆盖/访问限制，Gate 3 审查索引完整性/状态/溯源。两者均放行后执行 `npm run gate:research -- sources <研究工作目录> --run <run-id>`；脚本会检查 Gate 2/3 的 `reviewed_at` 晚于来源 checkpoint。未通过不得进入证据分析。Gate Agent 尚未返回、审查仍在后台运行或结果尚未写入 `context.json` 与 `gate-reviews.md`，均视为未通过；不得先写 `analysis.md` 再补 Gate。
 
 - analysis_ready -> research_analysis
 - continue -> research_discovery
@@ -234,7 +234,7 @@ objective: 综合原始资料和数据，形成可检验、可追溯并包含反
 
 围绕研究问题比较资料、核对定义和统计口径、分析时间线/机制/系统关系/案例，并审查重要数字和关键主张。记录支持证据、反面证据、来源局限、假设、置信边界及未解决问题。Smart Function 可用 Normal 分析单份来源、提出 Claim-Evidence 支持/反驳候选和覆盖缺口；遇到复杂争议时用 Power 子任务生成独立反方解释或跨来源综合草案。主 Agent 必须核对原始来源、消解冲突并形成最终分析，不能把子 Agent 的措辞直接当作证据。
 
-明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。阶段结束前执行 Gate 4；证据不足时返回搜集阶段，不要用流畅的推理补齐缺失事实。将关键主张、支持/反对证据与推理连接写入 `claim-evidence-matrix.md`；把真正回答问题的洞察写入 `insight-map.md`，将完整推理写入 `analysis.md`。同时写入 `report-brief.md`，明确目标读者、研究结果用途、必须回答的问题、术语解释，以及仅供内部分析使用的变量/方案 ID 与对外名称映射。将这些文件写入磁盘后，以 `analysis` checkpoint 登记所有路径。通常应形成至少三条洞察；范围很窄、只有一到两条洞察时，Gate 4 必须记录 `insight_exception.reason` 与 `insight_exception.scope_basis`，具体格式和长度要求见 `.skills/research-gate/SKILL.md`。Gate 4 必须在最后一个 analysis checkpoint 之后、报告初稿写入之前作出决定。Gate 4 返回且放行后，才可创建或写入 `report.md`。在报告生成前执行 `npm run check:topic -- <研究工作目录> --run <run-id> --stage analysis`；此阶段只检查来源索引、分析、主张—证据矩阵、洞察图和报告简报，不要求报告提前存在。不得以“后台已启动审查”代替审查完成。
+明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。逐项对照研究计划中的每个核心方向：必须形成可回答研究问题的分析判断，或明确记录证据不足、未覆盖原因和停止依据；不得用其他方向的来源数量代替覆盖。将关键主张、支持/反对证据与推理连接写入 `claim-evidence-matrix.md`；把真正回答问题的洞察写入 `insight-map.md`，将完整推理写入 `analysis.md`。同时写入 `report-brief.md`，明确目标读者、研究结果用途、必须回答的问题、术语解释，以及仅供内部分析使用的变量/方案 ID 与对外名称映射。全部分析产物落盘后、Gate 4 之前运行 `npm run research:metrics -- <研究工作目录> --run <run-id> --format json --output derived/research-metrics-analysis.json`，重点检查 Claim 的来源深度、发布者/域名多样性、反证和推理字段覆盖；指标只定位风险，不替代 Gate 的语义判断。将这些文件和指标写入磁盘后，以 `analysis` checkpoint 登记所有路径。通常应形成至少三条洞察；范围很窄、只有一到两条洞察时，Gate 4 必须记录 `insight_exception.reason` 与 `insight_exception.scope_basis`，具体格式和长度要求见 `.skills/research-gate/SKILL.md`。Gate 4 必须在最后一个 analysis checkpoint 之后、报告初稿写入之前作出决定。Gate 4 返回且放行后，才可创建或写入 `report.md`。在报告生成前执行 `npm run check:topic -- <研究工作目录> --run <run-id> --stage analysis`；此阶段只检查来源索引、分析、主张—证据矩阵、洞察图和报告简报，不要求报告提前存在。不得以“后台已启动审查”代替审查完成。
 
 - synthesis_ready -> research_synthesis
 - evidence_gap -> research_discovery

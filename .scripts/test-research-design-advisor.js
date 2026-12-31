@@ -315,3 +315,41 @@ test("通用 Advisor 路由支持专属配置并校验 Worker/Advisor 不能是�
   assert.equal(invalid.available, false);
   assert.match(invalid.reason, /有效的具体供应商/);
 });
+
+test("Research Advisor 能归一化单元素数组包装，但仍按完整 Schema 校验", async () => {
+  const { parseAdvisorResult } = require("./research-design-advisor");
+  assert.deepEqual(parseAdvisorResult(RESEARCH_DESIGN_SCHEMA, [result()]), result());
+  assert.throws(() => parseAdvisorResult(RESEARCH_DESIGN_SCHEMA, [result().findings[0]]));
+});
+
+test("失败 Advisor 尝试按输入 SHA 缓存，旧成功审阅和处置进入历史目录", async () => {
+  const root = await fixture();
+  let calls = 0;
+  const first = await prepareResearchDesignAdvisorForRun({
+    workdir: root, runId: "test", env: rootEnv,
+    smartFuncImpl: async () => { calls += 1; return result(); },
+  });
+  assert.equal(first.status, "completed");
+  await fs.appendFile(path.join(root, "runs/test/research-plan.md"), "\n## 新方向\n计划版本二。\n");
+  const second = await prepareResearchDesignAdvisorForRun({
+    workdir: root, runId: "test", env: rootEnv,
+    smartFuncImpl: async () => { calls += 1; throw new Error("模拟模型超时"); },
+  });
+  assert.equal(second.status, "failed");
+  const third = await prepareResearchDesignAdvisorForRun({
+    workdir: root, runId: "test", env: rootEnv,
+    smartFuncImpl: async () => { calls += 1; return result(); },
+  });
+  assert.equal(third.status, "failed");
+  assert.equal(third.reused, true);
+  assert.equal(calls, 2);
+  const historyDir = path.join(root, "runs/test/advisor-history");
+  const history = await fs.readdir(historyDir);
+  const reviewName = history.find(name => name.startsWith("research-design-advisor-review-"));
+  assert.ok(reviewName);
+  assert.ok(history.some(name => name.startsWith("research-design-advisor-disposition-")));
+  const preservedReview = JSON.parse(await fs.readFile(path.join(historyDir, reviewName), "utf8"));
+  assert.equal(preservedReview.status, "completed");
+  const current = JSON.parse(await fs.readFile(path.join(root, "runs/test/research-design-advisor-review.json"), "utf8"));
+  assert.equal(current.status, "failed");
+});

@@ -93,3 +93,30 @@ test("日期只接受有效 ISO 日期，median 保留一位小数", () => {
   assert.equal(median([1, 3, 8]), 3);
   assert.equal(median([1, 2, 8, 9]), 5);
 });
+
+test("来源与 Claim 指标区分原始捕获、摘要/摘录、模型转录和受限页面", () => {
+  const index = [
+    "| ID | 标题 | 发布者 | 日期 | 类型 | 方向 | 状态 | 归档状态 | 内容表示 | 原始内容路径 | URL | 用途与限制 |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    "| S01 | 正文资料 | 机构甲 | 2026-12-01 | 论文 | C1 | 已核对 | complete | http_raw_bytes | raw/s01.html | https://a.example/paper | 已核对正文 |",
+    "| S02 | 摘要页面 | 机构甲 | 2026-12-02 | 论文 | C1 | 已核对 | complete | http_raw_bytes | raw/s02.html | https://a.example/abs | 仅抓到 abs 页，未核验全文 |",
+    "| S03 | 搜索转录 | 机构乙 | 2026-12-03 | 论文 | C1 | 摘要已收集 | not_captured | model_transcription | — | https://b.example/paper | 仅搜索转录 |",
+    "| S04 | 动态空壳 | 机构丙 | 2026-12-04 | 官方页面 | C1 | 受限 | not_captured | model_transcription | — | https://c.example/faq | 动态页面空壳 |"
+  ].join("\n");
+  const sourceResult = analyzeSources(index, "2026-12-31");
+  assert.equal(sourceResult.sourceDepthById.S01.depth, "original_bytes_captured");
+  assert.equal(sourceResult.sourceDepthById.S02.depth, "abstract_or_excerpt_only");
+  assert.equal(sourceResult.sourceDepthById.S03.depth, "model_transcription_only");
+  assert.equal(sourceResult.sourceDepthById.S04.depth, "restricted_or_empty");
+  const matrix = [
+    "| Claim ID | 主张 | 支持来源 | 反证/替代解释 | 推理连接 | 决策含义 | 置信边界/缺口 |",
+    "|---|---|---|---|---|---|---|",
+    "| C01 | 多源主张 | S01、S02、S03 | 有反证 | 有推理 | 有决策含义 | 有缺口 |",
+    "| C02 | 单一转录主张 | S03 | — | — | — | 未核验 |"
+  ].join("\n");
+  const claimResult = analyzeClaims(matrix, sourceResult.sourceDepthById);
+  assert.equal(claimResult.evidenceDepth.claimsWithAtLeastOneOriginalCapture, 1);
+  assert.equal(claimResult.evidenceDepth.claimsDependingOnlyOnTranscriptions, 1);
+  assert.equal(claimResult.evidenceDepth.claimsWithMultiplePublishers, 1);
+  assert.equal(claimResult.evidenceDepth.claimDetails.find(item => item.claimId === "C01").distinctPublisherOrDomainCount, 2);
+});

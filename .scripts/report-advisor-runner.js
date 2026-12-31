@@ -52,16 +52,47 @@ function registerRunOutput(root, runId, type, relativePath) {
   writeJsonAtomic(contextFile, context);
 }
 
+function registerHistoryOutput(root, runId, relativePath) {
+  const runFile = path.join(root, "runs", runId, "run.json");
+  const run = readJson(runFile, "run.json");
+  run.outputs = Array.isArray(run.outputs) ? run.outputs : [];
+  if (!run.outputs.some(item => item && item.type === "advisor-history" && item.path === relativePath)) {
+    run.outputs.push({ type: "advisor-history", path: relativePath });
+  }
+  writeJsonAtomic(runFile, run);
+  const contextFile = path.join(root, "context.json");
+  const context = readJson(contextFile, "context.json");
+  const summary = (context.execution && context.execution.runs || []).find(item => item.run_id === runId);
+  if (summary) summary.outputs = run.outputs;
+  writeJsonAtomic(contextFile, context);
+}
+
+async function archiveArtifact(root, runId, relativePath, label) {
+  const source = path.join(root, relativePath);
+  let bytes;
+  try { bytes = await fs.readFile(source); }
+  catch (error) { if (error.code === "ENOENT") return null; throw error; }
+  let record = {};
+  try { record = JSON.parse(bytes.toString("utf8")); } catch {}
+  const digest = record.report_sha256 || record.advisor_review_sha256 || sha256(bytes);
+  const status = String(record.status || "record").replace(/[^a-z0-9_-]/gi, "-");
+  const historyDir = path.join(root, "runs", runId, "advisor-history");
+  await fs.mkdir(historyDir, { recursive: true });
+  const target = path.join(historyDir, label + "-" + String(digest).slice(0, 12)
+    + "-" + status + "-" + Date.now() + ".json");
+  await fs.copyFile(source, target);
+  await fs.unlink(source);
+  const historyRelative = path.relative(root, target).split(path.sep).join("/");
+  registerHistoryOutput(root, runId, historyRelative);
+  return historyRelative;
+}
+
 async function ensureDispositionTemplate(root, runId, reviewRelative, record) {
   const findings = Array.isArray(record.result && record.result.findings) ? record.result.findings : [];
   const dispositionRelative = path.join("runs", runId, "report-advisor-disposition.json").split(path.sep).join("/");
   const dispositionFile = path.join(root, dispositionRelative);
   if (!findings.length || record.status !== "completed") {
-    try {
-      await fs.unlink(dispositionFile);
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-    }
+    // 仅取消活动引用，不删除历史处置；替代版本会在新模板写入前归档。
     const runFile = path.join(root, "runs", runId, "run.json");
     const run = readJson(runFile, "run.json");
     run.outputs = (Array.isArray(run.outputs) ? run.outputs : [])
@@ -87,6 +118,7 @@ async function ensureDispositionTemplate(root, runId, reviewRelative, record) {
     registerRunOutput(root, runId, "report-advisor-disposition", dispositionRelative);
     return dispositionRelative;
   }
+  if (existing) await archiveArtifact(root, runId, dispositionRelative, "report-advisor-disposition");
   const template = {
     schema_version: "1.0.0",
     reviewer: "",
@@ -133,11 +165,10 @@ async function prepareReportAdvisorForRun({
   const reportBuffer = await fs.readFile(reportFile);
   const reportHash = sha256(reportBuffer);
 
+  // 报告正文已包含最终洞察；只附加用途约束和 Claim 索引，避免重复发送分析全文。
   const contextNames = [
-    "analysis.md",
-    "insight-map.md",
-    "claim-evidence-matrix.md",
     "report-brief.md",
+    "claim-evidence-matrix.md",
   ];
   const contextFiles = [];
   const currentInputManifest = [{
@@ -170,7 +201,7 @@ async function prepareReportAdvisorForRun({
   }
   const reusable = !force
     && existing
-    && existing.status === "completed"
+    && ["completed", "failed", "skipped", "blocked"].includes(existing.status)
     && existing.report_sha256 === reportHash
     && JSON.stringify(existing.input_manifest) === JSON.stringify(currentInputManifest);
   if (reusable) {
@@ -187,6 +218,13 @@ async function prepareReportAdvisorForRun({
     };
   }
 
+  if (existing) {
+    await archiveArtifact(root, runId, outputRelative, "report-advisor-review");
+    await archiveArtifact(root, runId,
+      path.join("runs", runId, "report-advisor-disposition.json").split(path.sep).join("/"),
+      "report-advisor-disposition");
+  }
+
   const dataPolicy = resolveAdvisorDataPolicy(env, run, context, dataPolicyOverride);
   const executionPolicy = String(executionPolicyOverride || env.REPORT_ADVISOR_EXECUTION_POLICY || "preferred").trim();
   if (!["preferred", "required"].includes(executionPolicy)) throw new Error("REPORT_ADVISOR_EXECUTION_POLICY 只支持 preferred|required。");
@@ -199,7 +237,7 @@ async function prepareReportAdvisorForRun({
     runtimeProfile: path.join("runs", runId, "smart-function-preflight.json").split(path.sep).join("/"),
     dataPolicy,
     executionPolicy,
-    force: Boolean(existing) || force,
+    force: Boolean(force),
   }, smartFuncImpl, env);
 
   registerRunOutput(root, runId, "report-advisor-review", outputRelative);
