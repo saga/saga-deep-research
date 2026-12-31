@@ -7,7 +7,7 @@
 
 ## 1. 审计范围与边界
 
-检查了项目入口与协作规则、README、架构说明、全部当前主流程/专项 Skills 与 References、WorkBuddy / Copilot 子代理定义、主要脚本及其共享校验模块、Provider 适配器、Advisor Prompt / Schema、npm 配置、ADR 和 GitHub Actions 测试流程。
+检查了项目入口与协作规则、README、架构说明、项目自维护的主流程/专项 Skills 与当前引用的 References、WorkBuddy / Copilot 子代理定义、主要运行脚本及共享校验模块、Provider 适配器、Advisor Prompt / Schema、npm 配置、与当前实现相关的 ADR 和 GitHub Actions 测试流程。diagram-design 是独立引入的上游技能包，本次没有逐个审阅其所有上游资源文件；历史 ADR 也以决策索引、与当前实现相关的条目和近期修订为重点，而不是逐条重审所有历史背景。
 
 重点覆盖的代码包括：
 
