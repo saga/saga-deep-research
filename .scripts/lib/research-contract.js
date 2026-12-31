@@ -228,6 +228,17 @@ function validateDeliveryArtifacts({ topicDir, runRoot, run, context }) {
   if (!finalOutputs.length) errors.push("context.artifacts.final_outputs 不能为空；必须登记最终交付物。");
   if (!finalOutputs.some(item => item && item.type === "report" && item.path === reportPath)) errors.push("context.artifacts.final_outputs 必须登记当前运行的 report.md：" + reportPath);
 
+  // Advisor 是可选步骤：未生成审阅文件时不阻断；一旦生成，交付审计仍验证其输入、哈希和处置记录。
+  const reportAdvisorFile = path.join(runRoot, "report-advisor-review.json");
+  if (fs.existsSync(reportAdvisorFile) && fs.statSync(reportAdvisorFile).isFile()) {
+    errors.push(...validateReportAdvisorReview({ topicDir, runRoot, run, context }));
+  }
+  const designAdvisorFile = path.join(runRoot, "research-design-advisor-review.json");
+  if (fs.existsSync(designAdvisorFile) && fs.statSync(designAdvisorFile).isFile()) {
+    const { validateResearchDesignAdvisorReview } = require("../research-design-advisor-runner");
+    errors.push(...validateResearchDesignAdvisorReview({ topicDir, runRoot, run, context }));
+  }
+
   return errors;
 }
 
