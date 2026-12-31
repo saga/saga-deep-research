@@ -198,7 +198,7 @@ Advisor 不替 Creator 确认用户范围，也不自动扩张已确认边界。
 不要把 Advisor 用成每个搜索、抽取或常规分析步骤的固定第二模型。低风险、机械性、可确定性检查继续交给脚本或 Fast/Normal 子任务；只有研究问题框架、方向取舍、实质改题/转向和正式报告等战略节点才值得使用 Power Advisor。现有 `research-question-challenge` 与 `research-direction-expansion` 普通任务可用于局部专项挑战，但不能与同一轮自动 Research Design Advisor 做重复的同义调用。
 ## 报告顾问（Report Advisor）
 
-正式研究报告在 `report` checkpoint 时自动触发一次独立报告顾问审阅（Smart Function 的 preferred 策略）。`research:checkpoint --type report` 会先落盘报告 checkpoint，再读取本轮 preflight 记录并调用 Advisor；结果、事件和输出清单自动写入当前 run。只有报告 SHA 未变化且 Advisor 已在最后一次 report checkpoint 后完成时才复用上次 completed 记录。这不是最终报告生成，也不是 Gate：顾问只返回结构化 finding 和修改建议，由 Creator 判断是否采纳；独立 Gate 仍需自行审查原始资料和修订后的报告。
+正式研究报告在 `report` checkpoint 时自动触发一次独立报告顾问审阅（Smart Function 的 preferred 策略）。`research:checkpoint --type report` 会先落盘报告 checkpoint，再读取本轮 preflight 记录并调用 Advisor；结果、事件和输出清单自动写入当前 run。只有报告及所有辅助上下文文件的输入 manifest 哈希完全相同时才复用上次 completed 记录；重复执行相同内容的 report checkpoint 不会重复消耗 Power 调用，任一输入文件变化都会触发重审。这不是最终报告生成，也不是 Gate：顾问只返回结构化 finding 和修改建议，由 Creator 判断是否采纳；独立 Gate 仍需自行审查原始资料和修订后的报告。
 
 自动触发入口：
 
