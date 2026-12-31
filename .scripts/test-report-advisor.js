@@ -102,7 +102,7 @@ test("Report Advisor 从本轮启动检测读取 Provider，并记录 Power 路�
  assert.equal(result.runtime_profile_file,profilePath);
 });
 
-test("research:checkpoint --type report 自动启动 Advisor 并将结果登记到 run",async()=>{
+test("research:checkpoint 显式启用 Advisor 后登记审阅结果与 run 输出",async()=>{
  const repoRoot=await fs.mkdtemp(path.join(os.tmpdir(),"report-checkpoint-auto-"));
  const workdir="topics/auto-advisor";
  initResearchWorkdir({repoRoot,workdir,title:"测试",question:"检查 Advisor 自动调度？"});
@@ -114,11 +114,24 @@ test("research:checkpoint --type report 自动启动 Advisor 并将结果登记�
   checked_at:new Date(Date.now()-60000).toISOString(),expires_at:new Date(Date.now()+6*60*60*1000).toISOString(),
   attempts:[{provider:"workbuddy",status:"available"}]
  }));
+ let defaultCalled=false;
+ await researchWorkdirMain([
+  "checkpoint",workdir,"--run","auto-advisor","--type","report",
+  "--summary","普通报告检查","--path","runs/auto-advisor/report.md",
+  "--data-policy","public-research-material"
+ ],{
+  repoRoot,
+  env:env({REPORT_ADVISOR_PROVIDER:"",REPORT_ADVISOR_DATA_POLICY:"public-research-material"}),
+  smartFuncImpl:async()=>{defaultCalled=true;return response();}
+ });
+ assert.equal(defaultCalled,false);
+ assert.equal(await fs.access(path.join(runRoot,"report-advisor-review.json")).then(()=>true,()=>false),false);
+
  let called=false;
  await researchWorkdirMain([
   "checkpoint",workdir,"--run","auto-advisor","--type","report",
   "--summary","报告检查完成","--path","runs/auto-advisor/report.md",
-  "--data-policy","public-research-material"
+  "--data-policy","public-research-material","--advisor-policy","preferred"
  ],{
   repoRoot,
   env:env({REPORT_ADVISOR_PROVIDER:"",REPORT_ADVISOR_DATA_POLICY:"public-research-material"}),
