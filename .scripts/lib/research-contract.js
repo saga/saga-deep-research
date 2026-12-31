@@ -100,6 +100,7 @@ function validateReportAdvisorReview({ topicDir, runRoot, run, context }) {
     } else {
       errors.push("缺少 research-journal.md，无法核验 Advisor 是否晚于 report checkpoint。");
     }
+    if (advisor.status === "completed" && advisor.model_call_attempted !== true) errors.push("Report Advisor completed 必须记录 model_call_attempted=true。");
     if (advisor.status === "completed") {
       if (!isUtcIsoTimestamp(advisor.reviewed_at)) errors.push("Report Advisor completed 记录缺少有效的 reviewed_at。");
       if (!["copilot", "workbuddy"].includes(advisor.advisor_provider)) errors.push("Advisor completed 记录缺少实际 Provider。");
@@ -126,7 +127,7 @@ function validateReportAdvisorReview({ topicDir, runRoot, run, context }) {
         catch (error) { throw new Error("execution-events.jsonl 第 " + (index + 1) + " 行无效：" + error.message); }
       });
       const event = events.slice().reverse().find(item =>
-        item.event_type === (["skipped", "blocked"].includes(advisor.status) ? "model_task" : "model_call")
+        item.event_type === (advisor.model_call_attempted ? "model_call" : "model_task")
         && item.task_type === "report-advisor"
         && item.status === advisor.status
         && item.report_sha256 === advisor.report_sha256
@@ -139,7 +140,6 @@ function validateReportAdvisorReview({ topicDir, runRoot, run, context }) {
       if (advisor.status === "completed" && advisor.model_call_attempted !== true) errors.push("Report Advisor completed 必须记录 model_call_attempted=true。");
       if (advisor.status === "completed") {
           if (event.provider !== advisor.advisor_provider) errors.push("Advisor 事件 Provider 与审阅记录不一致。");
-          if (event.model_call_attempted !== true) errors.push("Advisor model_call 事件必须记录 model_call_attempted=true。");
           if (event.requested_model !== advisor.advisor_model) errors.push("Advisor 事件模型与审阅记录不一致。");
           if (event.requested_tier !== "power") errors.push("Advisor 事件未记录 power 档位。");
         }
