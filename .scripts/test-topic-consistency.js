@@ -78,6 +78,77 @@ test("有效主题通过交叉文件检查", () => {
   fs.rmSync(d.repoRoot, { recursive: true, force: true });
 });
 
+test("进行中的严格运行尚未交接时不要求 handoff checkpoint", () => {
+  const d = fixture();
+  const runId = "run-active";
+  const runRoot = path.join(d.topicDir, "runs", runId);
+  fs.mkdirSync(runRoot, { recursive: true });
+  const checkpointTypes = ["plan", "search", "source", "analysis", "report"];
+  const checkpointTimes = [
+    "2026-12-31T05:00:00.000Z",
+    "2026-12-31T05:10:00.000Z",
+    "2026-12-31T05:20:00.000Z",
+    "2026-12-31T06:00:00.000Z",
+    "2026-12-31T07:00:00.000Z"
+  ];
+  const checkpointFiles = [
+    "research-plan.md", "search.md", "source-index.md", "analysis.md", "report.md"
+  ];
+  for (const file of checkpointFiles) fs.writeFileSync(path.join(runRoot, file), "已落盘的阶段产物");
+  const journal = checkpointTypes.map((type, index) => [
+    "## " + checkpointTimes[index],
+    "- 类型：" + type,
+    "- 摘要：" + type + " 阶段完成",
+    "- 文件：runs/" + runId + "/" + checkpointFiles[index]
+  ].join("\n")).join("\n\n") + "\n";
+  fs.writeFileSync(path.join(runRoot, "research-journal.md"), journal);
+
+  const lastCheckpointAt = checkpointTimes[checkpointTimes.length - 1];
+  const run = {
+    schema_version: "1.0.0",
+    lifecycle_contract: "2.1.0",
+    run_id: runId,
+    status: "in_progress",
+    started_at: checkpointTimes[0],
+    completed_at: null,
+    outputs: [],
+    execution: {
+      checkpoint_count: checkpointTypes.length,
+      last_checkpoint_at: lastCheckpointAt,
+      last_checkpoint_type: "report",
+      last_checkpoint_summary: "report 阶段完成",
+      persistence: { status: "active" }
+    }
+  };
+  fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run, null, 2));
+  const contextPath = path.join(d.topicDir, "context.json");
+  const context = JSON.parse(fs.readFileSync(contextPath, "utf8"));
+  context.status = "in_progress";
+  context.execution.active_run_id = runId;
+  context.execution.runs = [{
+    run_id: runId,
+    status: run.status,
+    started_at: run.started_at,
+    completed_at: null,
+    last_checkpoint_at: lastCheckpointAt,
+    checkpoint_count: checkpointTypes.length
+  }];
+  context.handoff = {
+    current_run_id: runId,
+    current_run_status: "in_progress",
+    current_summary: null,
+    next_actions: [],
+    open_questions: []
+  };
+  fs.writeFileSync(contextPath, JSON.stringify(context, null, 2));
+
+  const result = auditTopicRuns(d);
+  assert.equal(result.errors.some(error => error.includes("缺少 handoff checkpoint")), false, JSON.stringify(result.errors));
+  assert.deepEqual(result.errors, []);
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+
 test("分析阶段检查不要求报告提前存在", () => {
   const d = fixture();
   fs.rmSync(path.join(d.topicDir, "report.md"));

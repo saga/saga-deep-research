@@ -96,7 +96,8 @@ function auditTopicRuns({ repoRoot, topicDir }) {
       const lastEntry = entries.length ? entries[entries.length - 1] : null;
       const runExecution = run.execution || {};
       if (strict) {
-        const requiredCheckpointTypes = ["plan", "search", "source", "analysis", "report", "handoff"];
+        const requiredCheckpointTypes = ["plan", "search", "source", "analysis", "report"];
+        if (run.status === "completed") requiredCheckpointTypes.push("handoff");
         for (const type of requiredCheckpointTypes) {
           if (!entries.some((entry) => entry.type === type)) errors.push("runs/" + id + "：缺少 " + type + " checkpoint。");
         }
