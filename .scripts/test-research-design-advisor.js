@@ -301,6 +301,13 @@ test("通用 Advisor 路由支持专属配置并校验 Worker/Advisor 不能是�
   }, null);
   assert.equal(aliasSame.available, false);
   assert.match(aliasSame.reason, /不能使用同一供应商的同一模型/);
+  const sameModelDifferentProvider = resolveAdvisorConfiguration("RESEARCH_ADVISOR", {
+    ...rootEnv,
+    RESEARCH_ADVISOR_WORKER_PROVIDER: "anthropic",
+    RESEARCH_ADVISOR_WORKER_MODEL: "minimax-m4",
+  }, null);
+  assert.equal(sameModelDifferentProvider.available, false);
+  assert.match(sameModelDifferentProvider.reason, /不能使用同一模型标识/);
   const invalid = resolveAdvisorConfiguration("RESEARCH_ADVISOR", {
     ...rootEnv,
     RESEARCH_ADVISOR_WORKER_PROVIDER: "auto",
