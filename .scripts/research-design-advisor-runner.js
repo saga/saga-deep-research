@@ -3,7 +3,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { runResearchDesignAdvisor, resolveDataPolicy } = require("./research-design-advisor");
+const { runResearchDesignAdvisor, resolveDataPolicy, designContextSha256 } = require("./research-design-advisor");
 
 function sha256(value) {
   return crypto.createHash("sha256").update(value).digest("hex");
@@ -96,6 +96,7 @@ async function prepareResearchDesignAdvisorForRun({
   if (run.run_id !== runId) throw new Error("run.json.run_id 与请求的 runId 不一致。");
   if (run.status === "completed") throw new Error("completed 运行不能再触发 Research Advisor；请 reopen 或创建新 run。");
   const context = readJson(path.join(root, "context.json"), "context.json");
+  const currentDesignContextHash = designContextSha256(context);
   const planRelative = "runs/" + runId + "/research-plan.md";
   const planFile = path.join(root, planRelative);
   const outputRelative = "runs/" + runId + "/research-design-advisor-review.json";
@@ -105,7 +106,8 @@ async function prepareResearchDesignAdvisorForRun({
   let existing = null;
   try { existing = readJson(outputFile, "research-design-advisor-review.json"); }
   catch (error) { if (!error.message.includes("ENOENT")) throw error; }
-  if (!force && existing && existing.status === "completed" && existing.plan_sha256 === planHash) {
+  if (!force && existing && existing.status === "completed" && existing.plan_sha256 === planHash
+    && existing.design_context_sha256 === currentDesignContextHash) {
     registerRunOutput(root, runId, "research-design-advisor-review", outputRelative);
     const disposition = await ensureDisposition(root, runId, outputRelative, existing);
     return {
@@ -127,7 +129,7 @@ async function prepareResearchDesignAdvisorForRun({
   const eventFile = path.join(runRoot, "execution-events.jsonl");
   let events = [];
   try {
-    events = (await fs.readFile(eventFile, "utf8")).split(/\\r?\\n/).filter(Boolean).map(JSON.parse);
+    events = (await fs.readFile(eventFile, "utf8")).split(/\r?\n/).filter(Boolean).map(JSON.parse);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
@@ -190,10 +192,18 @@ function validateResearchDesignAdvisorReview({ topicDir, runRoot, run, context }
   let events = [];
   try { events = require("node:fs").readFileSync(eventFile, "utf8").split(/\r?\n/).filter(Boolean).map(JSON.parse); }
   catch (error) { if (error.code !== "ENOENT") errors.push("execution-events.jsonl 无法解析：" + error.message); }
+  const expectedEventType = review.model_call_attempted ? "model_call" : "model_task";
   const event = events.find(item => item.task_type === "research-design-advisor"
+    && item.event_type === expectedEventType
     && item.output_ref === reviewRelative && item.input_sha256 === planHash
     && item.status === review.status);
-  if (!event) errors.push("缺少与当前研究计划 SHA、输出路径和状态匹配的 Advisor execution event。");
+  if (!event) errors.push("缺少与当前研究计划 SHA、输出路径、状态和调用类型匹配的 Advisor execution event。");
+  if (review.status === "completed" && review.model_call_attempted !== true) {
+    errors.push("Research Advisor completed 必须记录 model_call_attempted=true。");
+  }
+  if (["skipped", "blocked"].includes(review.status) && review.model_call_attempted === true && expectedEventType !== "model_call") {
+    errors.push("Advisor 真实调用尝试必须登记为 model_call，即使最终状态为 blocked。");
+  }
   if (["skipped", "failed"].includes(review.status)) {
     if (review.execution_policy !== "preferred") errors.push("Research Advisor required 策略不能跳过或失败。");
     if (!review.reason) errors.push("Research Advisor skipped/failed 必须记录原因。");
@@ -203,8 +213,9 @@ function validateResearchDesignAdvisorReview({ topicDir, runRoot, run, context }
     if (!review.result || !Array.isArray(review.result.directions) || !review.model_pair) errors.push("Research Advisor completed 记录缺少结构化方向或 Worker/Advisor 模型配对。");
     if (review.advisor_tier !== "power" || !review.advisor_model || !review.worker_model) errors.push("Research Advisor 必须记录实际 Power Advisor 与 Worker 模型。");
     if (!isUtcIsoTimestamp(review.completed_at)) errors.push("Research Advisor 缺少有效 UTC completed_at。");
-    if (!event || event.event_type !== "model_call" || event.provider !== review.advisor_provider
-      || event.requested_model !== review.advisor_model || event.requested_tier !== "power") {
+    if (!event || event.provider !== review.advisor_provider
+      || event.requested_model !== review.advisor_model || event.requested_tier !== "power"
+      || event.model_call_attempted !== true) {
       errors.push("Research Advisor model_call 事件与记录中的 Provider/模型/Power 档位不一致。");
     }
     const findings = Array.isArray(review.result && review.result.findings) ? review.result.findings : [];
@@ -243,18 +254,33 @@ function validateResearchDesignAdvisorReview({ topicDir, runRoot, run, context }
   }
 
   const gateReviews = context && context.execution && context.execution.gate_reviews || [];
+  const findings = review.status === "completed" && review.result && Array.isArray(review.result.findings)
+    ? review.result.findings : [];
+  let disposition = null;
+  if (findings.length) {
+    const dispositionFile = path.join(topicDir, "runs", runId, "research-design-advisor-disposition.json");
+    if (require("node:fs").existsSync(dispositionFile)) {
+      try { disposition = readJson(dispositionFile, "research-design-advisor-disposition.json"); }
+      catch (error) { errors.push(error.message); }
+    }
+  }
   for (const gateName of ["Gate 0", "Gate 1"]) {
     const gate = gateReviews.filter(item => item && item.gate === gateName && item.run_id === runId).slice(-1)[0];
-    if (gate && isUtcIsoTimestamp(review.completed_at) && Date.parse(gate.reviewed_at || "") <= Date.parse(review.completed_at)) {
+    if (!gate) {
+      errors.push("缺少 " + gateName + " 对应本轮研究计划的独立 Gate 决策。");
+      continue;
+    }
+    if (!isUtcIsoTimestamp(gate.reviewed_at)) {
+      errors.push(gateName + " 缺少有效 UTC reviewed_at。");
+      continue;
+    }
+    if (isUtcIsoTimestamp(review.completed_at) && Date.parse(gate.reviewed_at) <= Date.parse(review.completed_at)) {
       errors.push(gateName + " 必须晚于 Research Advisor 完成时间。");
     }
-    if (gate && review.status === "completed" && (review.result.findings || []).length) {
-      const dispositionFile = path.join(topicDir, "runs", runId, "research-design-advisor-disposition.json");
-      if (require("node:fs").existsSync(dispositionFile)) {
-        const disposition = readJson(dispositionFile, "research-design-advisor-disposition.json");
-        if (isUtcIsoTimestamp(disposition.reviewed_at) && Date.parse(gate.reviewed_at || "") <= Date.parse(disposition.reviewed_at)) {
-          errors.push(gateName + " 必须晚于 Research Advisor findings 处置时间。");
-        }
+    if (disposition) {
+      if (!isUtcIsoTimestamp(disposition.reviewed_at)) errors.push(gateName + " 对应的 Advisor disposition 缺少有效 UTC reviewed_at。");
+      else if (Date.parse(gate.reviewed_at) <= Date.parse(disposition.reviewed_at)) {
+        errors.push(gateName + " 必须晚于 Research Advisor findings 处置时间。");
       }
     }
   }
