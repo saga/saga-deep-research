@@ -21,7 +21,7 @@ Smart Function 可以提出研究设计和综合建议，但主 Agent 必须核�
 
 ## 调用条件
 
-`research:run:init` 会在创建 run.json 后自动执行一次 `smart:preflight`，通过固定短请求实际测试 CodeBuddy CLI / WorkBuddy Agent SDK 与 Microsoft Copilot SDK；不发送研究主题、来源或用户材料。默认先试 CodeBuddy，失败后再试 Copilot。结果写入本轮 run 目录、`run.json.outputs` 和 `execution-events.jsonl`。`smart:task` 与 Report Advisor 默认读取当前 active run 的检测结果，不再优先读取其他 run 的全局记录。
+`research:run:init` 会在创建 run.json 后自动执行一次 `smart:preflight`，通过固定短请求实际测试 CodeBuddy CLI / WorkBuddy Agent SDK 与 Microsoft Copilot SDK；不发送研究主题、来源或用户材料。默认先试 CodeBuddy，失败后再试 Copilot。结果写入本轮 run 目录、`run.json.outputs` 和 `execution-events.jsonl`。`smart:task`、Research Design Advisor 和 Report Advisor 默认读取当前 active run 的检测结果，不再优先读取其他 run 的全局记录。
 
 单次轻量研究不必为了形式执行检测。`local-only` 运行使用 `--local-only` 跳过外部检测。检测记录默认有效六小时，并分别保存到用户目录和本轮 run 目录。单独在 prompt 里提及 Smart Function 并不会触发调用；真正的调用动作是执行 `smart:task`，或在 `plan` / `report` checkpoint 时触发相应 Advisor。
 
