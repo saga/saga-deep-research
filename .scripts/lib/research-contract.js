@@ -57,6 +57,28 @@ function validateReportAdvisorReview({ topicDir, runRoot, run, context }) {
     const advisor = readJson(advisorFile, "report-advisor-review.json");
     const currentReportHash = sha256File(reportFile);
     const advisorHash = sha256File(advisorFile);
+    if (!Array.isArray(advisor.input_manifest) || advisor.input_manifest.length === 0) {
+      errors.push("Report Advisor 缺少完整输入 manifest。");
+    } else {
+      for (const [index, item] of advisor.input_manifest.entries()) {
+        if (!item || typeof item.path !== "string" || !item.path.trim()) {
+          errors.push("Report Advisor input_manifest[" + index + "] 缺少路径。");
+          continue;
+        }
+        const inputPath = path.resolve(topicDir, item.path);
+        if (!isWithin(topicDir, inputPath) || inputPath.split(path.sep).some((part, partIndex, parts) => part === "raw" && parts[partIndex + 1] === "original")) {
+          errors.push("Report Advisor input_manifest 路径越界或指向 raw/original：" + item.path);
+          continue;
+        }
+        if (!fs.existsSync(inputPath) || !fs.statSync(inputPath).isFile()) {
+          errors.push("Report Advisor 输入文件不存在：" + item.path);
+          continue;
+        }
+        if (sha256File(inputPath) !== item.sha256) errors.push("Report Advisor 输入文件 SHA 已变化，必须重新执行 report checkpoint：" + item.path);
+      }
+      const reportManifest = advisor.input_manifest.find(item => item && item.role === "report" && item.path === path.relative(topicDir, reportFile).split(path.sep).join("/"));
+      if (!reportManifest || reportManifest.sha256 !== currentReportHash) errors.push("Report Advisor input_manifest 未绑定当前 report.md SHA。");
+    }
     if (advisor.report_sha256 !== currentReportHash) {
       errors.push("Report Advisor 记录与当前 report.md 哈希不一致；报告修改后必须重新执行 report checkpoint，让 Advisor 审阅新版本。");
     }
@@ -110,10 +132,14 @@ function validateReportAdvisorReview({ topicDir, runRoot, run, context }) {
         && item.report_sha256 === advisor.report_sha256
         && item.output_ref === "runs/" + run.run_id + "/report-advisor-review.json"
       );
-      if (!event) errors.push("execution-events.jsonl 中找不到与当前 Advisor 记录、报告 SHA 和状态匹配的模型调用事件。");
+      if (!event) errors.push("execution-events.jsonl 中找不到与当前 Advisor 记录、报告 SHA 和状态匹配的执行事件。");
+      else if (Boolean(event.model_call_attempted) !== Boolean(advisor.model_call_attempted)) errors.push("Advisor execution event 的调用尝试标记与审阅记录不一致。");
       else {
-        if (advisor.status === "completed") {
+        if (advisor.status === "completed" && advisor.model_call_attempted !== true) errors.push("Report Advisor completed 必须记录 model_call_attempted=true。");
+      if (advisor.status === "completed" && advisor.model_call_attempted !== true) errors.push("Report Advisor completed 必须记录 model_call_attempted=true。");
+      if (advisor.status === "completed") {
           if (event.provider !== advisor.advisor_provider) errors.push("Advisor 事件 Provider 与审阅记录不一致。");
+          if (event.model_call_attempted !== true) errors.push("Advisor model_call 事件必须记录 model_call_attempted=true。");
           if (event.requested_model !== advisor.advisor_model) errors.push("Advisor 事件模型与审阅记录不一致。");
           if (event.requested_tier !== "power") errors.push("Advisor 事件未记录 power 档位。");
         }
