@@ -183,5 +183,5 @@ async function main(argv=process.argv.slice(2),smartFuncImpl=smartFunc){
  process.stdout.write(JSON.stringify({status:result.status,output:path.resolve(options.workdir,options.output),provider:result.advisor_provider,model:result.advisor_model,independence:result.independence,reason:result.reason||null},null,2)+"\n");
  if(result.status==="blocked")process.exitCode=1;
 }
-if(require.main===module)main().catch(e=>{process.stderr.write("报告顾问失败："+e.message+"\\n");process.exitCode=1;});
+if(require.main===module)main().catch(e=>{process.stderr.write("报告顾问失败："+e.message+"\n");process.exitCode=1;});
 module.exports={REVIEW_SCHEMA,REVIEW_PROMPT,parseArgs,resolveConfiguration,runReportAdvisor,isWithin:within,isRawOriginalPath:isOriginal};
