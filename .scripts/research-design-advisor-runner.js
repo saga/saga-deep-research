@@ -184,6 +184,7 @@ function validateResearchDesignAdvisorReview({ topicDir, runRoot, run, context }
   try { review = readJson(reviewFile, "research-design-advisor-review.json"); }
   catch (error) { return [error.message]; }
   const planHash = sha256(require("node:fs").readFileSync(planFile));
+  if (review.design_context_sha256 !== designContextSha256(context || {})) errors.push("Research Advisor 审阅的研究简报/约束 SHA 与当前 context.json 不一致；必须重新执行 plan checkpoint。");
   if (review.plan_sha256 !== planHash) errors.push("Research Advisor 审阅的 plan SHA 与当前 research-plan.md 不一致；必须重新执行 plan checkpoint。");
   if (!(run.outputs || []).some(item => item && item.type === "research-design-advisor-review" && item.path === reviewRelative)) {
     errors.push("run.json.outputs 未登记 Research Design Advisor 审阅记录。");
@@ -198,11 +199,9 @@ function validateResearchDesignAdvisorReview({ topicDir, runRoot, run, context }
     && item.output_ref === reviewRelative && item.input_sha256 === planHash
     && item.status === review.status);
   if (!event) errors.push("缺少与当前研究计划 SHA、输出路径、状态和调用类型匹配的 Advisor execution event。");
+  if (event && Boolean(event.model_call_attempted) !== Boolean(review.model_call_attempted)) errors.push("Advisor execution event 的模型调用尝试标记与审阅记录不一致。");
   if (review.status === "completed" && review.model_call_attempted !== true) {
     errors.push("Research Advisor completed 必须记录 model_call_attempted=true。");
-  }
-  if (["skipped", "blocked"].includes(review.status) && review.model_call_attempted === true && expectedEventType !== "model_call") {
-    errors.push("Advisor 真实调用尝试必须登记为 model_call，即使最终状态为 blocked。");
   }
   if (["skipped", "failed"].includes(review.status)) {
     if (review.execution_policy !== "preferred") errors.push("Research Advisor required 策略不能跳过或失败。");
