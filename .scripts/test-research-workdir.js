@@ -18,15 +18,16 @@ test("plan Gate 要求先保存计划，再由 Gate 0、Gate 1 放行",()=>{cons
 const planSha=require("node:crypto").createHash("sha256").update(fs.readFileSync(plan)).digest("hex");
 const reviewPath="runs/test-run/research-design-advisor-review.json";
 fs.writeFileSync(path.join(f.topicDir,reviewPath),JSON.stringify({
- schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",reason:"测试环境未配置外部 Advisor",
+ schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",model_call_attempted:false,reason:"测试环境未配置外部 Advisor",
  plan_file:"runs/test-run/research-plan.md",plan_sha256:planSha,
+ design_context_sha256:require("./research-design-advisor").designContextSha256(c),
  created_at:"2026-12-28T09:00:10.000Z",started_at:"2026-12-28T09:00:10.000Z",completed_at:"2026-12-28T09:00:30.000Z"
 }));
 const runFile=path.join(f.topicDir,"runs","test-run","run.json"),run=JSON.parse(fs.readFileSync(runFile,"utf8"));
 run.outputs.push({type:"research-design-advisor-review",path:reviewPath});fs.writeFileSync(runFile,JSON.stringify(run));
 fs.appendFileSync(path.join(f.topicDir,"runs","test-run","execution-events.jsonl"),JSON.stringify({
  event_type:"model_task",task_type:"research-design-advisor",task_id:"research-design-advisor",
- status:"skipped",execution_policy:"preferred",input_ref:"runs/test-run/research-plan.md",
+ status:"skipped",model_call_attempted:false,execution_policy:"preferred",input_ref:"runs/test-run/research-plan.md",
  input_sha256:planSha,output_ref:reviewPath,completed_at:"2026-12-28T09:00:30.000Z"
 })+"\n");
 c.execution.gate_reviews=[{gate:"Gate 0",run_id:"test-run",decision:"PASS",reviewed_at:"2026-12-28T09:01:00.000Z"},{gate:"Gate 1",run_id:"test-run",decision:"PASS_WITH_ACTIONS",reviewed_at:"2026-12-28T09:02:00.000Z"}];fs.writeFileSync(p,JSON.stringify(c));r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"plan",runId:"test-run"});assert.equal(r.passed,true,JSON.stringify(r.errors));cleanup(f.repoRoot);});
