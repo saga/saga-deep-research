@@ -238,7 +238,7 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run));
   const advisorCompletedAt = "2026-12-30T10:00:30.000Z";
   fs.writeFileSync(path.join(runRoot, "report-advisor-review.json"), JSON.stringify({status:"skipped",execution_policy:"preferred",model_call_attempted:false,report_sha256:reportHash,input_manifest:[
-  {path:"runs/run-strict/report.md",bytes:fs.statSync(reportFile).size,sha256:reportHash,role:"report"},
+  {path:"runs/run-strict/report.md",bytes:fs.statSync(reportPath).size,sha256:reportHash,role:"report"},
   ...["analysis.md","insight-map.md","claim-evidence-matrix.md","report-brief.md"].map(name=>{
     const file=path.join(runRoot,name),bytes=fs.readFileSync(file);
     return {path:"runs/run-strict/"+name,bytes:bytes.length,sha256:require("node:crypto").createHash("sha256").update(bytes).digest("hex"),role:"supporting_context"};
