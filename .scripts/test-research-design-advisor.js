@@ -270,4 +270,17 @@ test("通用 Advisor 路由支持专属配置并校验 Worker/Advisor 不能是�
   }, null);
   assert.equal(same.available, false);
   assert.match(same.reason, /不能使用同一供应商的同一模型/);
+  const aliasSame = resolveAdvisorConfiguration("RESEARCH_ADVISOR", {
+    ...rootEnv,
+    RESEARCH_ADVISOR_WORKER_PROVIDER: "codebuddy",
+    RESEARCH_ADVISOR_WORKER_MODEL: "minimax-m4",
+  }, null);
+  assert.equal(aliasSame.available, false);
+  assert.match(aliasSame.reason, /不能使用同一供应商的同一模型/);
+  const invalid = resolveAdvisorConfiguration("RESEARCH_ADVISOR", {
+    ...rootEnv,
+    RESEARCH_ADVISOR_WORKER_PROVIDER: "workbudy",
+  }, null);
+  assert.equal(invalid.available, false);
+  assert.match(invalid.reason, /有效的具体供应商/);
 });
