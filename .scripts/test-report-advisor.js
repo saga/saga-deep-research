@@ -27,7 +27,7 @@ function response(){
    evidence:["report.md L0010","analysis.md §5.3"],impact:"数字缺少观测基础，可能误导读者。",
    recommendation:"删除加权排名，改为条件式定性比较。"}],
   alternatives:["等获得真实成本数据后再进行 TCO 比较。"],assumptions:["尚无机构级工时数据。"],
-  unresolvedQuestions:["目标租户的连接器权限尚未实测。"],confidence:0.82};
+  unresolvedQuestions:["目标租户的连接器权限尚未实测。"]};
 }
 const options=(root,extra={})=>({workdir:root,report:"runs/test/report.md",contextFiles:["runs/test/analysis/evidence.md"],
  output:"runs/test/report-advisor-review.json",dataPolicy:"public-research-material",executionPolicy:"preferred",...extra});
