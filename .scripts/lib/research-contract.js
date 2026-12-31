@@ -60,11 +60,14 @@ function validateReportAdvisorReview({ topicDir, runRoot, run, context }) {
     if (!Array.isArray(advisor.input_manifest) || advisor.input_manifest.length === 0) {
       errors.push("Report Advisor 缺少完整输入 manifest。");
     } else {
+      const manifestPaths = new Set();
       for (const [index, item] of advisor.input_manifest.entries()) {
         if (!item || typeof item.path !== "string" || !item.path.trim()) {
           errors.push("Report Advisor input_manifest[" + index + "] 缺少路径。");
           continue;
         }
+        if (manifestPaths.has(item.path)) errors.push("Report Advisor input_manifest 存在重复路径：" + item.path);
+        manifestPaths.add(item.path);
         const inputPath = path.resolve(topicDir, item.path);
         const inputRelativeParts = path.relative(topicDir, inputPath).split(path.sep);
         if (!isWithin(topicDir, inputPath) || inputRelativeParts.some((part, partIndex, parts) => part === "raw" && parts[partIndex + 1] === "original")) {
@@ -81,10 +84,21 @@ function validateReportAdvisorReview({ topicDir, runRoot, run, context }) {
           errors.push("Report Advisor 输入符号链接越界或指向 raw/original：" + item.path);
           continue;
         }
+        const stat = fs.statSync(realInputPath);
+        if (stat.size !== item.bytes) errors.push("Report Advisor 输入文件字节数与 manifest 不一致：" + item.path);
         if (sha256File(realInputPath) !== item.sha256) errors.push("Report Advisor 输入文件 SHA 已变化，必须重新执行 report checkpoint：" + item.path);
       }
-      const reportManifest = advisor.input_manifest.find(item => item && item.role === "report" && item.path === path.relative(topicDir, reportFile).split(path.sep).join("/"));
+      const reportRelativePath = path.relative(topicDir, reportFile).split(path.sep).join("/");
+      const reportManifest = advisor.input_manifest.find(item => item && item.role === "report" && item.path === reportRelativePath);
       if (!reportManifest || reportManifest.sha256 !== currentReportHash) errors.push("Report Advisor input_manifest 未绑定当前 report.md SHA。");
+      const expectedContextPaths = ["analysis.md", "insight-map.md", "claim-evidence-matrix.md", "report-brief.md"]
+        .map(name => path.join(runRoot, name))
+        .filter(file => fs.existsSync(file) && fs.statSync(file).isFile())
+        .map(file => path.relative(topicDir, file).split(path.sep).join("/"));
+      for (const expectedPath of expectedContextPaths) {
+        const item = advisor.input_manifest.find(entry => entry && entry.path === expectedPath && entry.role === "supporting_context");
+        if (!item) errors.push("Report Advisor input_manifest 漏掉当前可用的辅助研究材料：" + expectedPath);
+      }
     }
     if (advisor.report_sha256 !== currentReportHash) {
       errors.push("Report Advisor 记录与当前 report.md 哈希不一致；报告修改后必须重新执行 report checkpoint，让 Advisor 审阅新版本。");
