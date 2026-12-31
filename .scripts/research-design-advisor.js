@@ -70,7 +70,6 @@ const PROMPT = [
 function buildResearchDesignBrief(context) {
   const fields = [
     "topic", "scope", "research_plan", "constraints", "project_context",
-    "evidence", "analysis", "decisions", "data_policy",
   ];
   const brief = {};
   for (const field of fields) {
