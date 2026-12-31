@@ -30,6 +30,15 @@ fs.appendFileSync(path.join(f.topicDir,"runs","test-run","execution-events.jsonl
  input_sha256:planSha,output_ref:reviewPath,completed_at:"2026-12-28T09:00:30.000Z"
 })+"\n");
 c.execution.gate_reviews=[{gate:"Gate 0",run_id:"test-run",decision:"PASS",reviewed_at:"2026-12-28T09:01:00.000Z"},{gate:"Gate 1",run_id:"test-run",decision:"PASS_WITH_ACTIONS",reviewed_at:"2026-12-28T09:02:00.000Z"}];fs.writeFileSync(p,JSON.stringify(c));r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"plan",runId:"test-run"});assert.equal(r.passed,true,JSON.stringify(r.errors));cleanup(f.repoRoot);});
+test("completed run 不能通过 run:init 重新激活",()=>{
+ const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});
+ initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-finished"});
+ const file=path.join(f.topicDir,"runs","run-finished","run.json");
+ const run=JSON.parse(fs.readFileSync(file,"utf8"));run.status="completed";run.completed_at="2026-12-31T00:00:00.000Z";
+ fs.writeFileSync(file,JSON.stringify(run));
+ assert.throws(()=>initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-finished"}),/completed 运行不可通过 run:init/);
+ cleanup(f.repoRoot);
+});
 test("run:init 创建运行清单、研究日志和执行事件文件",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});const r=initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"2026-12-28-test"});assert.equal(r.passed,true);const root=path.join(f.topicDir,"runs","2026-12-28-test");assert.deepEqual(fs.readdirSync(root),["claim-evidence-matrix.md","decision-log.md","execution-events.jsonl","insight-map.md","research-journal.md","run.json"]);const run=JSON.parse(fs.readFileSync(path.join(root,"run.json"),"utf8"));assert.equal(run.run_id,"2026-12-28-test");assert.equal(run.status,"planned");const c=JSON.parse(fs.readFileSync(path.join(f.topicDir,"context.json"),"utf8"));assert.equal(c.execution.active_run_id,"2026-12-28-test");assert.equal(c.execution.runs.length,1);assert.equal(c.status,"in_progress");cleanup(f.repoRoot);});
 test("research:run:init CLI 自动调用 Smart Function 启动检测",async()=>{
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});
@@ -91,7 +100,7 @@ test("checkpoint 拒绝越出研究工作目录的路径",()=>{const f=fixture()
 
 
 
-test("窄范围分析少于三条洞察时，必须由 Gate 4 记录范围例外依据",()=>{
+test("窄范围研究只要求有可追溯洞察，不强制凑满三条",()=>{
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-narrow-insights"});
  const runDir=path.join(f.topicDir,"runs","run-narrow-insights");
  for(const name of ["analysis.md","claim-evidence-matrix.md","report-brief.md"])fs.writeFileSync(path.join(runDir,name),"分析产物");
@@ -104,15 +113,7 @@ test("窄范围分析少于三条洞察时，必须由 Gate 4 记录范围例外
   {gate:"Gate 4",run_id:"run-narrow-insights",decision:"PASS",reviewed_at:"2026-12-30T10:05:00.000Z"}
  ];
  fs.writeFileSync(contextPath,JSON.stringify(ctx));
- let result=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"analysis",runId:"run-narrow-insights"});
- assert.equal(result.passed,false);
- assert.ok(result.errors.some(item=>item.includes("insight_exception")));
- ctx.execution.gate_reviews[2].insight_exception={
-  reason:"本轮只调查一个明确的协议兼容问题，没有多个相互独立的研究方向。",
-  scope_basis:"研究范围限定为单个宿主的单项功能，只有一个可由证据支持的综合洞察。"
- };
- fs.writeFileSync(contextPath,JSON.stringify(ctx));
- result=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"analysis",runId:"run-narrow-insights"});
+ const result=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"analysis",runId:"run-narrow-insights"});
  assert.equal(result.passed,true,JSON.stringify(result.errors));
  cleanup(f.repoRoot);
 });
