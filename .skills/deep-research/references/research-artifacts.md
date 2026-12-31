@@ -71,7 +71,7 @@ runs/<run-id>/ 内必须有 research-journal.md、decision-log.md、claim-eviden
 
 - plan：研究日志、决策日志和 plan checkpoint。
 - sources：search/source checkpoint；完整原始响应先于分析落盘。
-- analysis：主张—证据矩阵、洞察图、`analysis.md` 和 `report-brief.md`，并在 analysis checkpoint 中登记文件路径；`report-brief.md` 固定记录读者、用途、要回答的问题、必要术语解释，以及内部分析 ID 到读者可理解名称的映射。通常至少 3 条洞察；只有 1–2 条时，Gate 4 必须在决策记录中填写 `insight_exception.reason` 和 `insight_exception.scope_basis`，各至少 20 个字符，并说明范围为何只支持这么多洞察。脚本仅检查记录存在，不代替 Gate 判断理由是否充分。
+- analysis：主张—证据矩阵、洞察图、`analysis.md` 和 `report-brief.md`，并在 analysis checkpoint 中登记文件路径；`report-brief.md` 固定记录读者、用途、要回答的问题、必要术语解释，以及内部分析 ID 到读者可理解名称的映射。洞察数量按问题范围和证据复杂度决定，不设固定最低条数；Gate 4 判断洞察是否足以回答核心问题，脚本只检查至少有一条带稳定 ID 的可追溯洞察。
 - report：报告质量脚本用 Markdown 结构检查执行摘要、洞察章节、洞察 ID 和洞察详情字段；段落数量、因果提示词和列表/表格比例只输出诊断 warning，不再阻断通过；`no-ai-slop` 要求报告经 `.skills/no-ai-slop/SKILL.md` 与 `eval.md` 自检，生成逐项记录读者/用途、事实边界、作者声音、具体表达、句子节奏、模板句式、术语/表格、引用/结构的 `no-ai-slop-eval.json`，并与当前报告 SHA-256 绑定；使用 `--eval-evidence` 写入 `no-ai-slop-review.json`。新生命周期运行不接受单个 `--eval-passed` 布尔值替代语义证据。报告修改后必须重跑该流程并有新的 report checkpoint；报告一旦再改，哈希不一致即判定记录过期。
 - delivery：handoff checkpoint，运行状态、交付状态和 context.json 路径索引一致；再次核对 `no-ai-slop-review.json` 与当前 `report.md` 哈希一致并重扫正文。
 
