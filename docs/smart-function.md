@@ -23,7 +23,7 @@ Smart Function 可以提出研究设计和综合建议，但主 Agent 必须核�
 
 `research:run:init` 会在创建 run.json 后自动执行一次 `smart:preflight`，通过固定短请求实际测试 CodeBuddy CLI / WorkBuddy Agent SDK 与 Microsoft Copilot SDK；不发送研究主题、来源或用户材料。默认先试 CodeBuddy，失败后再试 Copilot。结果写入本轮 run 目录、`run.json.outputs` 和 `execution-events.jsonl`。`smart:task`、Research Design Advisor 和 Report Advisor 默认读取当前 active run 的检测结果，不再优先读取其他 run 的全局记录。
 
-单次轻量研究不必为了形式执行检测。`local-only` 运行使用 `--local-only` 跳过外部检测。检测记录默认有效六小时，并分别保存到用户目录和本轮 run 目录。单独在 prompt 里提及 Smart Function 并不会触发调用；真正的调用动作是执行 `smart:task`，或在 `plan` / `report` checkpoint 时触发相应 Advisor。
+单次轻量研究不必为了形式执行检测。`local-only` 运行使用 `--local-only` 跳过外部检测。检测记录默认有效六小时，并分别保存到用户目录和本轮 run 目录。单独在 prompt 里提及 Smart Function 并不会触发调用；真正的调用动作是执行 `smart:task`，Advisor 只有在 `plan` / `report` checkpoint 显式添加 `--advisor-policy preferred` 时才会执行。
 
 ### 执行策略
 
@@ -176,54 +176,47 @@ requested_model 表示请求配置，不保证是实际完成调用的模型；W
 - Gate Agent 不使用 Smart Function 作为独立审查者或 Gate 签发者；synthesis 可把跨来源综合草案、反证寻找和结论挑战委派给 Power Smart Function，但最终证据裁决和报告定稿由主 Agent 负责。
 
 
-## 研究设计 Advisor（课题发散与收敛）
+## 可选 Advisor 第二意见
 
-持续性研究在 `plan` checkpoint 自动运行一次独立 Research Design Advisor。它不是普通的研究问题扩展子任务，也不是 Gate；它借鉴 Claude Advisor Tool 的关键模式：由较轻量的 Creator 推进长流程，在非显而易见的战略决策点咨询更强的独立模型，获得计划或纠偏建议，然后由 Creator 继续执行。这里采用跨 Provider 的独立调用和持久化记录，而不是 Anthropic 专有的服务端 Advisor Tool API。
+Research Design Advisor 和 Report Advisor 都是可选的 Power 第二意见，默认不进入每轮研究流程。只有在战略方向存在实质争议、研究范围复杂，或用户明确要求另一模型复核时才启用。它们不替代 Creator，也不签发 Gate。
 
-Advisor 对同一份已落盘的 `research-plan.md` 和 `context.json` 执行两段式审查：
+启用方式是在对应的 plan/report checkpoint 显式添加 `--advisor-policy preferred`。未传该参数时，不创建 Advisor 调用、skipped 记录或 disposition 文件。
 
-1. 发散：挑战核心问题、参与者/系统层次、时间与利益关系、替代假设、反例、失败案例和遗漏方向。
-2. 收敛：把方向分为 core / supporting / exploratory / defer，指出重叠与应删减范围，并提出证据策略、可行性、成功标准和停止条件。
+### Research Design Advisor
 
-自动触发入口：
+针对已落盘的 research-plan.md 和 context.json 提供发散—收敛建议：
 
-    npm run research:checkpoint -- topics/<topic-slug> --run <run-id> --type plan --summary 完成研究设计初稿 --path runs/<run-id>/smart-function-preflight.json --path runs/<run-id>/research-plan.md
+1. 发散：挑战核心问题、替代假设、参与者/系统层次、时间维度、失败案例、反面视角和遗漏方向。
+2. 收敛：区分 core / supporting / exploratory / defer，识别重叠，并提出证据策略、可行性、成功标准和停止条件。
 
-Advisor 输出写入 `runs/<run-id>/research-design-advisor-review.json`；若有 findings，再生成 `research-design-advisor-disposition.json`。Creator 必须逐条核实并填写 reviewer、UTC reviewed_at、accepted/rejected 和理由。采纳建议修改计划后重新执行 plan checkpoint；计划 SHA 或研究设计相关上下文（主题、范围、约束、项目背景）摘要发生变化时自动重新审阅。两者均不变时复用 completed 记录，不重复付费；每轮计划默认最多调用三次 Power Advisor（`RESEARCH_ADVISOR_MAX_CALLS_PER_RUN` 可在 1–10 间配置），超过上限后写入 skipped 原因，不再调用。Gate 0/1 只有在 Advisor 完成、findings 处置完毕后才能放行；脚本会核验 SHA、调用事件、输出清单和时间顺序。
+显式启用示例：
 
-Advisor 不替 Creator 确认用户范围，也不自动扩张已确认边界。建议实质改变核心问题、范围或交付目标时，Creator 必须回到 scope confirmation 让用户确认。Advisor 的 skipped/failed 只允许在 preferred 策略下继续，并保留原因；required 策略失败会阻断计划阶段。`local-only` 或未配置数据策略时绝不外发输入。
+```sh
+npm run research:checkpoint -- topics/<topic-slug> --run <run-id> --type plan --summary 需要独立研究设计意见 --path runs/<run-id>/research-plan.md --advisor-policy preferred
+```
 
-配置方面，Research Design Advisor 优先读取 `RESEARCH_ADVISOR_*`；未设置时复用 `REPORT_ADVISOR_*` 的 Provider、Worker/Advisor 模型配对、Power 档位和推理强度。`RESEARCH_ADVISOR_DATA_POLICY` 优先，其次复用 `REPORT_ADVISOR_DATA_POLICY` 和本轮 `run.json` / `context.json` 数据策略。Worker 的真实供应商和模型必须显式设置，不能猜测宿主当前模型。Advisor 必须是 Power，并且不能与 Worker 使用同一供应商的同一模型。
+Advisor 输出写入 `research-design-advisor-review.json`；若存在 findings，再生成 `research-design-advisor-disposition.json`。Creator 必须回到研究材料逐项核实，并记录 reviewer、UTC reviewed_at、accepted/rejected 和理由。建议实质改变用户已确认的核心问题、范围或交付目标时，必须回到用户范围确认。
 
-不要把 Advisor 用成每个搜索、抽取或常规分析步骤的固定第二模型。低风险、机械性、可确定性检查继续交给脚本或 Fast/Normal 子任务；只有研究问题框架、方向取舍、实质改题/转向和正式报告等战略节点才值得使用 Power Advisor。现有 `research-question-challenge` 与 `research-direction-expansion` 普通任务可用于局部专项挑战，但不能与同一轮自动 Research Design Advisor 做重复的同义调用。
-## 报告顾问（Report Advisor）
+### Report Advisor
 
-正式研究报告在 `report` checkpoint 时自动触发一次独立报告顾问审阅（Smart Function 的 preferred 策略）。`research:checkpoint --type report` 会先落盘报告 checkpoint，再读取本轮 preflight 记录并调用 Advisor；结果、事件和输出清单自动写入当前 run。只有报告及所有辅助上下文文件的输入 manifest 哈希完全相同时才复用上次 completed 记录；重复执行相同内容的 report checkpoint 不会重复消耗 Power 调用，任一输入文件变化都会触发重审。这不是最终报告生成，也不是 Gate：顾问只返回结构化 finding 和修改建议，由 Creator 判断是否采纳；独立 Gate 仍需自行审查原始资料和修订后的报告。
+Report Advisor 对最终报告提供独立 findings，不写报告、不改报告、不调用业务工具，也不签发 Gate。
 
-自动触发入口：
+显式启用示例：
 
-    npm run research:checkpoint -- topics/<topic-slug> --run <run-id> --type report --summary 完成报告检查 --path runs/<run-id>/report.md
+```sh
+npm run research:checkpoint -- topics/<topic-slug> --run <run-id> --type report --summary 需要独立报告意见 --path runs/<run-id>/report.md --advisor-policy preferred
+```
 
-`report` checkpoint 会自动执行 Advisor。手动命令仍可用于调试或显式重审：
+输入可包含 report.md、report-brief.md 和 claim-evidence-matrix.md；按争议需要附加最小研究上下文。输入必须位于研究工作目录内，禁止使用 raw/original，不允许静默截断，并记录每个输入文件的 SHA-256。
 
-    npm run report:advisor -- --workdir topics/<topic-slug> --runtime-profile runs/<run-id>/smart-function-preflight.json --report runs/<run-id>/report.md --context runs/<run-id>/analysis.md --context runs/<run-id>/insight-map.md --context runs/<run-id>/claim-evidence-matrix.md --output runs/<run-id>/report-advisor-review.json --data-policy public-research-material --policy preferred
+启用时的模型和数据约束：
 
-顾问输入包含报告、相关分析、洞察图和主张—证据矩阵。所有文件必须位于研究工作目录内，不允许使用 raw/original；不允许静默截断，输入文件会记录 SHA-256，报告正文会附行号。
+- Advisor 使用本轮启动检测选中的 Smart Function 客户端与 power 档位。
+- 必须显式提供真实的 `REPORT_ADVISOR_WORKER_MODEL` 和 `REPORT_ADVISOR_WORKER_PROVIDER`；不允许猜测宿主当前模型或使用 auto。
+- Worker 与 Advisor 必须使用不同模型标识；同一 Provider 时必须选择另一模型。
+- WorkBuddy 仅允许 StructuredOutput；Copilot 会话设置空工具列表。两者均使用独立会话，不继承 Creator 的对话上下文。
+- 启用时必须提供明确的数据策略；缺失或为 local-only 时不发送报告材料。
+- preferred 调用失败或配置不可用时保留 skipped/failed 原因，由 Creator 和 Gate 正常推进；required 仅在用户明确要求必须调用时使用，失败即 BLOCKED。
 
-默认模型路由：
-- Advisor 使用启动检测选中的客户端，固定走 power 档位；WorkBuddy 默认使用 minimax-m4、high effort 和启用的 thinking。审阅记录同时保存本次使用的 Provider、Power 档位、请求模型、候选模型与路由来源。
-- Copilot 使用 COPILOT_POWER_MODEL 或显式 REPORT_ADVISOR_MODEL；若只有 COPILOT_MODEL=auto，Advisor 会跳过而不是猜测具体强模型。
-- 必须由宿主或调用方显式提供 REPORT_ADVISOR_WORKER_MODEL 和 REPORT_ADVISOR_WORKER_PROVIDER，分别填写 Creator 的真实模型名与真实供应商（例如 openai/gpt-6、anthropic/claude-opus-5.5、workbuddy/minimax-m4）。仓库脚本无法读取宿主会话的运行时模型信息；字段未提供时不猜测，preferred 记录 skipped，由 Creator 回退。
-- Worker 与 Advisor 必须使用不同模型标识；即使供应商名称不同，只要模型标识相同也会被拒绝。同一供应商下应选择另一个 Power 模型；若没有可用的其他模型，可切换到另一供应商的强模型。
-- WorkBuddy 的调用只允许 StructuredOutput 工具，其他工具通过 canUseTool 明确拒绝；Copilot 会话设置 tools.availableTools=[]。两者均使用独立会话，不继承 Creator 的对话上下文。
+如返回 findings，runner 会生成 `report-advisor-disposition.json`。Creator 必须逐项核实并记录 reviewer、UTC reviewed_at、accepted/rejected 和理由。只有本轮确实启用了 Advisor，Gate 5 才额外校验 Advisor 记录、输入 SHA 和处置时间；未启用时 Gate 5 直接独立审查报告。报告修改后，仍须重新运行 no-ai-slop 确定性扫描、更新 SHA 记录和 report checkpoint，并重新取得 Gate 5 放行。
 
-自动调度的数据策略从 `REPORT_ADVISOR_DATA_POLICY`、`run.json.execution.data_policy` 或 `context.json` 的 data_policy 字段读取。若没有明确配置，自动调用仍会生成 `status=skipped` 的记录，但绝不发送报告材料。推荐仅在报告和输入均可公开处理时设置 `REPORT_ADVISOR_DATA_POLICY=public-research-material`。手动命令的数据策略仍必须通过 --data-policy 显式指定：
-- public-research-material：仅用于可公开处理的研究材料。
-- user-approved-external-processing：用户已明确批准本次向外部模型发送的材料。
-- local-only：绝不调用外部模型；preferred 记录 skipped，required 标记 blocked。
-
-preferred 调用失败或配置不可用时，输出文件保留 skipped/failed 及原因，由 Creator 回退；required 失败标记 BLOCKED。 Smart Function 与 Advisor 脚本会把实际执行的模型任务追加到本轮 `execution-events.jsonl`；来源批次清单位于 `runs/<run-id>/` 时，抓取脚本也会追加来源捕获事件。记录只包含调用元数据、输入/输出引用与哈希、状态和耗时，不记录提示词、资料正文或凭据。Advisor 输出经过 Zod 严格结构校验，包含 recommendation、strengths、findings、alternatives、assumptions 和 unresolvedQuestions；不输出未校准的置信分数。
-
-Advisor 返回 findings 时，runner 会生成 `report-advisor-disposition.json` 模板。Creator 必须逐项填写 `reviewer`、UTC `reviewed_at`，并将每项 decision 改为 `accepted` 或 `rejected`，附上具体理由。Gate 5 会检查模板是否完整、Advisor review SHA 与报告 SHA 是否匹配，以及处置是否早于 Gate 5。报告发生修改后，必须重新运行 no-ai-slop、引用/结构检查，并重新执行 report checkpoint，让 Advisor 审阅新版本。顾问不能自行修改报告、调用业务工具或签发 Gate 决定。
-
-Advisor 输出固定保存为 `runs/<run-id>/report-advisor-review.json`。新生命周期运行在报告阶段 Gate 与最终交付前都必须存在该记录；Gate 5 的审查时间必须晚于 Advisor 记录的完成时间，否则报告阶段 Gate 不通过。`completed` 需绑定当前报告 SHA-256；`skipped` 或 `failed` 仅在 `preferred` 策略下允许继续，并必须记录原因；`blocked` 不得交付。

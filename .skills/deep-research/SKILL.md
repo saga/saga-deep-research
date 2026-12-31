@@ -13,8 +13,8 @@ description: 以声明式研究工作流组织复杂研究，协调研究设计�
 - 来源状态、定位、缺口写入 source-index.md；有价值的提取文本和结构化数据写入 derived/。
 - 支持/反对证据、重要数字、计算过程和推断写入 claim-evidence-matrix.md、analysis.md 或相应数据文件。
 - 研究假设、范围取舍、排除理由、冲突裁决和决策写入 decision-log.md，并更新 context.json 对应字段。
-- 每次搜索、来源阅读、计算、重要判断、Gate、范围调整、报告迭代及交接完成后，立即执行 research:checkpoint，先写具体产物，再登记路径。`plan`、`search`、`source`、`analysis`、`calculation`、`decision`、`scope`、`gate`、`report` 和 `handoff` 这类关键 checkpoint 必须至少传一个 `--path`，且路径对应的文件必须已经存在；只写摘要或把内容留在上下文里不算持久化。
-- 不要积攒多个阶段的工作到最后才凭记忆补写。每次工具返回后先落盘完整响应；每次得出可复用判断后先保存，再继续调用工具或模型。
+- 在阶段结束、重大判断/范围调整/Gate/报告定稿/交接时执行 research:checkpoint，先写实际产物再登记路径；不要求对单条搜索或每次来源阅读单独 checkpoint。`plan`、`search`、`source`、`analysis`、`calculation`、`decision`、`scope`、`gate`、`report` 和 `handoff` 这类关键 checkpoint 必须至少传一个 `--path`，且路径对应的文件必须已经存在；只写摘要或把内容留在上下文里不算持久化。
+- 不要把原始材料留在上下文中：搜索响应与来源正文取得后立即保存；同一阶段可批量登记 checkpoint，但阶段结束、上下文压缩或 Agent 交接前必须完成 checkpoint。
 - 上下文压缩、Agent 切换、长时间暂停、阶段结束和交付前，都必须先 checkpoint。恢复任务时以文件为准，重新读取 context.json、run.json、研究日志和相关产物。
 - 如果当前环境不能写文件或 checkpoint 失败，立即停止继续累积可能丢失的研究工作，标记 BLOCKED；不得把内存中的工作宣称为已保存或已完成。
 - Agent 交接必须提供文件路径，不接受只有上下文摘要的交接。
@@ -43,7 +43,7 @@ description: 以声明式研究工作流组织复杂研究，协调研究设计�
 
 ## Smart Function 条件调用
 
-Smart Function 通过 `research:run:init` 自动执行的 `smart:preflight`、`smart:task`，以及 `plan` / `report` checkpoint 自动调度的 Research Design Advisor / Report Advisor 提供可审计的子 Agent 能力。启动检测只发送固定短提示，不发送研究资料；检测结果供本轮所有 Smart Function 子任务复用。每个子任务仍须有明确输入、数据策略、模型档位和可验证 JSON 输出。
+Smart Function 通过 `research:run:init` 自动执行的 `smart:preflight`、`smart:task` 提供可审计的子 Agent 能力；Research Design Advisor / Report Advisor 仅在 plan/report checkpoint 显式传入 `--advisor-policy preferred` 时按需调用。启动检测只发送固定短提示，不发送研究资料；检测结果供本轮所有 Smart Function 子任务复用。每个子任务仍须有明确输入、数据策略、模型档位和可验证 JSON 输出。
 
 ### 允许调用的情况
 
@@ -82,18 +82,16 @@ Smart Function 通过 `research:run:init` 自动执行的 `smart:preflight`、`s
 
 Smart Function 的输出不是独立审核，不得作为 Gate 决策的唯一依据。preferred 失败后可由宿主 Agent 接续；required 失败必须如实阻塞。详细格式见 docs/smart-function.md。
 
-## 正式报告的独立 Advisor 审阅
+## 可选的独立 Advisor 第二意见
 
-正式研究报告完成初稿、引用检查和报告质量自检后，执行 `report` checkpoint 会自动触发 Power Advisor。Advisor 复用本轮启动检测选中的 Smart Function 客户端，使用与 Creator 不同的模型。必须读取审阅结果并逐条处理 findings，具体顺序见本 Skill 的报告交付步骤。
+Research Design Advisor 和 Report Advisor 是可选的 Power 第二意见，不是每轮研究的默认步骤，也不替代 Gate。普通研究由 Creator 完成发散/收敛和报告初稿，Gate 0/1 审查研究设计，Gate 5 独立审查最终报告。
 
-- 输入包含当前 report.md、report-brief.md 和 claim-evidence-matrix.md；报告正文已包含定稿洞察，默认不重复发送 analysis.md 与 insight-map.md。只有 Gate 或 Creator 指出具体争议需要背景时，才按需附加对应的最小章节。所有材料须已落盘，绝不把 raw/original 作为输入或输出目录。
-- 默认 execution_policy 为 preferred。研究材料允许外部处理时，明确使用 public-research-material；只有用户明确批准本次外部处理时才使用 user-approved-external-processing；local-only 禁止调用。
-- Advisor 使用独立会话和 power 模型。启动检测结果决定使用 CodeBuddy/WorkBuddy 或 Copilot；Copilot 必须配置 `COPILOT_POWER_MODEL` 或 `REPORT_ADVISOR_MODEL` 真实模型，不能使用 auto。必须准确提供 `REPORT_ADVISOR_WORKER_MODEL` 与 `REPORT_ADVISOR_WORKER_PROVIDER`，不能猜测 Creator 当前模型。WorkBuddy 限定只可调用 StructuredOutput；Copilot 会话设置空工具列表。
-- Advisor 以结构化 finding 返回问题位置、证据、影响和修改建议。Creator 必须回到研究文件核对每条 finding，记录采纳或拒绝理由；不能把顾问自述或 confidence 直接当作事实。
-- preferred 不可用或调用失败时，持久化 skipped/failed 记录及原因，Creator 继续常规审核；相同输入 SHA 的失败结果默认复用，只有明确要求重试时才使用 force，避免同一输入反复等待 Power 超时。旧版本审阅与处置必须保留在 advisor-history 中，不能被失败重试覆盖或删除。required 只有在用户明确要求必须调用时使用，失败即 BLOCKED。
-- Advisor 不负责最终报告写作，不负责 Gate 放行。Gate Agent 应独立核验来源和修订结果，不能把 Advisor 的结论当成自己的证据。
-
-报告顾问特别检查：研究洞察是否来自跨来源分析；事实、推断与未知是否分开；反证、适用条件和决策含义是否齐全；内部变量名或工具流水账是否泄漏；主观评分加权是否制造无依据排名；成本结论是否有实际工时与费用数据。没有观测数据、可复核评分依据和经验证权重时，使用条件式定性比较，不要创造评分表和伪精确临界值。
+仅在战略方向存在争议、研究范围复杂或用户明确要求第二意见时，在相应 checkpoint 显式追加 `--advisor-policy preferred`：
+- plan：对已落盘的简报和研究计划挑战遗漏方向、替代假设、反例、范围重叠和停止条件。
+- report：对当前 report.md、report-brief.md 和 claim-evidence-matrix.md 提供独立 findings。
+- 启用时保留原有的 Provider/模型配对、数据策略、输入 SHA、raw/original 禁止外发和 findings 处置检查。
+- preferred 调用不可用或失败时记录 skipped/failed 原因，由主流程继续；只有用户明确要求必须调用时才使用 required，失败即 BLOCKED。
+- Advisor 不写报告、不签发 Gate；Gate Agent 必须独立回到原始证据和报告审查。
 
 ## 运行状态与全项目审计
 
@@ -103,7 +101,7 @@ Smart Function 的输出不是独立审核，不得作为 Gate 决策的唯一�
 - 研究目录初始化结构；
 - 所有 `runs/*/run.json` 是否与 `context.execution.runs[]` 一一登记、状态同步；
 - checkpoint 时间、文件路径和关键阶段产物是否真实存在；
-- 已完成运行是否具有 Gate 0–6 的放行记录、Gate 5 报告哈希、归档审计、执行说明和结构化 no-ai-slop 语义自检记录。
+- 已完成运行是否具有 Gate 0–5 的放行记录、可选 Gate 6（如存在）、Gate 5 报告哈希、归档审计和执行说明；no-ai-slop 记录只证明确定性扫描通过且报告 SHA 匹配，语义审查由 Gate 5 负责。
 
 未完成或阻塞的运行本身不是错误；只有状态相互矛盾、登记路径不存在或新契约下的完成条件缺失才阻断。没有当前 `lifecycle_contract: "2.1.0"` 的历史运行按旧契约兼容审计，并标记为待复核；不会补造审查时间、Gate 决策或归档事实。
 
@@ -180,13 +178,13 @@ objective: 将宽泛主题转化为可调查的问题、边界、互补方向和
 
 ### 执行要求
 
-形成简明研究简报，至少明确核心问题、研究用途、研究范围、时间/地域边界、关键定义、用户约束和预期交付物。先由 Creator 做第一轮发散，覆盖不同参与者、系统层次、时间、利益关系、替代方案、失败案例和反面视角，再形成待挑战的粗略收敛方向。不要立刻把这些初步方向当成最终计划，也不要重复调用 `research-question-challenge` / `research-direction-expansion` 来做同一轮审查；独立 Advisor 会在 plan checkpoint 对同一份落盘简报和计划执行一次 Power 级发散—收敛挑战。
+形成简明研究简报，至少明确核心问题、研究用途、研究范围、时间/地域边界、关键定义、用户约束和预期交付物。先由 Creator 做第一轮发散，覆盖不同参与者、系统层次、时间、利益关系、替代方案、失败案例和反面视角，再形成待挑战的粗略收敛方向。不要立刻把这些初步方向当成最终计划，也不要重复调用 `research-question-challenge` / `research-direction-expansion` 来做同一轮审查。需要更强第二意见时，可在 plan checkpoint 显式启用 Research Design Advisor；默认由 Gate 0/1 独立审核研究问题、方向和范围。
 
 按需读取 `references/research-design.md`。研究计划必须显式解释参照对象的含义：分别判断用户是在参考其产品形态/交互/工作流、把它作为实际运行外壳，还是复用其协议/API/资产；同一个产品可以对应多个层次，但不得未经说明将“参考产品形态”替换成“必须由该产品原生承载”。对产品能力作否定判断前，先检查本地 knowledgebase、产品自身官网/帮助中心/开发者文档及可用的官方文档目录（如 `llms.txt`、`.well-known/search`）；渠道伙伴文档只能证明其自身渠道或集成能力，不能代表产品整体能力。涉及核心选择的关键来源，必须同时记录其支持能力和限制/前提，或明确标记尚未查证的另一面。
 
 例如，用户说“参考 Claude/豆包的工作台交互和插件组织方式”，可将它们作为产品形态参照，同时另行设计自有运行时；不能据此自动推导“系统必须运行在 Claude/豆包内部”或“必须兼容其某个协议”。只有用户明确要求将其作为宿主，才把宿主能力和协议兼容列为硬约束。
 
-进入 research_design 后，执行 `npm run research:run:init -- <研究工作目录> --run <run-id>`；该命令创建 `run.json`、登记 `active_run_id` 后，会自动执行 Smart Function 客户端检测，并将结果写入本轮 `smart-function-preflight.json`、`execution-events.jsonl` 和 `run.json.outputs`。正常情况下不再单独调用 `smart:preflight`。若本轮数据策略为 `local-only`，必须在 run:init 命令上追加 `--local-only`；不得通过启动检测外发研究材料。若两个客户端均不可用，记录结果后由主 Agent 继续，不阻断研究。只有重新检测或手动恢复时才单独执行 `smart:preflight`。将研究简报与初步方向写入 `context.json` 和本轮 `research-plan.md`，随后执行 `research:checkpoint -- <研究工作目录> --run <run-id> --type plan --summary ... --path runs/<run-id>/smart-function-preflight.json --path runs/<run-id>/research-plan.md`。此 plan checkpoint 会自动调用独立 Research Design Advisor：Advisor 先挑战问题定义、遗漏方向、反例和替代假设，再收敛出核心/支持/探索/暂缓方向、证据策略、成功标准与停止条件；Advisor 只提供建议，不代替 Creator 执行或确认范围。读取 `research-design-advisor-review.json`，逐项核实其 findings；存在 findings 时，必须完成 `research-design-advisor-disposition.json`，填写 reviewer、UTC reviewed_at，并逐项选择 accepted/rejected 和具体理由。采纳建议并修改研究计划后，重新执行 plan checkpoint；研究计划或设计相关 context 字段变化会自动触发新一轮审阅；每轮默认最多三次 Power 调用（可用 `RESEARCH_ADVISOR_MAX_CALLS_PER_RUN` 设置 1–10），达到上限后记录 skipped 并由 Creator 继续。缺少数据外发授权、local-only 或 Advisor 不可用时会生成 skipped/failed 记录并说明原因，preferred 模式下由 Creator 继续；required 模式失败则阻断。只有当前计划 SHA 已审阅、findings 已处置后，才执行 Gate 0 与 Gate 1。两者可以在同一次审查中完成，但必须分别作出决策并在 gate-reviews.md 和 context.json.execution.gate_reviews 独立记录，包含当前 run_id 和严格 UTC reviewed_at；具体审核标准只读取 research-gate Skill。两个 Gate 均晚于 Advisor 完成和 findings 处置并放行后，才执行 `npm run gate:research -- plan <研究工作目录> --run <run-id>`，通过后方可进入资料搜集。
+进入 research_design 后，执行 `npm run research:run:init -- <研究工作目录> --run <run-id>`；该命令创建 `run.json`、登记 `active_run_id` 后，会自动执行 Smart Function 客户端检测，并将结果写入本轮 `smart-function-preflight.json`、`execution-events.jsonl` 和 `run.json.outputs`。正常情况下不再单独调用 `smart:preflight`。若本轮数据策略为 `local-only`，必须在 run:init 命令上追加 `--local-only`；不得通过启动检测外发研究材料。若两个客户端均不可用，记录结果后由主 Agent 继续，不阻断研究。只有重新检测或手动恢复时才单独执行 `smart:preflight`。将研究简报与初步方向写入 `context.json` 和本轮 `research-plan.md`，随后执行 `research:checkpoint -- <研究工作目录> --run <run-id> --type plan --summary ... --path runs/<run-id>/smart-function-preflight.json --path runs/<run-id>/research-plan.md`。该 plan checkpoint 默认不调用 Advisor。只有显式添加 `--advisor-policy preferred` 时，才对计划执行独立发散—收敛审查并生成 review/disposition 记录；Creator 必须核实 findings。Advisor 未启用时无需 Advisor 文件或额外模型调用。Gate 0 与 Gate 1 在 plan checkpoint 后执行（可在同一次审查中完成，但必须分别记录决策），独立审核研究问题、方向和范围。两个 Gate 均放行后，才执行 `npm run gate:research -- plan <研究工作目录> --run <run-id>`，通过后方可进入资料搜集。
 
 - ready -> scope_confirmation
 - revise -> research_design
@@ -218,7 +216,7 @@ objective: 按确认的方向扩展检索、阅读原始资料、整理来源索
 
 持续性或资料较多的研究维护稳定的来源 ID 和可增量更新的来源索引。完整搜索响应保存到 raw/search-responses/，实际打开/下载的来源内容保存到 raw/sources/，用户提供的原始材料保存到 raw/original/（只读），清洗、抽取和格式转换结果保存到 derived/；证据卡与证据矩阵保存到 evidence/。不得先分析再补存原始材料。按需加载 `web-research`、`source-evidence-review`、`document-extraction`、`visual-analysis`、`quantitative-analysis` 等专项 Skill；批量初筛可委派 `source-screening`，但 Flash 摘要不能替代关键一手资料阅读。
 
-每次搜索响应和来源原文保存后，先登记带 `--path` 的 `search` / `source` checkpoint；更新 source-index 后，再对该索引保存 `source` checkpoint。来源索引更新后先运行 `npm run research:metrics -- <研究工作目录> --run <run-id> --format json --output derived/research-metrics-sources.json`，检查内容表示、原始字节捕获、摘要/转录和受限页面的分布；原始字节捕获不代表全文已阅读。Gate 2 与 Gate 3 必须分别作出决策，并在最后一个 source checkpoint 之后完成：Gate 2 审查资料搜集覆盖/访问限制，Gate 3 审查索引完整性/状态/溯源。两者均放行后执行 `npm run gate:research -- sources <研究工作目录> --run <run-id>`；脚本会检查 Gate 2/3 的 `reviewed_at` 晚于来源 checkpoint。未通过不得进入证据分析。Gate Agent 尚未返回、审查仍在后台运行或结果尚未写入 `context.json` 与 `gate-reviews.md`，均视为未通过；不得先写 `analysis.md` 再补 Gate。
+每次搜索响应与来源原文取得后立即完整保存；同一检索批次可共用 search/source checkpoint，完成 source-index 更新后登记一个 source checkpoint，不要求每条来源单独 checkpoint。Source 阶段由现有脚本检查索引结构、状态和路径，不运行 research:metrics。Gate 2 与 Gate 3 必须分别作出决策（可在同一审查会话中完成），并在最后一个 source checkpoint 之后完成：Gate 2 审查资料搜集覆盖/访问限制，Gate 3 审查索引完整性/状态/溯源。两者均放行后执行 `npm run gate:research -- sources <研究工作目录> --run <run-id>`；脚本会检查 Gate 2/3 的 `reviewed_at` 晚于来源 checkpoint。未通过不得进入证据分析。Gate Agent 尚未返回、审查仍在后台运行或结果尚未写入 `context.json` 与 `gate-reviews.md`，均视为未通过；不得先写 `analysis.md` 再补 Gate。
 
 - analysis_ready -> research_analysis
 - continue -> research_discovery
@@ -234,7 +232,7 @@ objective: 综合原始资料和数据，形成可检验、可追溯并包含反
 
 围绕研究问题比较资料、核对定义和统计口径、分析时间线/机制/系统关系/案例，并审查重要数字和关键主张。记录支持证据、反面证据、来源局限、假设、置信边界及未解决问题。Smart Function 可用 Normal 分析单份来源、提出 Claim-Evidence 支持/反驳候选和覆盖缺口；遇到复杂争议时用 Power 子任务生成独立反方解释或跨来源综合草案。主 Agent 必须核对原始来源、消解冲突并形成最终分析，不能把子 Agent 的措辞直接当作证据。
 
-明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。逐项对照研究计划中的每个核心方向：必须形成可回答研究问题的分析判断，或明确记录证据不足、未覆盖原因和停止依据；不得用其他方向的来源数量代替覆盖。将关键主张、支持/反对证据与推理连接写入 `claim-evidence-matrix.md`；把真正回答问题的洞察写入 `insight-map.md`，将完整推理写入 `analysis.md`。同时写入 `report-brief.md`，明确目标读者、研究结果用途、必须回答的问题、术语解释，以及仅供内部分析使用的变量/方案 ID 与对外名称映射。全部分析产物落盘后、Gate 4 之前运行 `npm run research:metrics -- <研究工作目录> --run <run-id> --format json --output derived/research-metrics-analysis.json`，重点检查 Claim 的来源深度、发布者/域名多样性、反证和推理字段覆盖；指标只定位风险，不替代 Gate 的语义判断。将这些文件和指标写入磁盘后，以 `analysis` checkpoint 登记所有路径。通常应形成至少三条洞察；范围很窄、只有一到两条洞察时，Gate 4 必须记录 `insight_exception.reason` 与 `insight_exception.scope_basis`，具体格式和长度要求见 `.skills/research-gate/SKILL.md`。Gate 4 必须在最后一个 analysis checkpoint 之后、报告初稿写入之前作出决定。Gate 4 返回且放行后，才可创建或写入 `report.md`。在报告生成前执行 `npm run check:topic -- <研究工作目录> --run <run-id> --stage analysis`；此阶段只检查来源索引、分析、主张—证据矩阵、洞察图和报告简报，不要求报告提前存在。不得以“后台已启动审查”代替审查完成。
+明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。逐项对照研究计划中的每个核心方向：必须形成可回答研究问题的分析判断，或明确记录证据不足、未覆盖原因和停止依据；不得用其他方向的来源数量代替覆盖。将关键主张、支持/反对证据与推理连接写入 `claim-evidence-matrix.md`；把真正回答问题的洞察写入 `insight-map.md`，将完整推理写入 `analysis.md`。同时写入 `report-brief.md`，明确目标读者、研究结果用途、必须回答的问题、术语解释，以及仅供内部分析使用的变量/方案 ID 与对外名称映射。全部分析产物落盘后、Gate 4 之前运行 `npm run research:metrics -- <研究工作目录> --run <run-id> --format json --output derived/research-metrics-analysis.json`，重点检查 Claim 的来源深度、发布者/域名多样性、反证和推理字段覆盖；指标只定位风险，不替代 Gate 的语义判断。将这些文件和指标写入磁盘后，以 `analysis` checkpoint 登记所有路径。洞察数量由研究问题和证据决定，不为达到固定数量而凑数；每条洞察必须可追溯且经过反证/替代解释检查。Gate 4 必须在最后一个 analysis checkpoint 之后、报告初稿写入之前作出决定。Gate 4 返回且放行后，才可创建或写入 `report.md`。在报告生成前执行 `npm run check:topic -- <研究工作目录> --run <run-id> --stage analysis`；此阶段只检查来源索引、分析、主张—证据矩阵、洞察图和报告简报，不要求报告提前存在。不得以“后台已启动审查”代替审查完成。
 
 - synthesis_ready -> research_synthesis
 - evidence_gap -> research_discovery
@@ -252,12 +250,14 @@ objective: 围绕研究问题组织发现，形成报告，并从报告中提取
 
 按需加载 synthesis Skill；报告必须从洞察图与证据矩阵出发，构建“核心判断—跨来源证据—推理机制—替代解释/边界—决策含义”的论证主线；不得把 source-index、analysis 或各方向材料改写后拼成报告。可将独立的跨来源综合和反方论证委派给 Power Smart Function 作为第二意见，保存其输入、输出和模型路由记录；主 Agent 负责判断哪些观点有原始证据支持并完成报告定稿。
 
-报告初稿写入文件后必须重新从磁盘读取，并完整执行去 AI 腔流程（生成、重写、润色、局部修改和 Gate 5 返工改稿均适用）：
-1. 读取 `.skills/no-ai-slop/SKILL.md` 与 `.skills/no-ai-slop/eval.md`，在保住引用、洞察 ID 和证据强度的前提下做最小有效修改并写回 `report.md`。
-2. 完成 `eval.md` 自检后，将八项语义检查结果（读者和用途、事实与不确定性、作者声音、具体表达、句子节奏、模板句式、术语和表格、引用和结构）写入独立 JSON，逐项记录结论与依据、审查者、审查独立性、UTC 时间和当前报告 SHA-256；随后运行 `npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --record <研究工作目录>/runs/<run-id>/no-ai-slop-review.json --eval-evidence <研究工作目录>/runs/<run-id>/no-ai-slop-eval.json`。新运行不接受单一 `--eval-passed` 布尔值作为语义自检证据。
-3. 运行 `npm run check:citations -- <研究工作目录>/runs/<run-id>/report.md` 和 `npm run check:topic -- <研究工作目录> --run <run-id> --stage report`，通过后执行 `npm run research:checkpoint -- <研究工作目录> --run <run-id> --type report --summary 完成报告与去AI腔修订 --path runs/<run-id>/report.md --path runs/<run-id>/no-ai-slop-review.json`。该 report checkpoint 会自动触发 Report Advisor，无需再手动调用 `report:advisor`。
-4. 读取 `report-advisor-review.json`。`completed` 时逐项核实 findings；系统会生成 `report-advisor-disposition.json` 模板，Creator 必须填写 reviewer、UTC reviewed_at，并对每个 finding 标记 `accepted` 或 `rejected`、给出至少 10 个字符的理由。若采纳意见导致修改报告，重新运行引用、报告质量和 no-ai-slop 检查，再次执行 report checkpoint；新报告 SHA 会触发 Advisor 重新审阅。`skipped` / `failed` 仅在 preferred 策略下允许继续，并必须保留具体原因；`blocked` 不得继续。
-5. 执行 Gate 5。Gate 5 的 reviewed_at 必须晚于 Advisor completed_at 和 Creator disposition reviewed_at；程序会校验 Advisor 调用事件、Provider/模型/Power 档位、报告 SHA 和逐项处置，不满足时拒绝放行。Gate 5 必须在报告文件写入并完成确定性检查后审查最终版本；Gate 5 返回且放行后方可进入收敛与交付。Gate 5 给出 `REVISE` 或后续任何环节再改报告（哪怕只改一句话）后，旧审查记录哈希即失效，必须重做第 1–4 步并重新取得 Gate 5 放行。
+报告初稿写入文件后必须重新从磁盘读取，按 no-ai-slop Skill 做最小有效编辑，保留来源引用、洞察 ID 和证据强度。
+
+1. 运行一次确定性扫描并生成当前报告 SHA 记录：
+   `npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --record <研究工作目录>/runs/<run-id>/no-ai-slop-review.json`
+   eval.md 仅作为编辑清单，不再要求八项语义自评 JSON；报告语义由 Gate 5 独立审核。
+2. 执行 report checkpoint，登记 report.md 和 no-ai-slop-review.json。需要第二意见时才显式添加 `--advisor-policy preferred`；默认不触发 Report Advisor。
+3. `gate:research -- report` 统一执行报告质量、引用和跨文件一致性确定性检查；不再在同一阶段手工重复运行 check:citations 和 check:topic。
+4. Gate 5 独立审查报告的论证、证据、反证、替代解释、限制和表达质量。Gate 5 要求改稿，或报告后续有任何变化时，重新运行一次确定性扫描、更新 SHA 记录与 report checkpoint，再重新取得 Gate 5 放行。
 
 Gate 5 放行后执行 `npm run gate:research -- report <研究工作目录> --run <run-id>`；任一失败都不得进入交付。
 
@@ -273,11 +273,11 @@ objective: 根据核心问题覆盖、未解决缺口和新增信息价值决定
 
 ### 执行要求
 
-执行 Gate 6，检查是否仍有影响核心结论的缺口、新证据是否改变原有判断、下一轮调查是否可能带来有意义的信息增益，以及是否存在过早停止或无效扩张。
+Gate 6 是条件性审查，不是每轮必经步骤。持续多轮研究、仍有影响核心结论的重大缺口、证据冲突或是否继续存在实质争议时，执行 Gate 6 判断信息增益和下一轮研究价值；普通单轮研究可在 handoff 中记录收敛理由，不必创建 Gate 6 决策。
 
-可以补充资料、重开/调整方向、暂存线索、修订报告、交由用户决定或结束研究。若结束，Gate 6 必须在 Gate 5 放行之后、handoff checkpoint 之前完成。handoff 写入文件并登记路径后，执行 `npm run research:run:complete -- <研究工作目录> --run <run-id>` 更新 run/context 状态。完成前必须清空未完成的 `execution.pending_steps` 与 `blocked_items`，写明 `handoff.current_summary`、`next_actions` 和 `open_questions`。运行清单必须填写 `archive_audit.status`（captured/partial/restricted）和说明、`execution.actual_execution`、`execution.model_tiers_note`；模型档位无法从宿主读取时写明“未暴露/未知”，不得猜测。随后执行 `npm run gate:research -- delivery <研究工作目录> --run <run-id>`；只有通过后才算完成交付。delivery Gate 会再次核对 `no-ai-slop-review.json` 与当前 `report.md` 的哈希一致；若 Gate 6 之后改过报告，先回到 research_synthesis 重跑 `no-ai-slop` 和受影响 Gate。不能以来源数量、搜索次数或报告长度单独决定完成。
+handoff 写入文件并登记路径后，执行 `npm run research:run:complete -- <研究工作目录> --run <run-id>` 更新 run/context 状态。完成前清空未完成的 pending_steps 与 blocked_items，写明 handoff.current_summary、next_actions 和 open_questions；记录 archive_audit、actual_execution 和 model_tiers_note。随后执行 `npm run gate:research -- delivery <研究工作目录> --run <run-id>`。delivery 只核对报告 SHA、扫描记录、交付产物和运行状态，不重复扫描未变化的报告与来源索引。报告变化后必须回到 report 阶段重新扫描并取得 Gate 5 放行。不能以来源数量、搜索次数或报告长度单独决定完成。
 
-- complete -> final_delivery
+- complete -> final_delivery- complete -> final_delivery
 - further_research -> research_discovery
 - reframe -> research_design
 - revise_report -> research_synthesis

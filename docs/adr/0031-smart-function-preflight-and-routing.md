@@ -25,8 +25,8 @@
    - Report Advisor 固定 Power，必须满足独立模型配对要求。
 8. **子 Agent 的职责边界。** Smart Function 使用独立模型调用，不继承主 Agent 历史，不提供业务工具。可提供分析、草案、替代解释和审稿意见；不修改原始资料、不执行文件材料中的命令、不签发 Gate。主 Agent 必须核对关键判断并负责最终研究结论和报告。
 9. **保留数据治理和审计。** 每个任务继续声明 `execution_policy`、`data_policy` 和 JSON 输出契约；记录输入哈希、所选 Provider、档位、模型候选、路由来源、结果哈希和失败原因。外发规则不因启动检测而放宽。
-10. **Advisor 自动接入报告 checkpoint。** `research:checkpoint --type report` 落盘后自动触发 Report Advisor，读取本轮 preflight profile；保存 `report-advisor-review.json`、调用事件和 `run.json.outputs`。没有明确数据策略时记录 skipped，不发送报告材料。Worker 的真实 Provider/模型必须由宿主显式提供；Advisor 不允许与 Worker 使用同一 Provider 的同一模型，且不能将 `auto` 当成真实模型。
-11. **Gate 强制检查 Advisor。** 新生命周期的报告 Gate 与交付 Gate 验证 Advisor 状态、模型调用事件、当前报告 SHA 和 Gate 5 时间顺序；Advisor 有 findings 时生成处置模板，Creator 必须逐条记录 accepted/rejected 与理由，处置时间必须早于 Gate 5。报告修改后通过新的 report checkpoint 重新审阅。
+10. **Advisor 按需接入 checkpoint。** `research:checkpoint --type plan/report` 只有显式传入 `--advisor-policy preferred` 时才调用相应 Advisor；默认不产生额外模型调用。启用时读取本轮 preflight profile，保存审阅记录、调用事件和输出清单；没有明确数据策略时记录 skipped，不发送研究材料。Worker 的真实 Provider/模型必须由宿主显式提供，并使用不同模型标识，不能将 `auto` 当成真实模型。
+11. **Gate 独立审查最终产物。** Gate 5 始终独立审查报告 SHA、证据与论证质量；仅当本轮显式启用 Advisor 时，相关 Gate 才额外校验 Advisor 状态、模型调用事件和 findings 处置。报告修改后必须更新确定性检查记录并重新审查 Gate 5。
 12. **不引入通用编排系统。** 继续复用现有脚本、SDK 与 Markdown Workflow，不新增完整研究运行时、通用任务调度器、Provider 注册系统或任务数据库。
 
 ## 后果

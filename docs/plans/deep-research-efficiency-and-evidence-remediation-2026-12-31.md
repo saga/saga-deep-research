@@ -18,7 +18,7 @@
 - [x] Report Advisor 默认只读取 report.md、report-brief.md、claim-evidence-matrix.md；不再重复发送完整 analysis.md 和 insight-map.md。
 - [x] research:metrics 增加原始字节捕获、摘要/摘录、模型转录、受限页面的来源深度分布。
 - [x] research:metrics 增加 Claim 对来源深度、发布者/域名多样性的关联检查。
-- [x] Deep Research Skill 要求在来源阶段和分析阶段前移运行 metrics，并逐项核对计划中的核心方向。
+- [x] research:metrics 仅在分析产物齐备后、Gate 4 前运行一次；Source 阶段使用现有脚本检查来源索引结构、状态和路径，不额外运行 metrics。
 - [x] Node 26 GitHub Actions 已运行 Smart Function、Research/Report Advisor、metrics、topic consistency、research-workdir、report-quality、save-url、scenario-sensitivity、no-ai-slop 等测试步骤，均通过（Workflow run #297）。
 - [ ] 仓库级 `gate:research -- all` 全部通过；当前阻塞不是代码测试，而是 `financial-services-non-llm-ml/runs/2026-12-31-r1` 仍处于 `in_progress` 且缺少 handoff checkpoint；其他旧 topic 有历史契约告警。此处没有擅自替用户结束活动研究运行。
 - [ ] 用下一轮同类研究验证端到端耗时、Gate 4 返工时间和证据覆盖变化；未完成真实对照前不宣称达成 30% 提速。
@@ -37,3 +37,15 @@
 - 相同 SHA 的失败调用默认不自动重复；需要重试时使用明确的 force。
 - Gate 仍负责语义审查，脚本不判断证据是否真正支持主张。
 - Gate 子代理运行在宿主 Agent 中，仓库脚本无法可靠包围宿主调用本身；本次不伪造 Gate 用时。后续需由宿主在真实调用开始/结束时追加 execution event，再按真实记录统计。
+
+## 工作流简化补充（2026-12-31）
+
+- [x] Research Design Advisor / Report Advisor 改为按需第二意见；只有 plan/report checkpoint 显式传入 `--advisor-policy preferred` 才调用，默认流程不增加 Power 模型调用或 disposition 处置表。
+- [x] Gate 0–5 保持每轮必需；Gate 0/1、Gate 2/3 可在同一次审查会话完成，但分别记录决策。Gate 6 改为条件性审查，普通单轮研究可在 handoff 记录结束理由。
+- [x] 去掉 Creator 八项 no-ai-slop 语义自评 JSON 的必需性；保留 eval.md 编辑清单、确定性扫描和报告 SHA 绑定，Gate 5 负责最终语义审查。
+- [x] 报告阶段统一执行 report-quality、引用和跨文件一致性检查；delivery/complete 只复核 SHA 与产物状态，不重复扫描未变化的报告与来源索引。
+- [x] 原始搜索响应与来源正文仍须取得后立即落盘；checkpoint 改为按批次、阶段边界、重大判断和上下文交接执行。
+- [x] 保留历史 Advisor 记录、Gate 6 记录和旧运行文件，不迁移或改写历史审计数据。
+- [ ] 简化后 CI / 全仓 Gate 验证结果待提交后记录；活动研究运行缺少 handoff 时按真实状态报告，不人为伪造完成记录。
+
+简化原则：删除重复工作，不删除必要证据。Source ID、原始材料持久化、Claim-Evidence Matrix、反证/替代解释、Gate 5 独立语义审核、报告 SHA 绑定及路径安全检查继续保留。

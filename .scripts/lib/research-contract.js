@@ -11,7 +11,7 @@ const ACCEPTED_GATE_DECISIONS = new Set(["PASS", "PASS_WITH_ACTIONS"]);
 const SOURCE_STATES = new Set(["候选", "未获取", "已收集", "已获取", "已阅读", "已核对", "已核对原文", "已复核", "摘要已收集", "未复核", "受限", "排除", "已排除"]);
 const ARCHIVE_STATES = new Set(["complete", "partial", "restricted", "missing_legacy", "not_captured"]);
 const REQUIRED_DIRECTORIES = ["raw/search-responses", "raw/sources", "raw/original", "derived", "evidence", "analysis", "runs"];
-const REQUIRED_GATES = ["Gate 0", "Gate 1", "Gate 2", "Gate 3", "Gate 4", "Gate 5", "Gate 6"];
+const REQUIRED_GATES = ["Gate 0", "Gate 1", "Gate 2", "Gate 3", "Gate 4", "Gate 5"];
 const CHECKPOINTS_REQUIRING_FILES = new Set(["plan", "search", "source", "analysis", "calculation", "decision", "scope", "gate", "report", "handoff"]);
 
 function isWithin(root, candidate) {
@@ -44,10 +44,7 @@ function validateReportAdvisorReview({ topicDir, runRoot, run, context }) {
   const advisorFile = path.join(runRoot, "report-advisor-review.json");
   const eventFile = path.join(runRoot, "execution-events.jsonl");
   if (!fs.existsSync(reportFile) || !fs.statSync(reportFile).isFile()) return errors;
-  if (!fs.existsSync(advisorFile) || !fs.statSync(advisorFile).isFile()) {
-    errors.push("缺少 report-advisor-review.json；report checkpoint 必须自动触发 Advisor 并留下 completed/skipped/failed/blocked 记录。");
-    return errors;
-  }
+  if (!fs.existsSync(advisorFile) || !fs.statSync(advisorFile).isFile()) return errors;
   const advisorRelativePath = path.relative(topicDir, advisorFile).split(path.sep).join("/");
   if (!(Array.isArray(run.outputs) ? run.outputs : []).some(item =>
     item && item.type === "report-advisor-review" && item.path === advisorRelativePath
@@ -220,8 +217,6 @@ function validateDeliveryArtifacts({ topicDir, runRoot, run, context }) {
   const outputs = Array.isArray(run.outputs) ? run.outputs : [];
   if (!outputs.length) errors.push("run.json outputs 不能为空；至少登记正式报告。");
   if (!outputs.some(item => item && item.type === "report" && item.path === reportPath)) errors.push("run.json outputs 必须登记当前运行的 report.md：" + reportPath);
-  const advisorPath = path.relative(topicDir, path.join(runRoot, "report-advisor-review.json")).split(path.sep).join("/");
-  if (!outputs.some(item => item && item.type === "report-advisor-review" && item.path === advisorPath)) errors.push("run.json outputs 必须登记 report-advisor-review.json：" + advisorPath);
   for (const [index, item] of outputs.entries()) {
     if (!item || typeof item.path !== "string" || !item.path.trim()) { errors.push("run.json outputs[" + index + "] 缺少有效 path。"); continue; }
     const absolute = path.resolve(topicDir, item.path);
@@ -233,11 +228,6 @@ function validateDeliveryArtifacts({ topicDir, runRoot, run, context }) {
   if (!finalOutputs.length) errors.push("context.artifacts.final_outputs 不能为空；必须登记最终交付物。");
   if (!finalOutputs.some(item => item && item.type === "report" && item.path === reportPath)) errors.push("context.artifacts.final_outputs 必须登记当前运行的 report.md：" + reportPath);
 
-  errors.push(...validateReportAdvisorReview({ topicDir, runRoot, run, context }));
-  if (run.lifecycle_contract === LIFECYCLE_CONTRACT_VERSION) {
-    const { validateResearchDesignAdvisorReview } = require("../research-design-advisor-runner");
-    errors.push(...validateResearchDesignAdvisorReview({ topicDir, runRoot, run, context }));
-  }
   return errors;
 }
 

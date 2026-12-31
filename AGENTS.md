@@ -48,7 +48,7 @@
 
 - 模型上下文只是缓存，不是项目知识库。所有可复用的搜索响应、来源正文、计算、分析、决定、风险、阻塞项、Gate 结果、交接信息和报告草稿必须写入研究工作目录。
 - 搜索结果与来源原文必须在继续下一次检索/分析前落盘；结论和决策必须在进入下一个阶段前落盘。不得把多个步骤的产物留在模型上下文中，最后凭记忆补写。
-- 每次重要动作后使用 npm run research:checkpoint -- <研究工作目录> --run <run-id> --type <类型> --summary 摘要，并登记已存在文件的相对路径。
+- 每个阶段完成、重大判断/范围调整/Gate/报告定稿及 Agent 交接时使用 npm run research:checkpoint -- <研究工作目录> --run <run-id> --type <类型> --summary 摘要，并登记已存在文件的相对路径；原始材料仍须取得后立即落盘。
 - run:init 创建 research-journal、decision-log、claim-evidence-matrix、insight-map；Agent 交接必须提供文件路径，不接受只有上下文摘要的交接。
 - 上下文压缩/会话恢复时从磁盘重建状态。无法写文件或 checkpoint 失败时停止累积工作，标记 BLOCKED；不允许将内存中的资料宣称为已保存。
 - 最终报告必须通过 report-quality 脚本、`no-ai-slop` 检查（含与当前报告哈希匹配的审查记录）和 Gate 5 语义审查；不能以来源数量、报告长度或排版代替洞察与论证。
@@ -59,7 +59,7 @@
 - 根据当前任务按需加载 `web-research`、`source-evidence-review`、`research-gate`、`synthesis` 等专项 Skill；不要把所有技能机械地加载到每个任务。
 - 每次检索返回的完整原始响应，以及实际打开、抓取、下载或读取的全部来源原始内容，都必须完整保存到研究工作目录；不得只留链接、摘要或必要摘录，也不得因低相关、重复、排除或未引用而删除已获取的原始内容。原始内容只读保存，清洗、提取、摘要和分析另存为派生文件。具体规则见 ADR-0006 和 .skills/deep-research/references/research-artifacts.md。
 - 重要结论应回到已保存的原始内容核验；区分已核实事实、来源陈述、计算结果、推断、争议和未知。不要以来源数量代替证据质量。
-- 主要阶段结束执行 Gate 0–6：确定性检查优先交给代码，语义和证据质量审查使用 `research-gate`，研究范围和重大决策由用户确认。Gate 0/1、2/3 可以一次调用，但必须分别决策并分别记录。宿主不支持项目子代理时可使用独立审查上下文降级，若与 Creator 同底层模型必须标记独立性有限，不能称为模型独立 Gate。
+- 主要阶段执行 Gate 0–5：确定性检查优先交给代码，语义和证据质量审查使用 `research-gate`，研究范围和重大决策由用户确认。Gate 6 仅在持续多轮研究或重大未解决问题时条件启用。Gate 0/1、2/3 可以一次调用，但必须分别决策并分别记录。宿主不支持项目子代理时可使用独立审查上下文降级，若与 Creator 同底层模型必须标记独立性有限，不能称为模型独立 Gate。
 - 默认由当前 Agent 负责研究设计、协调、证据综合和报告维护；只有方向可以独立调查且并行确有收益时才使用多 Agent。
 - 模型按任务复杂度动态分配，具体规则见 `.skills/deep-research/references/model-routing.md`。持续性研究在 run:init 后执行 Smart Function 启动检测；检测可用时，允许 smart-task 按 Fast / Normal / Power 档位路由受限子任务。Smart Function 路由不改变宿主 Agent 的主流程职责，也不取代独立 Gate。
 - 能用确定性代码完成的计算和检查，不交给模型猜测；代码检查、模型 Gate 和人工判断各有边界，不能互相替代。
@@ -118,8 +118,7 @@
 - 产品名、字段名、代码标识符保留原词，不硬翻。
 - **报告生成或修改必过 `no-ai-slop`（用户明确要求，2026-12-30）**：任何新建、重写、润色、修订研究报告或对报告做局部修改（包括改标题、摘要、结论、建议，以及 Gate 5 返工改稿），交付和 Gate 前都必须读取并执行 `.skills/no-ai-slop/SKILL.md` 与同目录 `eval.md`，不能只在写作时凭印象避坑。
   - 先保原意、证据强度、脚注引用（`[^Sxx]`）和洞察/来源 ID，再做最小有效去 AI 腔修改；改动说明（What changed）写在回复或 `decision-log.md`，不要塞进报告正文。
-  - 持续性研究报告改完后运行 `npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --record <研究工作目录>/runs/<run-id>/no-ai-slop-review.json --eval-evidence <研究工作目录>/runs/<run-id>/no-ai-slop-eval.json`（完成 `eval.md` 自检后，必须提供八项结构化审查记录；`--eval-passed` 仅兼容旧运行），并重跑 `check:citations`、报告质量检查和 `report` checkpoint。
-  - `no-ai-slop-review.json` 绑定报告 `sha256`；报告只要再被改动一个字节，记录即失效，必须重新过一遍 `no-ai-slop`。`gate:research` 的 `report` 和 `delivery` 阶段都会强制检查该记录并重扫正文。
+  - 持续性研究报告改完后运行 `npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --record <研究工作目录>/runs/<run-id>/no-ai-slop-review.json`，生成绑定报告 SHA 的确定性检查记录；不再生成八项语义自评 JSON。随后执行 report checkpoint，Gate 5 独立负责语义审查，report Gate 统一运行引用和报告质量检查。报告任何内容变化都会令记录失效，必须更新记录并重新取得 Gate 5 放行；delivery 只核对 SHA，不重扫正文。
   - 仓库内非 `runs/` 目录的独立报告或单篇报告文件，同样先过 Skill 编辑与 `eval.md`，再运行 `npm run check:no-ai-slop -- <报告.md>`。
 
 ## 任务完成度：不干半截子的活（用户明确要求，2026-12-30）

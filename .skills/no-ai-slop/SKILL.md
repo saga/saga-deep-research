@@ -21,22 +21,19 @@ description: 去除文稿和研究报告中的 AI slop（AI 腔、套话、空�
 
 **Detect（只检测不改稿）。** 列出命中的模式名称、原文行号和简短改法。不改写全文，不打综合分，不断言“这一定是 AI 写的”。可核对的原文比“AI 检测率”有用。用户确认需要修改时再转入 Edit。
 
-## 结构化语义自检记录
+## 持续性研究报告检查
 
-持续性研究的新运行不能只写 `eval_passed: true`。完成 `eval.md` 自检后，必须在本轮目录中保存 `no-ai-slop-eval.json`，至少包含：
-- `reviewer`：实际执行审查的 Agent/人员标识；
-- `independence`：`independent-model`、`same-model-independent-context`、`same-model-self-review` 或 `human`，如实写明独立性；
-- `reviewed_at`：实际完成自检的 UTC ISO 8601 时间；
-- `report_sha256`：自检时报告文件的 SHA-256；
-- `checklist`：八项 ID（`audience-purpose`、`facts-and-uncertainty`、`author-voice`、`concrete-language`、`sentence-rhythm`、`repeated-templates`、`terms-and-tables`、`citations-and-structure`），每项均包含 `verdict`（`pass` 或有依据的 `not_applicable`）和具体 `evidence`。
+`eval.md` 是 Creator 的编辑清单，用于逐项检查事实边界、作者声音、具体表达、句子节奏、模板化结构、术语/表格和引用。它不是独立审计产物，不要求生成 `no-ai-slop-eval.json` 或八项结构化自评 JSON。
 
-自检依据必须定位到实际段落、术语、表格或引用；不能只写“自然”“无 AI 味”“已检查”。之后执行：
+持续性研究报告修改完成后，运行一次确定性扫描并写入绑定报告 SHA 的记录：
 
 ```sh
-npm run check:no-ai-slop -- <report.md> --record <run-dir>/no-ai-slop-review.json --eval-evidence <run-dir>/no-ai-slop-eval.json
+npm run check:no-ai-slop -- <report.md> --record <run-dir>/no-ai-slop-review.json
 ```
 
-脚本校验必填项、审查者、独立性、时间、逐项证据和报告哈希；它不判断语义结论本身是否正确。Gate 5 仍需独立作读者导向判断。旧运行使用的 `--eval-passed` 只为迁移兼容，新运行不得使用布尔值代替逐项记录。
+该记录只证明确定性扫描通过并绑定当前报告 SHA，不代表语义质量通过。Gate 5 必须独立审查报告的论证、事实与推断边界、反证、替代解释、读者表达和 AI slop。报告在扫描后发生变化，必须重新扫描、更新记录并重新提交 Gate 5。delivery 只核对 SHA，不重复扫描正文。
+
+旧版 `--eval-passed` 与 `--eval-evidence` 仅作为 CLI 兼容参数；新流程不要求或读取 Creator 语义自评 JSON。
 
 ## 研究报告的硬边界
 
@@ -132,7 +129,7 @@ npm run check:no-ai-slop -- <report.md> --record <run-dir>/no-ai-slop-review.jso
 6. 运行确定性检查：
    - 普通文稿：`npm run check:no-ai-slop -- <文稿路径>`
    - 持续性研究运行目录内的报告：确认 `eval.md` 全部通过后执行
-     `npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --record <研究工作目录>/runs/<run-id>/no-ai-slop-review.json --eval-evidence <研究工作目录>/runs/<run-id>/no-ai-slop-eval.json`
+     `npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --record <研究工作目录>/runs/<run-id>/no-ai-slop-review.json`
    - 脚本命中确定性错误时，按输出的行号和建议修改后重跑；不得跳过失败直接手改记录文件。
 7. 研究报告随后重新运行引用检查、报告质量检查和对应阶段 Gate，并按仓库要求执行 `research:checkpoint --type report` 登记报告与 `no-ai-slop-review.json`。若 Gate 5 返工又改了报告，必须重新执行第 4–7 步；记录里的 `report_sha256` 对不上当前报告时，Gate 不会放行。
 8. 向用户或主 Agent 返回：修改后的完整报告路径、简短 What changed 列表（改了哪几类问题、动了哪些结构）、检查命令及结果，以及仍保留的来源缺失或证据限制。

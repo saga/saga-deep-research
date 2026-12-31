@@ -183,9 +183,8 @@ function recordNoAiSlopReview({ reportPath, recordPath, evalPassed, evalEvidence
   } else if (evalPassed === true) {
     // 兼容旧运行；新 lifecycle contract 会要求有逐项依据的结构化记录。
     semanticReview = { status: "legacy_boolean_only", reviewer: null, independence: null, reviewed_at: null, checklist: [] };
-  } else {
-    throw new Error("必须提供 --eval-evidence <json>，包含逐项自检结论和依据；旧运行兼容模式才接受 --eval-passed。");
   }
+
   if (!fs.existsSync(reportPath)) throw new Error("报告文件不存在：" + reportPath);
   const text = fs.readFileSync(reportPath, "utf8");
   const scan = inspectNoAiSlop(text);
@@ -204,7 +203,7 @@ function recordNoAiSlopReview({ reportPath, recordPath, evalPassed, evalEvidence
     report_file: path.relative(path.dirname(absRecord), path.resolve(reportPath)).split(path.sep).join("/"),
     report_sha256: sha256(text),
     checked_at: new Date().toISOString(),
-    eval_passed: true,
+    eval_passed: Boolean(semanticReview),
     semantic_review: semanticReview,
     deterministic_passed: true,
     passed: true,
@@ -215,11 +214,11 @@ function recordNoAiSlopReview({ reportPath, recordPath, evalPassed, evalEvidence
   return { record, scan };
 }
 
-function verifyNoAiSlopReview({ reportPath, recordPath, requireSemanticEvidence = false }) {
+function verifyNoAiSlopReview({ reportPath, recordPath, requireSemanticEvidence = false, rescan = true }) {
   const errors = [];
   if (!fs.existsSync(reportPath)) errors.push("缺少报告文件：" + reportPath);
   if (!fs.existsSync(recordPath)) {
-    errors.push("缺少 no-ai-slop 审查记录：" + recordPath + "；报告生成或修改后必须执行 no-ai-slop Skill 并用 --record ... --eval-evidence ... 生成逐项语义审查记录。");
+    errors.push("缺少 no-ai-slop 确定性检查记录：" + recordPath + "；报告生成或修改后必须执行 no-ai-slop 扫描并写入记录。");
     return { passed: false, errors };
   }
   let record;
@@ -227,7 +226,7 @@ function verifyNoAiSlopReview({ reportPath, recordPath, requireSemanticEvidence 
   catch (e) { errors.push("no-ai-slop 审查记录无法解析：" + e.message); return { passed: false, errors }; }
 
   if (record.skill !== "no-ai-slop") errors.push("no-ai-slop 记录 skill 字段不是 no-ai-slop。");
-  if (record.passed !== true || record.eval_passed !== true || record.deterministic_passed !== true) errors.push("no-ai-slop 记录未标记语义自检与确定性检查同时通过。");
+  if (record.passed !== true || record.deterministic_passed !== true) errors.push("no-ai-slop 记录未标记确定性检查通过。");
   if (requireSemanticEvidence) {
     if (!record.semantic_review || record.semantic_review.status !== "completed") errors.push("新流程要求逐项结构化语义自检记录，旧版 eval_passed 布尔值不足以放行。");
     else {
@@ -241,7 +240,7 @@ function verifyNoAiSlopReview({ reportPath, recordPath, requireSemanticEvidence 
   if (record.report_sha256 !== sha256(text)) {
     errors.push("报告在 no-ai-slop 审查后又被修改（report_sha256 不一致）；必须重新执行 no-ai-slop 编辑、eval 自检和检查命令。");
   }
-  const scan = inspectNoAiSlop(text);
+  const scan = rescan ? inspectNoAiSlop(text) : { errors: [], warnings: record.warnings || [] };
   errors.push(...scan.errors.map(x => "确定性 AI 腔检查：" + x));
   return { passed: errors.length === 0, errors, record, warnings: scan.warnings };
 }

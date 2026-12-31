@@ -12,7 +12,7 @@ Anthropic Advisor Tool 的关键模式是：较快的执行器在长周期工作
 
 ## 决策
 
-1. 持续性研究在 `plan` checkpoint 自动触发一次独立 Research Design Advisor；在 `report` checkpoint 继续触发 Report Advisor。
+1. Research Design Advisor 是可选的 Power 第二意见；只有 plan checkpoint 显式传入 `--advisor-policy preferred` 时调用。Report Advisor 同样只有在 report checkpoint 显式传入该参数时调用；普通研究默认由 Creator 与 Gate 0/1 完成设计审查。
 2. Research Design Advisor 在同一次调用中完成先发散、后收敛：
    - 发散：核心问题、替代假设、参与者与系统层次、时间维度、失败案例、反面视角和遗漏方向。
    - 收敛：核心/支持/探索/暂缓方向、重叠清理、证据策略、可行性、成功标准和停止条件。
@@ -26,7 +26,7 @@ Anthropic Advisor Tool 的关键模式是：较快的执行器在长周期工作
 
 ## 后果
 
-- 研究设计阶段有独立的第二意见，帮助避免方向遗漏、重复和过早收敛。
+- 需要时可在研究设计阶段增加独立第二意见；默认流程不增加额外 Power 调用。
 - Advisor 建议与 Creator 执行、用户范围确认和 Gate 放行保持独立。
 - 每轮计划 SHA 首次审阅会增加一次 Power 调用；无计划变化时复用，不重复调用；计划反复修订受每轮 Power 调用上限约束。
 - Advisor 输出只是待核验建议，不会自动成为事实、用户确认或 Gate 结论。

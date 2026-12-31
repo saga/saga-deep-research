@@ -22,7 +22,7 @@
 | 研究问题挑战、方向扩展 | Power | 独立提出遗漏、反方观点和替代路径 | 决定是否调整研究范围与计划 |
 | 跨来源综合 | Power | 提供独立综合草案和反证候选 | 负责证据裁决、洞察和最终结论 |
 | 正式报告 Advisor | Power | 独立审阅报告并输出结构化 findings | 核实问题、决定修订和记录取舍 |
-| Gate 0–6 | Power 级独立语义审查 | 可提供挑战意见，但不是 Gate 决定 | Gate Agent 必须独立检查原始证据并签发决定 |
+| Gate 0–5（Gate 6 条件启用） | Power 级独立语义审查 | 可提供挑战意见，但不是 Gate 决定 | Gate Agent 必须独立检查原始证据并签发决定 |
 
 Smart Function 是主 Agent 调用的受限子任务执行器，不负责整个研究生命周期。它的输入、输出、模型档位和调用结果均需落盘；不把一份长任务交给子模型后就把结果当成事实。
 
@@ -53,7 +53,7 @@ Smart Function 调用必须带明确的 `execution_policy`、`data_policy` 和 J
 
 ## 研究设计 Advisor
 
-持续性研究在 `plan` checkpoint 自动触发 Research Design Advisor，在同一份已落盘的研究计划和简报上执行一次发散—收敛审查。它是研究问题和方向取舍的默认 Power 第二意见，不应再为同一轮问题重复调用同义的 `research-question-challenge` / `research-direction-expansion` 子任务；只有出现新的、边界清晰的专项挑战时才单独调用。
+Research Design Advisor 是可选的 Power 第二意见；只有在 `plan` checkpoint 显式添加 `--advisor-policy preferred` 时，对已落盘的研究计划和简报执行发散—收敛审查。普通研究默认由主流程和 Gate 0/1 完成设计审查，不为每轮增加额外调用。
 
 - 发散：检查遗漏方向、替代假设、反例、失败案例和适用边界。
 - 收敛：区分核心/支持/探索/暂缓方向，识别重叠，明确证据策略、成功标准和停止条件。
@@ -62,7 +62,7 @@ Smart Function 调用必须带明确的 `execution_policy`、`data_policy` 和 J
 - Research Design Advisor 优先使用 `RESEARCH_ADVISOR_*` 配置，未设置时兼容复用 `REPORT_ADVISOR_*` 的模型配对与 Power 参数。数据策略缺失或 `local-only` 时不外发。
 ## 正式报告 Advisor
 
-正式报告在 `report` checkpoint 后自动触发一次独立 Power Advisor。它使用启动检测选择的 Smart Function 客户端，但必须指定与 Creator 实际 Worker 不同的模型（同一 Provider 时必须是不同模型）。宿主需提供真实的 `REPORT_ADVISOR_WORKER_PROVIDER` 和 `REPORT_ADVISOR_WORKER_MODEL`；不允许用 `auto` 或猜测当前模型。自动触发时还必须配置 `REPORT_ADVISOR_DATA_POLICY`；未配置时只记录 skipped，不发送报告材料。
+Report Advisor 是可选的 Power 第二意见；只有在 `report` checkpoint 显式添加 `--advisor-policy preferred` 时才触发。启用时使用启动检测选择的 Smart Function 客户端，并必须指定与 Creator 实际 Worker 不同的模型（同一 Provider 时必须是不同模型）。宿主需提供真实的 `REPORT_ADVISOR_WORKER_PROVIDER` 和 `REPORT_ADVISOR_WORKER_MODEL`；不允许使用 `auto` 或猜测当前模型。启用时还必须配置 `REPORT_ADVISOR_DATA_POLICY`；未配置或为 local-only 时不发送材料。
 
 Advisor 只返回带位置和依据的 findings，不改报告、不调用业务工具、不签发 Gate。Creator 必须将 findings 逐项处置到 `report-advisor-disposition.json`，记录 accepted/rejected、理由和时间；报告修改后重新执行 no-ai-slop、引用和结构检查，再次 report checkpoint，Advisor 自动审阅新 SHA，最后交独立 Gate 5。Gate 会校验调用事件、报告哈希、模型档位和处置记录。
 

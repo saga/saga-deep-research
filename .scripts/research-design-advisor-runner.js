@@ -223,7 +223,7 @@ function validateResearchDesignAdvisorReview({ topicDir, runRoot, run, context }
   const reviewRelative = "runs/" + runId + "/research-design-advisor-review.json";
   const reviewFile = path.join(topicDir, reviewRelative);
   if (!require("node:fs").existsSync(planFile)) return ["研究计划文件 research-plan.md 不存在，无法核验 Advisor。"];
-  if (!require("node:fs").existsSync(reviewFile)) return ["缺少 research-design-advisor-review.json；plan checkpoint 应自动触发 Advisor 并记录结果。"];
+  if (!require("node:fs").existsSync(reviewFile)) return [];
   let review;
   try { review = readJson(reviewFile, "research-design-advisor-review.json"); }
   catch (error) { return [error.message]; }

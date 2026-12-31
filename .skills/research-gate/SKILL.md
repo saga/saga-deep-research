@@ -59,7 +59,7 @@ Advisor 审阅文件可以作为 Creator 的修改线索和待核查资料，但
 
 ## 审查结果
 
-每次 Gate 输出以下结构。持续性研究写入 `context.json.execution.gate_reviews` 时，必须包含 `reviewed_at`（严格 UTC ISO 8601、以 `Z` 结尾），表示最终决定作出的时间；初审与复审分别保留各自时间。Gate 0–6 必须分别决策；Gate 5 还必须包含 `reviewed_report_sha256`，由 Gate Agent 对审查时的 `report.md` 文件字节计算 SHA-256。报告后续有任何改动，旧 Gate 5 记录即失效，必须重新审查并更新该哈希。Gate 0/1、Gate 2/3 可以在同一审查调用中连续执行，但不能合并为一个 `Gate 0/1` 或 `Gate 2/3` 决策条目。
+每次 Gate 输出以下结构。持续性研究写入 `context.json.execution.gate_reviews` 时，必须包含 `reviewed_at`（严格 UTC ISO 8601、以 `Z` 结尾），表示最终决定作出的时间；初审与复审分别保留各自时间。Gate 0–5 是每轮持续性研究的必需决策，Gate 6 仅在持续多轮研究或重大未解决问题时启用；Gate 5 还必须包含 `reviewed_report_sha256`，由 Gate Agent 对审查时的 `report.md` 文件字节计算 SHA-256。报告后续有任何改动，旧 Gate 5 记录即失效，必须重新审查并更新该哈希。Gate 0/1、Gate 2/3 可以在同一审查调用中连续执行，但不能合并为一个 `Gate 0/1` 或 `Gate 2/3` 决策条目。
 ### Gate 时间与阶段边界
 
 Gate 不只要有放行决策，还必须发生在正确的阶段边界。reviewed_at 记录最终决策时间，不得填写任务开始时间或事后估算时间：
@@ -68,7 +68,7 @@ Gate 不只要有放行决策，还必须发生在正确的阶段边界。review
 - Gate 2、Gate 3：在最后一个 source checkpoint 之后审查，分别判断检索覆盖与来源索引，不得在来源归档完成前提前放行。
 - Gate 4：在 analysis.md、claim-evidence-matrix、insight-map 和 report-brief 已保存并完成最后一个 analysis checkpoint 后审查；放行前不得生成或修改正式报告。
 - Gate 5：在报告及其 no-ai-slop-review.json 写入并完成 report checkpoint 后审查；Gate 5 记录的 reviewed_report_sha256 必须等于当时 report.md 的文件哈希。
-- Gate 6：在 Gate 5 放行后、handoff checkpoint 之前审查；必须明确哪些工作已经完成、哪些仍未完成，以及继续研究是否仍有信息价值。
+- Gate 6（如启用）：在 Gate 5 放行后、handoff checkpoint 之前审查；必须明确哪些工作已经完成、哪些仍未完成，以及继续研究是否仍有信息价值。普通单轮研究可在 handoff 中记录结束理由，不必创建 Gate 6 决策。
 
 如果 Gate 的时间早于其必需产物 checkpoint、晚于下一个阶段开始，或其对应文件在 Gate 后发生变化，脚本应阻断放行并要求重做受影响 Gate。不得通过改写时间戳或复制旧 Gate 决策绕过顺序检查。
 
@@ -194,13 +194,13 @@ Gate 不只要有放行决策，还必须发生在正确的阶段边界。review
 - 是否区分事实、来源陈述、计算和推断；
 - 是否清楚给出结论、决策含义和仍待解决的问题。
 - 是否仍残留明显 AI slop：清嗓子开场、伪洞察铺垫（“大多数人不知道”）、空泛大词（赋能/抓手/闭环式空话）、机械“不是 X 而是 Y”与否定清单、含糊归因（“专家表示/研究表明”无明确出处）、夸大意义、结尾复读摘要、标题 emoji、假深刻金句收尾（审查方法见 `.skills/no-ai-slop/SKILL.md` 与 `eval.md`）。
-- 对持续性研究的 `report.md`，用只读命令 `npm run check:no-ai-slop -- <report.md 路径> --verify <no-ai-slop-review.json 路径> --require-semantic-evidence` 核对记录与当前报告哈希一致。新生命周期运行还必须包含结构化语义自检：逐项记录读者与用途、事实与不确定性、作者声音、具体表达、句子节奏、模板句式、术语和表格、引用和结构；每项都有通过结论和具体依据，并记录审查者、审查独立性和 UTC 时间。单一 `eval_passed: true` 不能作为新流程的语义审查证据。Gate 5 放行意见若要求 Creator 改稿，Creator 改后必须重新过 `no-ai-slop` 并更新记录，同时重新提交 Gate 5 审查并更新 `reviewed_report_sha256`；Gate Agent 自己不替 Creator 改报告，也不替 Creator 写自检结论。
+- 对持续性研究的 report.md，用只读命令 `npm run check:no-ai-slop -- <report.md 路径> --verify <no-ai-slop-review.json 路径>` 核对确定性扫描记录与当前报告 SHA。该记录不代替 Gate 5 语义审核，也不需要 Creator 另交八项自评 JSON。Gate 5 必须独立检查论证质量、事实与推断边界、反证、替代解释、读者表达和 AI slop；Gate 5 要求改稿后，Creator 重新运行确定性扫描、更新记录并重新提交 Gate 5 审查及 reviewed_report_sha256。Gate Agent 不替 Creator 改报告。
 
 报告写得流畅不代表研究可靠；报告写得简洁也不自动代表遗漏。AI slop 明显残留或审查记录缺失/过期时，Gate 5 必须给 `REVISE`。 Gate 5 的语义检查必须具体到章节、表格、术语或关键句，说明读者可能在哪里误解；不能只写“读起来不错”“没有 AI 味”这类无法复核的评价。对同底层模型的独立上下文审查，明确标记独立性有限，不得写成独立模型审查。
 
 **报告质量阻断标准：**必须有 insight-map.md，报告中引用核心洞察 ID；重要章节先给判断，再给跨来源证据、推理机制、替代解释/反证、决策含义和边界。表格、来源清单和步骤列表只能支撑分析，不能替代分析。必须比较主要取舍、适用条件和风险优先级。如果读者读完只能复述收集到了哪些资料，却不能说清研究发现了什么、为什么重要、接下来如何判断，Gate 5 必须 REVISE。运行 report-quality 脚本是必要结构检查，但不能替代 Gate 的语义判断。
 
-### Gate 6：继续、收敛或结束
+### Gate 6（条件启用）：继续、收敛或结束
 
 检查：
 

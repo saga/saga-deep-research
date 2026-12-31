@@ -5,7 +5,7 @@ const{inspectReportQuality}=require("./check-report-quality");
 const{verifyNoAiSlopReview}=require("./check-no-ai-slop");
 const{
   REQUIRED_DIRECTORIES, RUN_STATES, ACCEPTED_GATE_DECISIONS, LIFECYCLE_CONTRACT_VERSION,
-  CHECKPOINTS_REQUIRING_FILES, isWithin, isUtcIsoTimestamp, validateDeliveryArtifacts, validateReportAdvisorReview
+  CHECKPOINTS_REQUIRING_FILES, isWithin, isUtcIsoTimestamp, validateDeliveryArtifacts
 }=require("./lib/research-contract");
 const{findMarkdownTable}=require("./lib/markdown");
 function assertSupportedNode(version=process.version){
@@ -316,32 +316,30 @@ if(run&&stage==="report"){
   for(const name of ["analysis.md","source-index.md","report.md","gate-reviews.md"])if(!fs.existsSync(path.join(run.root,name)))errors.push("运行目录缺少交付前文件："+name);
   requireGateDecisions(c,["Gate 2","Gate 3","Gate 4","Gate 5"],run.id,errors);
   requireReportReviewHash(c,run.id,path.join(run.root,"report.md"),errors);
-  errors.push(...validateReportAdvisorReview({topicDir:dir,runRoot:run.root,run:run.run,context:c}));
   requireCheckpoint(run.root,["report"],errors,"report");
   checkGateCheckpointOrder(c,["Gate 0","Gate 1"],run.id,run.root,"plan","after",errors);
   checkGateCheckpointOrder(c,["Gate 2","Gate 3"],run.id,run.root,"source","after",errors);
   checkGateCheckpointOrder(c,["Gate 2","Gate 3"],run.id,run.root,"analysis","before",errors);
   checkGateCheckpointOrder(c,["Gate 4"],run.id,run.root,"report","before",errors);
   checkGateCheckpointOrder(c,["Gate 5"],run.id,run.root,"report","after",errors);
-  const quality=inspectReportQuality({topicDir:dir,runId:run.id});errors.push(...quality.errors.map(item=>"报告质量 Gate："+item));warnings.push(...(quality.warnings||[]).map(item=>"报告质量提示："+item));const slop=verifyNoAiSlopReview({reportPath:path.join(run.root,"report.md"),recordPath:path.join(run.root,"no-ai-slop-review.json"),requireSemanticEvidence:run.run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION});errors.push(...slop.errors.map(item=>"no-ai-slop Gate："+item));const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id,stage:"report"});errors.push(...check.errors.map(x=>"跨文件一致性检查失败："+x));}
+  const quality=inspectReportQuality({topicDir:dir,runId:run.id});errors.push(...quality.errors.map(item=>"报告质量 Gate："+item));warnings.push(...(quality.warnings||[]).map(item=>"报告质量提示："+item));const slop=verifyNoAiSlopReview({reportPath:path.join(run.root,"report.md"),recordPath:path.join(run.root,"no-ai-slop-review.json"),rescan:false});errors.push(...slop.errors.map(item=>"no-ai-slop Gate："+item));const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id,stage:"report"});errors.push(...check.errors.map(x=>"跨文件一致性检查失败："+x));}
 if(run&&stage==="delivery"){
   if(run.run.status!=="completed")errors.push("run.json.status 必须为 completed，当前为："+run.run.status);
   if(c.status!=="completed")errors.push("context.json.status 必须为 completed，当前为："+c.status);
   if(c.execution.active_run_id!==run.id)errors.push("context.json.execution.active_run_id 必须指向本轮运行。");
-  requireGateDecisions(c,["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5","Gate 6"],run.id,errors);
+  requireGateDecisions(c,["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5"],run.id,errors);
+  if(gateRecord(c,"Gate 6",run.id)){requireGateDecisions(c,["Gate 6"],run.id,errors);requireGateAfterGate(c,"Gate 6","Gate 5",run.id,errors);checkGateCheckpointOrder(c,["Gate 6"],run.id,run.root,"handoff","before",errors);}
   requireReportReviewHash(c,run.id,path.join(run.root,"report.md"),errors);
   requireCheckpoint(run.root,["handoff"],errors,"delivery");
   checkGateCheckpointOrder(c,["Gate 2","Gate 3"],run.id,run.root,"analysis","before",errors);
   checkGateCheckpointOrder(c,["Gate 4"],run.id,run.root,"report","before",errors);
   checkGateCheckpointOrder(c,["Gate 5"],run.id,run.root,"report","after",errors);
-  requireGateAfterGate(c,"Gate 6","Gate 5",run.id,errors);
-  checkGateCheckpointOrder(c,["Gate 6"],run.id,run.root,"handoff","before",errors);
   if(!run.run.archive_audit||!ARCHIVE_AUDIT_STATES.has(run.run.archive_audit.status)||!run.run.archive_audit.note||!run.run.archive_audit.note.trim())errors.push("archive_audit 必须使用 captured/partial/restricted 状态并填写说明。");
   if(!run.run.execution||!run.run.execution.actual_execution||!run.run.execution.actual_execution.trim())errors.push("actual_execution 缺失。");
   if(!run.run.execution||!run.run.execution.model_tiers_note||!run.run.execution.model_tiers_note.trim())errors.push("model_tiers_note 缺失；未暴露模型档位时必须说明。");
   const handoff=journalCheckpointTimes(run.root,"handoff").slice(-1)[0],completedAt=Date.parse(run.run.completed_at||"");
   if(Number.isFinite(handoff)&&Number.isFinite(completedAt)&&completedAt<handoff)errors.push("completed_at 早于最后 handoff checkpoint。");
-  const slop=verifyNoAiSlopReview({reportPath:path.join(run.root,"report.md"),recordPath:path.join(run.root,"no-ai-slop-review.json"),requireSemanticEvidence:run.run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION});errors.push(...slop.errors.map(item=>"no-ai-slop Gate："+item));const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id,stage:"delivery"});errors.push(...check.errors.map(x=>"跨文件一致性检查失败："+x));}
+  const slop=verifyNoAiSlopReview({reportPath:path.join(run.root,"report.md"),recordPath:path.join(run.root,"no-ai-slop-review.json"),rescan:false});errors.push(...slop.errors.map(item=>"no-ai-slop Gate："+item));const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id,stage:"delivery"});errors.push(...check.errors.map(x=>"跨文件一致性检查失败："+x));}
 return{passed:errors.length===0,errors,warnings,runId:run&&run.id};}
 function summarizeModelTiers(runRoot){
   const summary={flash:null,normal:null,power:null},file=path.join(runRoot,"execution-events.jsonl");
@@ -366,18 +364,16 @@ function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   if(!fs.existsSync(file))throw new Error("找不到运行清单："+file);
   const run=readJson(file,"run.json"),context=readJson(path.join(dir,"context.json"),"context.json"),errors=[];
   if(!["planned","in_progress"].includes(run.status))throw new Error("只有 planned/in_progress 运行可以 complete，当前为："+run.status);
-  requireGateDecisions(context,["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5","Gate 6"],runId,errors);
+  requireGateDecisions(context,["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5"],runId,errors);
+  if(gateRecord(context,"Gate 6",runId)){requireGateDecisions(context,["Gate 6"],runId,errors);requireGateAfterGate(context,"Gate 6","Gate 5",runId,errors);checkGateCheckpointOrder(context,["Gate 6"],runId,root,"handoff","before",errors);}
   requireReportReviewHash(context,runId,path.join(root,"report.md"),errors);
   errors.push(...validateDeliveryArtifacts({topicDir:dir,runRoot:root,run,context}));
-  requireGateAfterGate(context,"Gate 6","Gate 5",runId,errors);
   checkGateCheckpointOrder(context,["Gate 0","Gate 1"],runId,root,"plan","after",errors);
   checkGateCheckpointOrder(context,["Gate 2","Gate 3"],runId,root,"source","after",errors);
   checkGateCheckpointOrder(context,["Gate 2","Gate 3"],runId,root,"analysis","before",errors);
   checkGateCheckpointOrder(context,["Gate 4"],runId,root,"analysis","after",errors);
   checkGateCheckpointOrder(context,["Gate 4"],runId,root,"report","before",errors);
   checkGateCheckpointOrder(context,["Gate 5"],runId,root,"report","after",errors);
-  checkGateCheckpointOrder(context,["Gate 6"],runId,root,"report","after",errors);
-  checkGateCheckpointOrder(context,["Gate 6"],runId,root,"handoff","before",errors);
   if(context.execution.active_run_id!==runId)errors.push("context.execution.active_run_id 必须指向当前 run。");
   const runSummary=(context.execution.runs||[]).find(item=>item.run_id===runId);
   if(!runSummary)errors.push("context.execution.runs 未登记当前 run。");
@@ -403,7 +399,7 @@ function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   for(const name of ["research-plan.md","source-index.md","analysis.md","claim-evidence-matrix.md","insight-map.md","report-brief.md","report.md","research-journal.md"])if(!fs.existsSync(path.join(root,name)))errors.push("完成运行缺少持久化产物："+name);
   for(const type of ["plan","search","source","analysis","report","handoff"])if(!journalHasType(root,type))errors.push("完成运行缺少 "+type+" checkpoint。");
   if(run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION){
-    const slop=verifyNoAiSlopReview({reportPath:path.join(root,"report.md"),recordPath:path.join(root,"no-ai-slop-review.json"),requireSemanticEvidence:true});
+    const slop=verifyNoAiSlopReview({reportPath:path.join(root,"report.md"),recordPath:path.join(root,"no-ai-slop-review.json"),rescan:false});
     errors.push(...slop.errors.map(message=>"no-ai-slop 检查失败："+message));
   }
   const lastCheckpointAt=Date.parse((run.execution||{}).last_checkpoint_at||"");
@@ -460,7 +456,7 @@ async function main(argv = process.argv.slice(2), runtime = {}) {
       "  node .scripts/research-workdir.js reopen <研究工作目录> --run <run-id> --reason 原因",
       "  node .scripts/research-workdir.js gate <init|intake|plan|sources|analysis|report|delivery> <研究工作目录> [--run <run-id>]",
       "  node .scripts/research-workdir.js gate all",
-      "run:init 自动执行 Smart Function 客户端检测；plan checkpoint 自动执行研究设计 Advisor；report checkpoint 自动执行 Report Advisor。"
+      "run:init 自动执行 Smart Function 客户端检测；Advisor 默认不自动调用，需要第二意见时在 plan/report checkpoint 显式添加 --advisor-policy preferred。"
     ].join("\n") + "\n");
     return;
   }
@@ -491,7 +487,7 @@ async function main(argv = process.argv.slice(2), runtime = {}) {
       type: options.type, summary: options.summary, details: options.details,
       sourceIds: options["source-id"] || [], paths: options.path || []
     });
-    if (options.type === "plan") {
+    if (options.type === "plan" && options["advisor-policy"]) {
       const { prepareResearchDesignAdvisorForRun } = require("./research-design-advisor-runner");
       const advisor = await prepareResearchDesignAdvisorForRun({
         workdir: resolveWorkdir(repoRoot, positional[0]),
@@ -513,7 +509,7 @@ async function main(argv = process.argv.slice(2), runtime = {}) {
       };
       if (advisor.status === "blocked") process.exitCode = 1;
     }
-    if (options.type === "report") {
+    if (options.type === "report" && options["advisor-policy"]) {
       const { prepareReportAdvisorForRun } = require("./report-advisor-runner");
       const advisor = await prepareReportAdvisorForRun({
         workdir: resolveWorkdir(repoRoot, positional[0]),

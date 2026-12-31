@@ -12,7 +12,7 @@ common-agent-lib 的 advisor-service 提供了合适的隔离模式：Advisor �
 
 ## 决策
 
-1. 正式报告的 `report` checkpoint 自动触发一次 Report Advisor；Smart Function 全局启用、报告数据策略明确且模型配对满足要求时使用 preferred。配置不满足时写入 skipped 记录，不发送报告材料。
+1. Report Advisor 是可选的 Power 第二意见；只有 `report` checkpoint 显式传入 `--advisor-policy preferred` 时才调用。普通研究默认由 Gate 5 独立完成语义审查，不强制增加第二次模型调用。
 2. Advisor 使用 WorkBuddy power/strong 或显式配置的 Copilot 模型。要求 high effort/reasoning，并显式记录 Worker 与 Advisor 模型配对。调用方必须提供 Worker 的真实供应商与模型；Worker 与 Advisor 必须使用不同模型标识；脚本即使在供应商名称不同的情况下也拒绝完全相同的模型标识。同供应商时还必须选择该供应商的另一模型。
 3. Advisor 会话不继承 Creator 的对话历史，不加载业务工具。WorkBuddy 仅允许 StructuredOutput；Copilot 使用 tools.availableTools=[]。
 4. 输入只包含已获准的报告和辅助研究文件，记录每个输入文件的 SHA-256。路径限定在研究工作目录内，禁止 raw/original 和静默截断。
@@ -23,7 +23,7 @@ common-agent-lib 的 advisor-service 提供了合适的隔离模式：Advisor �
 
 ## 后果
 
-- 正式报告多一份与报告哈希绑定的结构化 Advisor 审阅记录。
+- 显式启用 Advisor 的运行会保留与报告哈希绑定的结构化审阅记录；未启用时不创建空的 skipped 记录。
 - Advisor 不可用时不会阻断普通研究流程，但跳过/失败原因必须留档。
 - Advisor 发现不能自动成为事实或 Gate 决定；需要 Creator 核验和 Gate 独立复核。
 - Advisor 输出和模型任务事件持久化到当前 run；若存在 findings，Creator 必须在 `report-advisor-disposition.json` 中逐条标记 accepted/rejected、理由与时间。Gate 5 校验 Advisor 的报告哈希、实际调用事件和处置顺序。

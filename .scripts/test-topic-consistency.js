@@ -6,7 +6,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { validateTopic, auditTopicRuns } = require("./check-topic-consistency");
 const { validateReportAdvisorReview } = require("./lib/research-contract");
-const { recordNoAiSlopReview, SEMANTIC_REVIEW_CRITERIA } = require("./check-no-ai-slop");
+const { recordNoAiSlopReview } = require("./check-no-ai-slop");
 
 function fixture() {
   const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "topic-check-"));
@@ -181,19 +181,7 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
   const report = fs.readFileSync(reportPath);
   const reportHash = require("node:crypto").createHash("sha256").update(report).digest("hex");
   const reviewPath = path.join(runRoot, "no-ai-slop-review.json");
-  recordNoAiSlopReview({
-    reportPath,
-    recordPath: reviewPath,
-    evalEvidence: {
-      reviewer: "独立语义审查测试",
-      independence: "same-model-independent-context",
-      reviewed_at: "2026-12-30T10:05:00.000Z",
-      report_sha256: reportHash,
-      checklist: SEMANTIC_REVIEW_CRITERIA.map((id) => ({
-        id, verdict: "pass", evidence: id + "：测试记录了逐项核验依据。"
-      }))
-    }
-  });
+  recordNoAiSlopReview({ reportPath, recordPath: reviewPath });
 
   const journalEntries = [
     ["2026-12-30T08:30:00.000Z", "plan", "runs/run-strict/research-plan.md"],

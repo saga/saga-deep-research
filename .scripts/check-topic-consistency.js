@@ -191,6 +191,8 @@ function auditTopicRuns({ repoRoot, topicDir }) {
           const gate5 = gateTime("Gate 5"), lastReport = checkpointTime("report");
           if (Number.isFinite(gate5) && Number.isFinite(lastReport) && gate5 <= lastReport) errors.push("runs/" + id + "：Gate 5 必须晚于最后 report checkpoint。");
           const gate6 = gateTime("Gate 6"), firstHandoff = checkpointTime("handoff", "first");
+          if (gates.has("Gate 6") && !isUtcIsoTimestamp(gates.get("Gate 6").reviewed_at)) legacyIssue("Gate 6 缺少严格 UTC reviewed_at。");
+          if (gates.has("Gate 6") && !ACCEPTED_GATE_DECISIONS.has(gates.get("Gate 6").decision)) legacyIssue("Gate 6 未放行。");
           if (Number.isFinite(gate6) && Number.isFinite(gate5) && gate6 <= gate5) errors.push("runs/" + id + "：Gate 6 必须晚于 Gate 5。");
           if (Number.isFinite(gate6) && Number.isFinite(firstHandoff) && gate6 >= firstHandoff) errors.push("runs/" + id + "：Gate 6 必须早于 handoff checkpoint。");
         }
@@ -212,7 +214,7 @@ function auditTopicRuns({ repoRoot, topicDir }) {
           const slopReview = verifyNoAiSlopReview({
             reportPath,
             recordPath: path.join(runRoot, "no-ai-slop-review.json"),
-            requireSemanticEvidence: true
+            rescan: false
           });
           errors.push(...slopReview.errors.map((message) => "runs/" + id + "：no-ai-slop 检查失败：" + message));
         }
@@ -404,10 +406,10 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
   }
 
   let ids = new Set();
-  if (fs.existsSync(indexPath) && requiredFiles.includes("source-index.md")) {
+  if (fs.existsSync(indexPath) && requiredFiles.includes("source-index.md") && stage !== "delivery") {
     ids = sourceIndex(fs.readFileSync(indexPath, "utf8"), errors, warnings, topicDir);
   }
-  if (fs.existsSync(reportPath) && requiredFiles.includes("report.md")) {
+  if (fs.existsSync(reportPath) && requiredFiles.includes("report.md") && stage !== "delivery") {
     const r = reportRefs(fs.readFileSync(reportPath, "utf8"));
     for (const id of r.duplicates) errors.push("报告脚注重复定义：" + id);
     for (const id of r.refs) {
@@ -419,7 +421,7 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
       if (!ids.has(id)) errors.push("报告脚注定义在来源索引中不存在：" + id);
     }
   }
-  if (requiredFiles.includes("source-index.md")) for (const source of (ctx.evidence && ctx.evidence.important_sources) || []) {
+  if (requiredFiles.includes("source-index.md") && stage !== "delivery") for (const source of (ctx.evidence && ctx.evidence.important_sources) || []) {
     if (source.id && !ids.has(source.id)) errors.push("重要来源不在 source-index.md：" + source.id);
   }
 

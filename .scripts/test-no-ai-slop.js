@@ -83,23 +83,19 @@ test("warning 不阻断通过，但会记录到审查记录里", () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test("审查记录绑定报告哈希：缺 --eval-passed 拒写，报告再改即失效", () => {
+test("Creator 语义自评 JSON 不是确定性扫描记录的必需输入", () => {
   const dir = tempDir("no-slop-hash-");
   const report = path.join(dir, "report.md"), record = path.join(dir, "no-ai-slop-review.json");
   fs.writeFileSync(report, "## 核心结论\n\n原因来自授权边界。因此检索前必须做权限过滤。\n");
-  assert.throws(() => recordNoAiSlopReview({ reportPath: report, recordPath: record, evalPassed: false }), /--eval-passed/);
-  assert.equal(fs.existsSync(record), false);
-
-  recordNoAiSlopReview({ reportPath: report, recordPath: record, evalPassed: true });
-  assert.equal(verifyNoAiSlopReview({ reportPath: report, recordPath: record }).passed, true);
-
+  const { record: saved } = recordNoAiSlopReview({ reportPath: report, recordPath: record });
+  assert.equal(saved.deterministic_passed, true);
+  assert.equal(saved.eval_passed, false);
+  assert.equal(saved.semantic_review, null);
+  assert.equal(verifyNoAiSlopReview({ reportPath: report, recordPath: record, rescan: false }).passed, true);
   fs.appendFileSync(report, "\n补一句修改。\n");
-  const stale = verifyNoAiSlopReview({ reportPath: report, recordPath: record });
+  const stale = verifyNoAiSlopReview({ reportPath: report, recordPath: record, rescan: false });
   assert.equal(stale.passed, false);
   assert.ok(stale.errors.some(e => e.includes("又被修改")));
-
-  recordNoAiSlopReview({ reportPath: report, recordPath: record, evalPassed: true });
-  assert.equal(verifyNoAiSlopReview({ reportPath: report, recordPath: record }).passed, true);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -191,8 +187,8 @@ test("report 与 delivery 阶段 Gate 强制检查 no-ai-slop 记录，报告修
   assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "report", runId })), true);
   assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "delivery", runId })), true);
 
-  recordNoAiSlopReview({ reportPath: report, recordPath: record, evalEvidence: semanticEvidence(report) });
-  assert.equal(verifyNoAiSlopReview({ reportPath: report, recordPath: record, requireSemanticEvidence: true }).passed, true);
+  recordNoAiSlopReview({ reportPath: report, recordPath: record });
+  assert.equal(verifyNoAiSlopReview({ reportPath: report, recordPath: record, rescan: false }).passed, true);
   assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "report", runId })), false);
   assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "delivery", runId })), false);
 

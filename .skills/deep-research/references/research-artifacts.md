@@ -41,9 +41,9 @@
 2. npm run gate:research -- init <研究工作目录>：验证 context.json 可解析、主题标识一致、execution 存在，且全部标准目录存在。
 3. npm run gate:research -- intake <研究工作目录>：验证主题标题、核心问题和决策用途已填写且不再是模板占位内容。
 4. npm run research:run:init -- <研究工作目录> --run <run-id>：在任何本轮文件写入前创建 runs/<run-id>/run.json，并登记活动运行。
-5. 每个阶段完成后运行对应 Gate：plan 要求计划文件先 checkpoint，Gate 0/1 的 `reviewed_at` 晚于该 checkpoint；sources 要求搜索响应、原始来源和 source-index 已落盘并登记路径，Gate 2/3 在最后一个 source checkpoint 后放行；analysis 要求 Gate 2/3 早于首个 analysis checkpoint，Gate 4 晚于最后一个 analysis checkpoint；report 要求 Gate 4 早于 report checkpoint、Gate 5 晚于最后一个 report checkpoint；delivery 要求 Gate 6 晚于 Gate 5 且早于 handoff checkpoint，并核对运行与主题状态、归档审计、执行说明和交叉引用。所有 Gate 决策必须分别记录，含 `run_id` 和严格 UTC `reviewed_at`；Gate 5 还要绑定报告 SHA-256。
+5. 每个阶段完成后运行对应 Gate：plan 要求计划文件先 checkpoint，Gate 0/1 的 `reviewed_at` 晚于该 checkpoint；sources 要求搜索响应、原始来源和 source-index 已落盘并登记路径，Gate 2/3 在最后一个 source checkpoint 后放行；analysis 要求 Gate 2/3 早于首个 analysis checkpoint，Gate 4 晚于最后一个 analysis checkpoint；report 要求 Gate 4 早于 report checkpoint、Gate 5 晚于最后一个 report checkpoint；delivery 要求 Gate 0–5 放行；Gate 6 仅在持续研究或重大未解决问题时启用（如启用，须晚于 Gate 5 且早于 handoff checkpoint），并核对运行与主题状态、归档审计、执行说明和交叉引用。所有 Gate 决策必须分别记录，含 `run_id` 和严格 UTC `reviewed_at`；Gate 5 还要绑定报告 SHA-256。
 
-仓库级 `npm run gate:research -- all` 用于 CI，除初始化外，还会审计所有运行清单：context 与 run.json 的运行登记/状态/时间/数量/输出路径同步、journal checkpoint 的时间顺序、关键 checkpoint 是否登记了真实存在的文件、completed 运行的 Gate 0–6 放行记录、Gate 5 报告哈希、归档审计、执行说明和结构化 no-ai-slop 语义自检。未完成或 blocked 的运行本身不是错误；状态不一致、路径缺失或新契约下的完成条件缺失才会阻断。旧运行缺少新契约证据时作为警告列出，不虚构历史记录。脚本只验证可确定的结构、路径、状态和登记关系；研究问题质量、来源是否真正支持结论、反证和推理质量仍由独立 research-gate 审查。
+仓库级 `npm run gate:research -- all` 用于 CI，除初始化外，还会审计所有运行清单：context 与 run.json 的运行登记/状态/时间/数量/输出路径同步、journal checkpoint 的时间顺序、关键 checkpoint 是否登记了真实存在的文件、completed 运行的 Gate 0–5 放行记录、可选 Gate 6（如存在）、Gate 5 报告哈希、归档审计和执行说明；no-ai-slop 记录仅表示确定性扫描通过且报告 SHA 匹配。未完成或 blocked 的运行本身不是错误；状态不一致、路径缺失或新契约下的完成条件缺失才会阻断。旧运行缺少新契约证据时作为警告列出，不虚构历史记录。脚本只验证可确定的结构、路径、状态和登记关系；研究问题质量、来源是否真正支持结论、反证和推理质量仍由独立 research-gate 审查。
 
 更新时遵守以下规则：
 
@@ -63,17 +63,17 @@
 
 runs/<run-id>/ 内必须有 research-journal.md、decision-log.md、claim-evidence-matrix.md、insight-map.md。run:init 在 run.json 建立之后创建这些文件。历史运行补建时标记为重建，不伪称实时记录。
 
-### 立即 checkpoint
+### 原始材料立即落盘与阶段 checkpoint
 
-运行 npm run research:checkpoint -- <研究工作目录> --run <run-id> --type search --summary 保存完整搜索响应 --path runs/<run-id>/raw/search/WS-01.md。类型包括 plan、search、source、analysis、calculation、decision、scope、gate、report、handoff、tool-error、note。先写实际产物，再 checkpoint 登记路径；路径必须存在且位于研究工作目录内。关键阶段 checkpoint（plan/search/source/analysis/calculation/decision/scope/gate/report/handoff）必须带至少一个 `--path`，并且路径在 checkpoint 执行前已经存在；不接受仅有摘要的伪 checkpoint。第一次 checkpoint 将 run 与 context 中的运行状态从 planned 同步为 in_progress；每次记录都同步 checkpoint_count、last_checkpoint_at 和 outputs。
+搜索响应与来源原文取得后立即写入 raw 目录；同一检索批次可共用 search/source checkpoint，阶段结束、重大判断和 Agent 交接时必须 checkpoint。类型包括 plan、search、source、analysis、calculation、decision、scope、gate、report、handoff、tool-error 和 note。先写实际产物，再 checkpoint 登记路径；路径必须存在且位于研究工作目录内。关键阶段 checkpoint（plan/search/source/analysis/calculation/decision/scope/gate/report/handoff）必须带至少一个 `--path`，并且路径在 checkpoint 执行前已经存在；不接受仅有摘要的伪 checkpoint。第一次 checkpoint 将 run 与 context 中的运行状态从 planned 同步为 in_progress；每次记录都同步 checkpoint_count、last_checkpoint_at 和 outputs。
 
 ### 阶段 Gate 的持久化要求
 
 - plan：研究日志、决策日志和 plan checkpoint。
 - sources：search/source checkpoint；完整原始响应先于分析落盘。
 - analysis：主张—证据矩阵、洞察图、`analysis.md` 和 `report-brief.md`，并在 analysis checkpoint 中登记文件路径；`report-brief.md` 固定记录读者、用途、要回答的问题、必要术语解释，以及内部分析 ID 到读者可理解名称的映射。洞察数量按问题范围和证据复杂度决定，不设固定最低条数；Gate 4 判断洞察是否足以回答核心问题，脚本只检查至少有一条带稳定 ID 的可追溯洞察。
-- report：报告质量脚本用 Markdown 结构检查执行摘要、洞察章节、洞察 ID 和洞察详情字段；段落数量、因果提示词和列表/表格比例只输出诊断 warning，不再阻断通过；`no-ai-slop` 要求报告经 `.skills/no-ai-slop/SKILL.md` 与 `eval.md` 自检，生成逐项记录读者/用途、事实边界、作者声音、具体表达、句子节奏、模板句式、术语/表格、引用/结构的 `no-ai-slop-eval.json`，并与当前报告 SHA-256 绑定；使用 `--eval-evidence` 写入 `no-ai-slop-review.json`。新生命周期运行不接受单个 `--eval-passed` 布尔值替代语义证据。报告修改后必须重跑该流程并有新的 report checkpoint；报告一旦再改，哈希不一致即判定记录过期。
-- delivery：handoff checkpoint，运行状态、交付状态和 context.json 路径索引一致；再次核对 `no-ai-slop-review.json` 与当前 `report.md` 哈希一致并重扫正文。
+- report：报告质量脚本检查执行摘要、洞察章节、洞察 ID 和洞察详情字段；Creator 对报告运行一次 no-ai-slop 确定性扫描并生成绑定当前报告 SHA 的 `no-ai-slop-review.json`。`eval.md` 仅作编辑清单，不要求八项语义自评 JSON；语义审查由 Gate 5 独立完成。report Gate 统一执行报告质量、引用和跨文件一致性检查。
+- delivery：handoff checkpoint，运行状态、交付状态和 context.json 路径索引一致；只复核 no-ai-slop 记录 SHA、交付产物与运行状态，不重扫报告正文或重复执行跨文件引用检查。
 
 checkpoint 失败或不能写文件时停止累积工作，标记 BLOCKED。恢复任务时从磁盘读取文件，不依赖历史对话。
 
@@ -104,7 +104,7 @@ checkpoint 失败或不能写文件时停止累积工作，标记 BLOCKED。恢�
 
 ### Gate 决策记录
 
-Gate 0–6 是七个独立检查点。可以在一次 Agent 调用中连续执行 Gate 0 与 Gate 1，或 Gate 2 与 Gate 3，但必须分别给出决策、发现和处理状态；`context.json.execution.gate_reviews[]` 中每一项的 `gate` 只能是 `Gate 0` 至 `Gate 6`，不得写成合并项。返工后保留初审决定，并追加/更新复审决定，不得抹除历史记录。
+Gate 0–5 是每轮研究的必需检查点，Gate 6 仅在持续多轮研究或重大未解决问题时条件启用。可以在一次 Agent 调用中连续执行 Gate 0 与 Gate 1，或 Gate 2 与 Gate 3，但必须分别给出决策、发现和处理状态；`context.json.execution.gate_reviews[]` 中每一项的 `gate` 只能是 `Gate 0` 至 `Gate 6`，不得写成合并项。返工后保留初审决定，并追加/更新复审决定，不得抹除历史记录。
 
 当宿主不支持项目子代理时，主 Agent 可以按同样标准执行审查，但 Creator 自审不等于独立 Gate。优先使用独立模型/供应商；若无法使用，至少使用独立上下文，并明确标记 `independence: "same-model-independent-context"` 与“独立性有限”。同一底层模型的独立上下文不能描述为模型独立审查。
 
@@ -113,12 +113,11 @@ Gate 0–6 是七个独立检查点。可以在一次 Agent 调用中连续执�
 每个阶段按上文执行对应 gate:research 检查；Gate 5 前对持续性研究运行：
 
 ```sh
-npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --verify <研究工作目录>/runs/<run-id>/no-ai-slop-review.json --require-semantic-evidence
-npm run check:citations -- <研究工作目录>/runs/<run-id>/report.md
-npm run check:topic -- <研究工作目录> --run <run-id> --stage report
+npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --record <研究工作目录>/runs/<run-id>/no-ai-slop-review.json
+npm run gate:research -- report <研究工作目录> --run <run-id>
 ```
 
-`check:topic` 支持 `--stage analysis|report|delivery`：analysis 阶段检查来源索引、analysis.md、claim-evidence-matrix.md、insight-map.md 和 report-brief.md，不要求报告提前存在；report 阶段检查报告/引用/来源索引；delivery 阶段还会执行完整运行台账审计。脚本还检查 JSON、来源 ID 唯一性、来源状态枚举、报告脚注与来源索引对应关系、重要来源 ID、产物路径、Gate 决策及运行登记。它不判断原文是否真正支持结论；语义核验仍由 Gate 和研究者负责。若环境无法运行 Node.js，记录未执行原因，并按 Gate 的无代码降级清单人工核对，不得写成“脚本通过”。
+`check:topic` 支持 `--stage analysis|report|delivery`：analysis 阶段检查来源索引、analysis.md、claim-evidence-matrix.md、insight-map.md 和 report-brief.md，不要求报告提前存在；report 阶段检查报告/引用/来源索引；delivery 阶段执行运行台账、路径、状态和哈希审计，不重复扫描报告正文、引用或来源索引。脚本还检查 JSON、来源 ID 唯一性、来源状态枚举、报告脚注与来源索引对应关系、重要来源 ID、产物路径、Gate 决策及运行登记。它不判断原文是否真正支持结论；语义核验仍由 Gate 和研究者负责。若环境无法运行 Node.js，记录未执行原因，并按 Gate 的无代码降级清单人工核对，不得写成“脚本通过”。
 
 ## 来源溯源与信任元数据
 

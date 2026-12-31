@@ -1,6 +1,6 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),os=require("node:os"),path=require("node:path");
 const{REQUIRED_DIRECTORIES,assertSupportedNode,initResearchWorkdir,gateResearchStage,verifyAllTopics,initResearchRun,initializeSmartRuntimeForRun,recordCheckpoint,main}=require("./research-workdir");
-const{recordNoAiSlopReview,SEMANTIC_REVIEW_CRITERIA}=require("./check-no-ai-slop");
+const{recordNoAiSlopReview}=require("./check-no-ai-slop");
 function fixture(){const repoRoot=fs.mkdtempSync(path.join(os.tmpdir(),"research-workdir-"));fs.mkdirSync(path.join(repoRoot,".scripts","lib"),{recursive:true});for(const name of ["check-topic-consistency.js","check-report-quality.js","check-no-ai-slop.js"])fs.copyFileSync(path.join(__dirname,name),path.join(repoRoot,".scripts",name));fs.cpSync(path.join(__dirname,"lib"),path.join(repoRoot,".scripts","lib"),{recursive:true});return{repoRoot,workdir:"topics/test-topic",topicDir:path.join(repoRoot,"topics","test-topic")};}
 function cleanup(root){fs.rmSync(root,{recursive:true,force:true});}
 test("研究运行拒绝低于项目要求的 Node.js 版本",()=>{
@@ -14,22 +14,7 @@ test("初始化可重复执行，但不会覆盖已有 context 内容",()=>{cons
 test("已有其他文件但没有 context.json 时拒绝事后补建",()=>{const f=fixture();fs.mkdirSync(f.topicDir,{recursive:true});fs.writeFileSync(path.join(f.topicDir,"report.md"),"先写的报告");assert.throws(()=>initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir}),/缺少 context.json/);assert.ok(!fs.existsSync(path.join(f.topicDir,"context.json")));cleanup(f.repoRoot);});
 test("路径越界不能初始化",()=>{const f=fixture();assert.throws(()=>initResearchWorkdir({repoRoot:f.repoRoot,workdir:"../outside"}),/仓库内部/);cleanup(f.repoRoot);});
 test("intake Gate 拒绝未填写的模板占位内容",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});let r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"intake"});assert.equal(r.passed,false);assert.ok(r.errors.some(x=>x.includes("topic.question")));const p=path.join(f.topicDir,"context.json"),c=JSON.parse(fs.readFileSync(p,"utf8"));c.topic.title="研究标题";c.topic.question="需要回答的核心问题？";c.topic.decision_or_use="用于实际方案设计。";fs.writeFileSync(p,JSON.stringify(c));r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"intake"});assert.equal(r.passed,true);cleanup(f.repoRoot);});
-test("plan Gate 要求先保存计划，再由 Gate 0、Gate 1 放行",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});const p=path.join(f.topicDir,"context.json"),c=JSON.parse(fs.readFileSync(p,"utf8"));c.topic.title="研究标题";c.topic.question="核心问题？";c.topic.decision_or_use="用于决策。";c.research_plan={questions:["Q1"],directions:[{id:"d1"}],success_criteria:["能回答 Q1"],deliverables:[{type:"report",path:"runs/test-run/report.md"}]};fs.writeFileSync(p,JSON.stringify(c));initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"test-run"});let r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"plan",runId:"test-run"});assert.equal(r.passed,false);const plan=path.join(f.topicDir,"runs","test-run","research-plan.md");fs.writeFileSync(plan,"研究问题、方向和成功标准");recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"test-run",type:"plan",summary:"研究计划已落盘",paths:["runs/test-run/research-plan.md"],now:new Date("2026-12-28T09:00:00.000Z")});
-const planSha=require("node:crypto").createHash("sha256").update(fs.readFileSync(plan)).digest("hex");
-const reviewPath="runs/test-run/research-design-advisor-review.json";
-fs.writeFileSync(path.join(f.topicDir,reviewPath),JSON.stringify({
- schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",model_call_attempted:false,reason:"测试环境未配置外部 Advisor",
- plan_file:"runs/test-run/research-plan.md",plan_sha256:planSha,
- design_context_sha256:require("./research-design-advisor").designContextSha256(c),
- created_at:"2026-12-28T09:00:10.000Z",started_at:"2026-12-28T09:00:10.000Z",completed_at:"2026-12-28T09:00:30.000Z"
-}));
-const runFile=path.join(f.topicDir,"runs","test-run","run.json"),run=JSON.parse(fs.readFileSync(runFile,"utf8"));
-run.outputs.push({type:"research-design-advisor-review",path:reviewPath});fs.writeFileSync(runFile,JSON.stringify(run));
-fs.appendFileSync(path.join(f.topicDir,"runs","test-run","execution-events.jsonl"),JSON.stringify({
- event_type:"model_task",task_type:"research-design-advisor",task_id:"research-design-advisor",
- status:"skipped",model_call_attempted:false,execution_policy:"preferred",input_ref:"runs/test-run/research-plan.md",
- input_sha256:planSha,output_ref:reviewPath,completed_at:"2026-12-28T09:00:30.000Z"
-})+"\n");
+test("plan Gate 在无 Advisor 记录时仍可由 Gate 0、Gate 1 放行",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});const p=path.join(f.topicDir,"context.json"),c=JSON.parse(fs.readFileSync(p,"utf8"));c.topic.title="研究标题";c.topic.question="核心问题？";c.topic.decision_or_use="用于决策。";c.research_plan={questions:["Q1"],directions:[{id:"d1"}],success_criteria:["能回答 Q1"],deliverables:[{type:"report",path:"runs/test-run/report.md"}]};fs.writeFileSync(p,JSON.stringify(c));initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"test-run"});let r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"plan",runId:"test-run"});assert.equal(r.passed,false);const plan=path.join(f.topicDir,"runs","test-run","research-plan.md");fs.writeFileSync(plan,"研究问题、方向和成功标准");recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"test-run",type:"plan",summary:"研究计划已落盘",paths:["runs/test-run/research-plan.md"],now:new Date("2026-12-28T09:00:00.000Z")});
 c.execution.gate_reviews=[{gate:"Gate 0",run_id:"test-run",decision:"PASS",reviewed_at:"2026-12-28T09:01:00.000Z"},{gate:"Gate 1",run_id:"test-run",decision:"PASS_WITH_ACTIONS",reviewed_at:"2026-12-28T09:02:00.000Z"}];fs.writeFileSync(p,JSON.stringify(c));r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"plan",runId:"test-run"});assert.equal(r.passed,true,JSON.stringify(r.errors));cleanup(f.repoRoot);});
 test("completed run 不能通过 run:init 重新激活",()=>{
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});
@@ -151,7 +136,7 @@ test("completed 运行不能追加 checkpoint；reopen 必须说明原因",()=>{
  cleanup(f.repoRoot);
 });
 
-test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
+test("普通单轮研究无需 Gate 6、Advisor 或语义自评 JSON 也可 complete",()=>{
  const {completeResearchRun}=require("./research-workdir");
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete"});
  const root=path.join(f.topicDir,"runs","run-complete"),runPath=path.join(root,"run.json");
@@ -163,55 +148,24 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  const reportContent="# 测试报告\\n\\n当前版本由 Gate 5 审查。";fs.writeFileSync(path.join(root,"report.md"),reportContent);
  const reportHash=require("node:crypto").createHash("sha256").update(reportContent,"utf8").digest("hex");
  const reportPath=path.join(root,"report.md"),reviewPath=path.join(root,"no-ai-slop-review.json");
- const semanticEvidence={
-  reviewer:"测试独立审查者",independence:"same-model-independent-context",
-  reviewed_at:"2026-12-30T10:05:00.000Z",report_sha256:reportHash,
-  checklist:SEMANTIC_REVIEW_CRITERIA.map(id=>({id,verdict:"pass",evidence:id+"：测试用例保存了逐项核验依据。"}))
- };
- recordNoAiSlopReview({reportPath,recordPath:reviewPath,evalEvidence:semanticEvidence});
+ recordNoAiSlopReview({reportPath,recordPath:reviewPath});
  const planFile=path.join(root,"research-plan.md");fs.writeFileSync(planFile,"研究计划");
  fs.writeFileSync(path.join(f.topicDir,"raw","search-responses","search.md"),"完整搜索响应");
  fs.writeFileSync(path.join(f.topicDir,"raw","sources","source.html"),"<html>原始来源</html>");
  fs.writeFileSync(path.join(root,"source-index.md"),"| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 |\\n|---|---|---|---|---|---|---|---|\\n| S01 | 来源 | 已获取 | raw/sources/source.html | HTTP 原始响应 | complete | http_raw_bytes | — |");
  for(const name of ["analysis.md","claim-evidence-matrix.md","insight-map.md","report-brief.md"])fs.writeFileSync(path.join(root,name),"分析产物");
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"plan",summary:"计划完成",paths:["runs/run-complete/research-plan.md"],now:new Date("2026-12-30T06:50:00.000Z")});
- const planSha=require("node:crypto").createHash("sha256").update(fs.readFileSync(planFile)).digest("hex");
- const designReviewPath="runs/run-complete/research-design-advisor-review.json";
- const designContextSha=require("./research-design-advisor").designContextSha256(JSON.parse(fs.readFileSync(path.join(f.topicDir,"context.json"),"utf8")));
- fs.writeFileSync(path.join(f.topicDir,designReviewPath),JSON.stringify({
-  schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",model_call_attempted:false,
-  reason:"测试环境未配置独立 Research Design Advisor",
-  plan_file:"runs/run-complete/research-plan.md",plan_sha256:planSha,
-  context_file:"context.json",design_context_sha256:designContextSha,
-  created_at:"2026-12-30T06:55:00.000Z",started_at:"2026-12-30T06:55:00.000Z",completed_at:"2026-12-30T06:56:00.000Z"
- }));
- fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({
-  event_type:"model_task",task_type:"research-design-advisor",task_id:"research-design-advisor",
-  status:"skipped",model_call_attempted:false,execution_policy:"preferred",
-  input_ref:"runs/run-complete/research-plan.md",input_sha256:planSha,
-  output_ref:designReviewPath,completed_at:"2026-12-30T06:56:00.000Z"
- })+"\n");
-
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"search",summary:"搜索响应完成",paths:["raw/search-responses/search.md"],now:new Date("2026-12-30T07:10:00.000Z")});
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"source",summary:"来源保存完成",paths:["raw/sources/source.html","runs/run-complete/source-index.md"],now:new Date("2026-12-30T07:20:00.000Z")});
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"analysis",summary:"分析完成",paths:["runs/run-complete/analysis.md","runs/run-complete/claim-evidence-matrix.md","runs/run-complete/insight-map.md","runs/run-complete/report-brief.md"],now:new Date("2026-12-30T09:00:00.000Z")});
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"report",summary:"报告检查完成",paths:["runs/run-complete/report.md"],now:new Date("2026-12-30T10:00:00.000Z")});
  const ctxPath=path.join(f.topicDir,"context.json"),ctx=JSON.parse(fs.readFileSync(ctxPath,"utf8"));
- const gateTimes=["2026-12-30T07:00:00.000Z","2026-12-30T07:05:00.000Z","2026-12-30T07:30:00.000Z","2026-12-30T07:35:00.000Z","2026-12-30T09:30:00.000Z","2026-12-30T10:10:00.000Z","2026-12-30T10:20:00.000Z"];
- ctx.execution.gate_reviews=["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5","Gate 6"].map((gate,i)=>({gate,run_id:"run-complete",decision:"PASS",reviewed_at:gateTimes[i],...(gate==="Gate 5"?{reviewed_report_sha256:reportHash}:{})}));
+ const gateTimes=["2026-12-30T07:00:00.000Z","2026-12-30T07:05:00.000Z","2026-12-30T07:30:00.000Z","2026-12-30T07:35:00.000Z","2026-12-30T09:30:00.000Z","2026-12-30T10:10:00.000Z"];
+ ctx.execution.gate_reviews=["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5"].map((gate,i)=>({gate,run_id:"run-complete",decision:"PASS",reviewed_at:gateTimes[i],...(gate==="Gate 5"?{reviewed_report_sha256:reportHash}:{})}));
  fs.writeFileSync(ctxPath,JSON.stringify(ctx));
  ctx.handoff={current_summary:"本轮研究完成，报告已交付。",current_run_id:"run-complete",current_run_status:"in_progress",next_actions:[],open_questions:[]};fs.writeFileSync(ctxPath,JSON.stringify(ctx));
  ctx.artifacts.final_outputs=[{type:"report",path:"runs/run-complete/report.md"}];
  fs.writeFileSync(ctxPath,JSON.stringify(ctx));
- fs.writeFileSync(path.join(root,"report-advisor-review.json"),JSON.stringify({schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",model_call_attempted:false,report_sha256:reportHash,input_manifest:[
-  {path:"runs/run-complete/report.md",bytes:Buffer.byteLength(reportContent),sha256:reportHash,role:"report"},
-  ...["analysis.md","insight-map.md","claim-evidence-matrix.md","report-brief.md"].map(name=>{
-    const file=path.join(root,name),bytes=fs.readFileSync(file);
-    return {path:"runs/run-complete/"+name,bytes:bytes.length,sha256:require("node:crypto").createHash("sha256").update(bytes).digest("hex"),role:"supporting_context"};
-  })
- ],created_at:"2026-12-30T10:05:00.000Z",completed_at:"2026-12-30T10:05:00.000Z",reason:"测试环境未配置独立 Advisor，按 preferred 策略跳过"}));
- fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_call",task_type:"research-question-challenge",status:"completed",requested_tier:"power",provider:"workbuddy",requested_model:"minimax-m4"})+"\n");
- fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_task",task_type:"report-advisor",status:"skipped",model_call_attempted:false,execution_policy:"preferred",provider:"unknown",requested_model:null,requested_tier:null,report_sha256:reportHash,output_ref:"runs/run-complete/report-advisor-review.json",completed_at:"2026-12-30T10:05:00.000Z"})+"\n");
  fs.appendFileSync(path.join(root,"execution-events.jsonl"),JSON.stringify({event_type:"model_call",task_type:"source-screening",status:"completed",provider:"copilot",requested_model:"copilot-fast-model",requested_tier:"fast"})+"\n");
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"handoff",summary:"交接完成",paths:["context.json"],now:new Date("2026-12-30T12:00:00.000Z")});
  let latestContext=JSON.parse(fs.readFileSync(ctxPath,"utf8"));
@@ -219,7 +173,7 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  fs.writeFileSync(ctxPath,JSON.stringify(latestContext));
  assert.throws(()=>completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",now:new Date("2026-12-30T13:00:00.000Z")}),/run.json outputs 不能为空/);
  run=JSON.parse(fs.readFileSync(runPath,"utf8"));
- run.outputs=[{type:"report",path:"runs/run-complete/report.md"},{type:"research-design-advisor-review",path:"runs/run-complete/research-design-advisor-review.json"},{type:"source-index",path:"runs/run-complete/source-index.md"},{type:"analysis",path:"runs/run-complete/analysis.md"},{type:"no-ai-slop-review",path:"runs/run-complete/no-ai-slop-review.json"},{type:"report-advisor-review",path:"runs/run-complete/report-advisor-review.json"}];
+ run.outputs=[{type:"report",path:"runs/run-complete/report.md"},{type:"source-index",path:"runs/run-complete/source-index.md"},{type:"analysis",path:"runs/run-complete/analysis.md"},{type:"no-ai-slop-review",path:"runs/run-complete/no-ai-slop-review.json"}];
  fs.writeFileSync(runPath,JSON.stringify(run));latestContext=JSON.parse(fs.readFileSync(ctxPath,"utf8"));latestContext.execution.runs[0].outputs=run.outputs;fs.writeFileSync(ctxPath,JSON.stringify(latestContext));
  const result=completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",now:new Date("2026-12-30T13:00:00.000Z")});
  assert.equal(result.passed,true);

@@ -57,7 +57,7 @@ npm run gate:research -- all
 
 ## 持久化与报告质量
 
-持续性研究不允许只依赖模型上下文。run:init 会创建 research-journal.md、decision-log.md、claim-evidence-matrix.md、insight-map.md 和空的 execution-events.jsonl。仓库脚本实际执行的 Smart Function、Advisor，以及批次清单位于本轮目录中的来源捕获，会把调用元数据追加到 JSONL；宿主直接执行的搜索、文件读取和 Gate 仍按现有 journal / gate-reviews 记录，不声称 JSONL 自动覆盖所有宿主行为。搜索、来源阅读、计算、判断、Gate、报告修订和交接后，立即写入产物并调用 research:checkpoint；恢复工作一律以磁盘为准。
+持续性研究不允许只依赖模型上下文。run:init 会创建 research-journal.md、decision-log.md、claim-evidence-matrix.md、insight-map.md 和空的 execution-events.jsonl。仓库脚本实际执行的 Smart Function、Advisor，以及批次清单位于本轮目录中的来源捕获，会把调用元数据追加到 JSONL；宿主直接执行的搜索、文件读取和 Gate 仍按现有 journal / gate-reviews 记录，不声称 JSONL 自动覆盖所有宿主行为。搜索响应与来源原文取得后立即落盘；checkpoint 按检索批次、阶段边界和重大决策执行，不要求每次搜索/阅读单独 checkpoint；恢复工作一律以磁盘为准。
 
 报告不是来源索引的扩写。每条核心洞察要有跨来源证据、推理桥梁、反证/替代解释、决策含义和置信边界。Gate 5 调用报告质量脚本，检查摘要、洞察章节、解释性论证和洞察图引用。
 
@@ -65,7 +65,7 @@ npm run gate:research -- all
 
 ```sh
 # 持续性研究报告：写入与当前报告 sha256 绑定的审查记录
-npm run check:no-ai-slop -- ./topics/<slug>/runs/<run-id>/report.md --record ./topics/<slug>/runs/<run-id>/no-ai-slop-review.json --eval-evidence ./topics/<slug>/runs/<run-id>/no-ai-slop-eval.json
+npm run check:no-ai-slop -- ./topics/<slug>/runs/<run-id>/report.md --record ./topics/<slug>/runs/<run-id>/no-ai-slop-review.json
 
 # 普通报告文件：只做确定性扫描
 npm run check:no-ai-slop -- <报告.md>
@@ -74,7 +74,7 @@ npm run check:no-ai-slop -- <报告.md>
 npm run check:no-ai-slop -- ./topics/<slug>/runs/<run-id>/report.md --verify ./topics/<slug>/runs/<run-id>/no-ai-slop-review.json
 ```
 
-新运行必须通过 `--eval-evidence` 提交八项逐条审查及其依据；`--eval-passed` 仅为旧运行兼容入口，不能满足当前生命周期契约 2.1.0 的语义证据要求。脚本只核验记录格式和报告哈希，不替代语义判断。报告在写记录后只要再被修改，哈希就对不上，`gate report` 和 `gate delivery` 都会要求重新审查。去 AI 腔不能改动证据强度、删丢脚注引用或编造数字/来源。
+不再要求 Creator 提交八项语义自评 JSON；`eval.md` 仅作编辑清单，Gate 5 负责报告语义审查。脚本记录确定性扫描结果和报告哈希；报告在写记录后只要再被修改，必须更新记录并重新取得 Gate 5 放行。delivery 只核验 SHA，不重扫正文。去 AI 腔不能改动证据强度、删丢脚注引用或编造数字/来源。
 
 
 主机无法自动发现 `.skills/` 时，按项目文件路径直接读取：先读 `.skills/deep-research/SKILL.md`，再按需读取其中引用的 Reference 与专项 Skill；不要因 `Skill("deep-research")` 不可用而跳过仓库方法。
@@ -208,7 +208,7 @@ npm run research:metrics -- ./topics/<topic-slug> --run <run-id> --format json -
 
 ## Smart Function 辅助任务
 
-Smart Function 的底层模型调用和任务入口都在 `.scripts/smart-task.js`（原 `.scripts/smart_func.js` 已合并，见 ADR-0032）。Deep Research 会先做无研究材料的客户端检测；`plan` checkpoint 自动触发 Power Research Design Advisor，对研究课题发散/收敛提供独立战略建议，`report` checkpoint 自动触发正式报告 Advisor；常规查询扩展、来源初筛、单来源分析和跨来源综合按 Fast / Normal / Power 分配。Advisor 只提供建议，Creator 负责采纳与执行，Gate 仍独立审查。Provider 模型档位配置与 SDK 适配器分离。调用格式、数据策略、失败回退和示例见 [Smart Function 使用说明](docs/smart-function.md)。
+Smart Function 的底层模型调用和任务入口都在 `.scripts/smart-task.js`（原 `.scripts/smart_func.js` 已合并，见 ADR-0032）。Deep Research 会先做无研究材料的客户端检测；Research Design Advisor 和 Report Advisor 仅在 plan/report checkpoint 显式添加 `--advisor-policy preferred` 时按需调用，默认研究流程不会额外触发 Advisor；常规查询扩展、来源初筛、单来源分析和跨来源综合按 Fast / Normal / Power 分配。Advisor 只提供建议，Creator 负责采纳与执行，Gate 仍独立审查。Provider 模型档位配置与 SDK 适配器分离。调用格式、数据策略、失败回退和示例见 [Smart Function 使用说明](docs/smart-function.md)。
 
 全局关闭方式：
 
