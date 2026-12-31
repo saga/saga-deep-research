@@ -83,8 +83,8 @@ test('任务读取本轮预检记录并路由到可用 Provider 与分档模型'
     schema_version: 1,
     status: 'available',
     selected_provider: 'workbuddy',
-    checked_at: '2026-12-30T00:00:00.000Z',
-    expires_at: '2026-12-31T00:00:00.000Z',
+    checked_at: new Date(Date.now() - 60_000).toISOString(),
+    expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
     attempts: [{ provider: 'workbuddy', status: 'available' }],
   };
   await fs.writeFile(path.join(root, 'analysis/preflight.json'), JSON.stringify(profile));
