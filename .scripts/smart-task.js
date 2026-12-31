@@ -36,6 +36,10 @@ function parseStructuredOutput(text) {
   }
 }
 
+function validateSmartOutput(schema, value, enabled = true) {
+  return schema && enabled !== false ? schema.parse(value) : value;
+}
+
 function createProvider(name, model, extra = {}) {
   if (name === 'copilot') return new CopilotProvider({ model, ...extra });
   if (name === 'workbuddy') return new WorkbuddyProvider({ model, ...extra });
@@ -78,7 +82,7 @@ function createUntrustedEnvelope(context, fileContents, attachments) {
 }
 
 /** 将调用方任务与不可信资料分开；不执行 OCR。 */
-async function smartFunc({ prompt, context = null, files = [], schema, model, provider, timeoutMs, tier, effort, thinking, reasoningEffort, systemPrompt } = {}) {
+async function smartFunc({ prompt, context = null, files = [], schema, validateSchema = true, model, provider, timeoutMs, tier, effort, thinking, reasoningEffort, systemPrompt } = {}) {
   if (!prompt || !prompt.trim()) throw new TypeError('prompt is required');
   const attachments = [], fileContents = [];
   for (const file of files) {
@@ -122,8 +126,8 @@ async function smartFunc({ prompt, context = null, files = [], schema, model, pr
       ...(providerName === 'workbuddy' && schema ? { schema: z.toJSONSchema(schema) } : {})
     });
     const value = parseStructuredOutput(output);
-    // Zod 只校验输出形状，不是事实、来源或安全验证。
-    return schema ? schema.parse(value) : value;
+    // Zod 只校验输出形状，不是事实、来源或安全验证。Advisor 可显式延后校验以先归一化受支持的 JSON 包装。
+    return validateSmartOutput(schema, value, validateSchema);
   } finally {
     await instance.close();
   }
@@ -524,4 +528,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseArgs, validateInput, buildTaskPrompt, runSmartTask, resolveTaskRoute, TASK_TYPES, TASK_DEFAULT_TIERS, isWithin, smartFunc, parseStructuredOutput, createUntrustedEnvelope };
+module.exports = { parseArgs, validateInput, buildTaskPrompt, runSmartTask, resolveTaskRoute, TASK_TYPES, TASK_DEFAULT_TIERS, isWithin, smartFunc, parseStructuredOutput, validateSmartOutput, createUntrustedEnvelope };

@@ -273,6 +273,7 @@ async function runResearchDesignAdvisor({
       systemPrompt: SYSTEM_PROMPT,
       context: contextBundle,
       schema: RESEARCH_DESIGN_SCHEMA,
+      validateSchema: false,
       provider: config.provider,
       model: config.advisorModel,
       tier: "power",

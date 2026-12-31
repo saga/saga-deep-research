@@ -259,3 +259,14 @@ test('拒绝读取研究工作目录外的文件', async () => {
     workdir: root
   }, async () => ({ items: [], summary: 'x' })), /超出研究工作目录/);
 });
+
+test("smartFunc 支持仅对指定调用延后本地 Zod 校验，默认仍保持严格校验", () => {
+  const { validateSmartOutput } = require("./smart-task");
+  const z = require("zod").z;
+  const schema = z.object({ value: z.string() }).strict();
+  const wrapped = [{ value: "valid" }];
+  assert.throws(() => validateSmartOutput(schema, wrapped));
+  assert.equal(validateSmartOutput(schema, wrapped, false), wrapped);
+  assert.deepEqual(validateSmartOutput(schema, { value: "valid" }), { value: "valid" });
+  assert.throws(() => validateSmartOutput(schema, { value: 1 }));
+});
