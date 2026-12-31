@@ -98,7 +98,8 @@ function resolveAdvisorConfiguration(prefix, env = process.env, runtimeProfile =
   try { provider = normalizeProvider(selected); }
   catch (error) { return { available: false, reason: error.message }; }
 
-  const workerProvider = String(fallback("WORKER_PROVIDER") || "").trim().toLowerCase();
+  const workerProviderInput = String(fallback("WORKER_PROVIDER") || "").trim().toLowerCase();
+  const workerProvider = workerProviderInput === "codebuddy" ? "workbuddy" : workerProviderInput;
   const workerModel = String(fallback("WORKER_MODEL") || "").trim();
   const tier = normalizeTier(fallback("TIER") || "power");
   const effort = String(fallback("EFFORT") || "high").trim().toLowerCase();
@@ -109,6 +110,9 @@ function resolveAdvisorConfiguration(prefix, env = process.env, runtimeProfile =
     return { available: false, reason: "Advisor Provider 只支持已接入的 Copilot 或 WorkBuddy。" };
   }
   if (!workerProvider) return { available: false, reason: "必须配置 " + key("WORKER_PROVIDER") + "，不能猜测 Creator 当前模型供应商。" };
+  if (workerProvider === "auto" || !/^[a-z][a-z0-9-]{0,31}$/.test(workerProvider)) {
+    return { available: false, reason: key("WORKER_PROVIDER") + " 必须是有效的具体供应商标识，不能使用 auto 或别名错误。" };
+  }
   if (!workerModel || workerModel.toLowerCase() === "auto") {
     return { available: false, reason: "必须配置 " + key("WORKER_MODEL") + "，明确 Creator 当前实际模型。" };
   }
