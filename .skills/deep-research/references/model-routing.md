@@ -51,6 +51,15 @@ Smart Function 是主 Agent 调用的受限子任务执行器，不负责整个�
 
 Smart Function 调用必须带明确的 `execution_policy`、`data_policy` 和 JSON 输出契约。所有结果先作为模型建议处理，不直接作为已核实事实。数据为 `local-only` 时不探测、不调用、不自动回退到其他远程模型。
 
+## 研究设计 Advisor
+
+持续性研究在 `plan` checkpoint 自动触发 Research Design Advisor，在同一份已落盘的研究计划和简报上执行一次发散—收敛审查。它是研究问题和方向取舍的默认 Power 第二意见，不应再为同一轮问题重复调用同义的 `research-question-challenge` / `research-direction-expansion` 子任务；只有出现新的、边界清晰的专项挑战时才单独调用。
+
+- 发散：检查遗漏方向、替代假设、反例、失败案例和适用边界。
+- 收敛：区分核心/支持/探索/暂缓方向，识别重叠，明确证据策略、成功标准和停止条件。
+- Advisor 不改变用户确认范围、不执行研究、不修改计划、不签发 Gate。Creator 逐项核实 findings 后决定是否修改；计划修改后重新执行 plan checkpoint。
+- 默认每轮最多三次 Power 调用（`RESEARCH_ADVISOR_MAX_CALLS_PER_RUN` 可配置为 1–10）；相同计划与设计上下文会复用完成结果。
+- Research Design Advisor 优先使用 `RESEARCH_ADVISOR_*` 配置，未设置时兼容复用 `REPORT_ADVISOR_*` 的模型配对与 Power 参数。数据策略缺失或 `local-only` 时不外发。
 ## 正式报告 Advisor
 
 正式报告在 `report` checkpoint 后自动触发一次独立 Power Advisor。它使用启动检测选择的 Smart Function 客户端，但必须指定与 Creator 实际 Worker 不同的模型（同一 Provider 时必须是不同模型）。宿主需提供真实的 `REPORT_ADVISOR_WORKER_PROVIDER` 和 `REPORT_ADVISOR_WORKER_MODEL`；不允许用 `auto` 或猜测当前模型。自动触发时还必须配置 `REPORT_ADVISOR_DATA_POLICY`；未配置时只记录 skipped，不发送报告材料。
