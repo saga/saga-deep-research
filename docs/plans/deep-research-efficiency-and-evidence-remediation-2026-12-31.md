@@ -10,6 +10,7 @@
 ## 实施清单
 
 - [x] Research/Report Advisor 对结构化输出增加受限归一化：JSON 字符串、单元素数组和明确的 result/data/output 包装；最终仍须通过原 Zod Schema。
+- [x] Smart Function 支持 Advisor 显式延后本地 Zod 校验；Provider 仍收到原结构化 Schema，非 Advisor 调用保持默认严格校验。
 - [x] Research/Report Advisor 的同输入 SHA 成功、失败、跳过和阻塞记录均可复用；明确 force 才重新调用。
 - [x] 新输入替代旧审阅前，将旧 review/disposition 归档到 runs/<run-id>/advisor-history/，并登记到 run.outputs。
 - [x] 失败或无 findings 时只撤销 disposition 的活动引用，不删除历史文件。
@@ -18,8 +19,16 @@
 - [x] research:metrics 增加原始字节捕获、摘要/摘录、模型转录、受限页面的来源深度分布。
 - [x] research:metrics 增加 Claim 对来源深度、发布者/域名多样性的关联检查。
 - [x] Deep Research Skill 要求在来源阶段和分析阶段前移运行 metrics，并逐项核对计划中的核心方向。
-- [ ] 在 Node 26 环境运行 Advisor、metrics、topic consistency 和仓库全量测试。
+- [x] Node 26 GitHub Actions 已运行 Smart Function、Research/Report Advisor、metrics、topic consistency、research-workdir、report-quality、save-url、scenario-sensitivity、no-ai-slop 等测试步骤，均通过（Workflow run #297）。
+- [ ] 仓库级 `gate:research -- all` 全部通过；当前阻塞不是代码测试，而是 `financial-services-non-llm-ml/runs/2026-12-31-r1` 仍处于 `in_progress` 且缺少 handoff checkpoint；其他旧 topic 有历史契约告警。此处没有擅自替用户结束活动研究运行。
 - [ ] 用下一轮同类研究验证端到端耗时、Gate 4 返工时间和证据覆盖变化；未完成真实对照前不宣称达成 30% 提速。
+
+## 验证记录（2026-12-31）
+
+- Commit `5731b83` 的测试步骤全部通过；全仓 Gate 检查因活动研究运行缺少 handoff 而失败。
+- Commit `f9fa7d3` 补上 Smart Function 的延后校验路径后，Workflow run #297 的 Advisor、metrics、topic consistency、research-workdir 等测试步骤再次全部通过。
+- Workflow #297 最后仍在 `gate:research -- all` 阶段因 `financial-services-non-llm-ml/runs/2026-12-31-r1` 缺少 handoff checkpoint 失败；其余旧主题输出为历史契约警告。
+- 端到端耗时下降幅度尚未实测；需要下一轮同类研究进行对照，不能从 CI 通过推导 30% 提速。
 
 ## 明确边界
 
