@@ -17,22 +17,6 @@ function readJson(file, label) {
   }
 }
 
-function latestReportCheckpointAt(runRoot) {
-  const file = path.join(runRoot, "research-journal.md");
-  let content;
-  try {
-    content = require("node:fs").readFileSync(file, "utf8");
-  } catch (error) {
-    if (error.code === "ENOENT") return null;
-    throw error;
-  }
-  const matches = content.split(/^## /m).slice(1).filter((entry) =>
-    entry.split(/\r?\n/).some((line) => line.trim() === "- 类型：report")
-  );
-  if (!matches.length) return null;
-  const timestamp = Date.parse(matches[matches.length - 1].split(/\r?\n/)[0]);
-  return Number.isFinite(timestamp) ? timestamp : null;
-}
 
 function resolveAdvisorDataPolicy(env, run, context, override = null) {
   return override || env.REPORT_ADVISOR_DATA_POLICY
@@ -184,15 +168,11 @@ async function prepareReportAdvisorForRun({
   } catch (error) {
     if (!error.message.includes("ENOENT")) throw error;
   }
-  const checkpointAt = latestReportCheckpointAt(runRoot);
-  const existingCompletedAt = Date.parse(existing && existing.completed_at || "");
   const reusable = !force
     && existing
     && existing.status === "completed"
     && existing.report_sha256 === reportHash
-    && JSON.stringify(existing.input_manifest) === JSON.stringify(currentInputManifest)
-    && Number.isFinite(existingCompletedAt)
-    && (!Number.isFinite(checkpointAt) || existingCompletedAt > checkpointAt);
+    && JSON.stringify(existing.input_manifest) === JSON.stringify(currentInputManifest);
   if (reusable) {
     registerRunOutput(root, runId, "report-advisor-review", outputRelative);
     const dispositionOutput = await ensureDispositionTemplate(root, runId, outputRelative, existing);
@@ -241,7 +221,6 @@ async function prepareReportAdvisorForRun({
 
 module.exports = {
   prepareReportAdvisorForRun,
-  latestReportCheckpointAt,
   resolveAdvisorDataPolicy,
   ensureDispositionTemplate,
 };
