@@ -181,6 +181,56 @@ test("report checkpoint 调度器真实调用 Advisor、登记运行产物和事
  assert.ok(run.outputs.some(item=>item.type==="report-advisor-disposition"));
 });
 
+test("Report Advisor 辅助分析输入变化时不能复用旧审阅",async()=>{
+  const root=await fixture(),runRoot=path.join(root,"runs","test");
+  await fs.writeFile(path.join(runRoot,"run.json"),JSON.stringify({
+    run_id:"test",status:"in_progress",execution:{data_policy:"public-research-material"},outputs:[]
+  }));
+  await fs.writeFile(path.join(root,"context.json"),JSON.stringify({
+    execution:{active_run_id:"test",runs:[{run_id:"test",outputs:[]}]}
+  }));
+  await fs.writeFile(path.join(runRoot,"smart-function-preflight.json"),JSON.stringify({
+    schema_version:1,status:"available",selected_provider:"workbuddy",
+    checked_at:new Date(Date.now()-60000).toISOString(),expires_at:new Date(Date.now()+3600000).toISOString(),
+    attempts:[{provider:"workbuddy",status:"available"}]
+  }));
+  for(const name of ["analysis.md","insight-map.md","claim-evidence-matrix.md","report-brief.md"])
+    await fs.writeFile(path.join(runRoot,name),"辅助材料初稿");
+  await fs.writeFile(path.join(runRoot,"research-journal.md"),
+    "## "+new Date(Date.now()-30000).toISOString()+"\n- 类型：report\n- 摘要：报告 checkpoint\n");
+  await fs.writeFile(path.join(runRoot,"execution-events.jsonl"),"");
+  let calls=0;
+  const args={
+    workdir:root,runId:"test",
+    env:env({REPORT_ADVISOR_DATA_POLICY:"public-research-material",REPORT_ADVISOR_PROVIDER:"",
+      REPORT_ADVISOR_MODEL:"",REPORT_ADVISOR_WORKER_PROVIDER:"anthropic",
+      REPORT_ADVISOR_WORKER_MODEL:"claude-opus-5.5",WORKBUDDY_POWER_MODEL:""}),
+    smartFuncImpl:async()=>{calls+=1;return response();}
+  };
+  const first=await prepareReportAdvisorForRun(args);
+  assert.equal(first.status,"completed");
+  const second=await prepareReportAdvisorForRun(args);
+  assert.equal(second.reused,true);
+  assert.equal(calls,1);
+  await fs.writeFile(path.join(runRoot,"analysis.md"),"辅助材料已更新，出现新的反例。");
+  const third=await prepareReportAdvisorForRun(args);
+  assert.equal(third.status,"completed");
+  assert.equal(third.reused,false);
+  assert.equal(calls,2);
+});
+
+test("必需的 Report Advisor 请求失败时仍记录为真实 model_call",async()=>{
+  const root=await fixture();
+  const record=await runReportAdvisor(options(root,{executionPolicy:"required"}),async()=>{
+    throw new Error("模型服务不可用");
+  },env());
+  assert.equal(record.status,"blocked");
+  assert.equal(record.model_call_attempted,true);
+  const events=(await fs.readFile(path.join(root,"runs","test","execution-events.jsonl"),"utf8"))
+    .trim().split(/\r?\n/).map(JSON.parse);
+  assert.ok(events.some(item=>item.event_type==="model_call"&&item.status==="blocked"&&item.model_call_attempted===true));
+});
+
 test("report checkpoint 在未配置数据策略时生成 skipped 记录且不会调用模型",async()=>{
  const root=await fixture(),runRoot=path.join(root,"runs","test");
  await fs.writeFile(path.join(runRoot,"run.json"),JSON.stringify({run_id:"test",status:"in_progress",execution:{},outputs:[]}));
