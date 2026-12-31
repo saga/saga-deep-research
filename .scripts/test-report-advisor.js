@@ -80,7 +80,7 @@ test("Report Advisor 从本轮启动检测读取 Provider，并记录 Power 路�
  const profilePath="runs/test/smart-function-preflight.json";
  await fs.writeFile(path.join(root,profilePath),JSON.stringify({
   schema_version:1,status:"available",selected_provider:"copilot",
-  checked_at:"2026-12-30T00:00:00.000Z",expires_at:"2026-12-31T00:00:00.000Z",
+  checked_at:new Date(Date.now()-60000).toISOString(),expires_at:new Date(Date.now()+60*60*1000).toISOString(),
   attempts:[{provider:"copilot",status:"available"}]
  }));
  let called=false;
