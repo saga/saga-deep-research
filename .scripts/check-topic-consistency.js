@@ -5,7 +5,7 @@ const { verifyNoAiSlopReview } = require("./check-no-ai-slop");
 const {
   TOPIC_STATES, RUN_STATES, GATE_DECISIONS, SOURCE_STATES, ARCHIVE_STATES,
   REQUIRED_DIRECTORIES, ACCEPTED_GATE_DECISIONS, REQUIRED_GATES,
-  LIFECYCLE_CONTRACT_VERSION, isUtcIsoTimestamp, sha256File, isWithin, validateReportAdvisorReview, validateDeliveryArtifacts
+  LIFECYCLE_CONTRACT_VERSION, isUtcIsoTimestamp, sha256File, isWithin, validateDeliveryArtifacts
 } = require("./lib/research-contract");
 const { findMarkdownTable, extractFootnoteReferences } = require("./lib/markdown");
 const fileSha256 = sha256File;

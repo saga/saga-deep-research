@@ -41,12 +41,9 @@
     "research:metrics": "node .scripts/research-metrics.js",
     "test:markdown": "node --test .scripts/test-markdown.js",
     "test:research-metrics": "node --test .scripts/test-research-metrics.js",
-    "report:advisor": "node .scripts/report-advisor.js",
-    "test:report-advisor": "node --test .scripts/test-report-advisor.js",
     "test:r2-report": "node --test .scripts/test-r2-report-artifacts.js",
     "smart:preflight": "node .scripts/smart-preflight.js",
-    "test:smart-runtime": "node --test .scripts/test-smart-runtime.js",
-    "test:research-design-advisor": "node --test .scripts/test-research-design-advisor.js"
+    "test:smart-runtime": "node --test .scripts/test-smart-runtime.js"
   },
   "dependencies": {
     "@microsoft/copilot-sdk": "^2.0.16",

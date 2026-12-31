@@ -211,50 +211,6 @@ test("sources Gate 接受没有原始响应、明确标记为 derived model_tran
 });
 
 
-test("报告 Gate 核验 Advisor 的真实调用事件、当前报告哈希和 Creator findings 处置",()=>{
- const crypto=require("node:crypto");
- const {validateReportAdvisorReview}=require("./lib/research-contract");
- const root=fs.mkdtempSync(path.join(os.tmpdir(),"advisor-contract-"));
- const runRoot=path.join(root,"runs","run-advisor");fs.mkdirSync(runRoot,{recursive:true});
- const reportFile=path.join(runRoot,"report.md");fs.writeFileSync(reportFile,"# 报告\n\n最终结论。\n");
- fs.writeFileSync(path.join(runRoot,"research-journal.md"),"## 2026-12-30T09:58:00.000Z\n- 类型：report\n- 摘要：报告检查完成\n");
- const reportHash=crypto.createHash("sha256").update(fs.readFileSync(reportFile)).digest("hex");
- const review={
-  schema_version:"1.0.0",status:"completed",execution_policy:"preferred",
-  report_sha256:reportHash,model_call_attempted:true,input_manifest:[{path:"runs/run-advisor/report.md",bytes:fs.statSync(reportFile).size,sha256:reportHash,role:"report"}],completed_at:"2026-12-30T10:00:00.000Z",reviewed_at:"2026-12-30T09:59:59.000Z",
-  advisor_provider:"workbuddy",advisor_model:"minimax-m4",advisor_tier:"power",
-  model_pair:{workerProvider:"openai",workerModel:"gpt-6",advisorProvider:"workbuddy",advisorModel:"minimax-m4"},
-  result:{findings:[{severity:"high",location:"结论章节",issue:"证据范围需要说明"}]}
- };
- const reviewFile=path.join(runRoot,"report-advisor-review.json");fs.writeFileSync(reviewFile,JSON.stringify(review,null,2));
- const reviewHash=crypto.createHash("sha256").update(fs.readFileSync(reviewFile)).digest("hex");
- fs.writeFileSync(path.join(runRoot,"execution-events.jsonl"),JSON.stringify({
-  event_type:"model_call",task_type:"report-advisor",status:"completed",model_call_attempted:true,provider:"workbuddy",
-  requested_model:"minimax-m4",requested_tier:"power",report_sha256:reportHash,
-  output_ref:"runs/run-advisor/report-advisor-review.json",completed_at:review.completed_at
- })+"\n");
- const run={run_id:"run-advisor",lifecycle_contract:"2.1.0",outputs:[{type:"report-advisor-review",path:"runs/run-advisor/report-advisor-review.json"},{type:"report-advisor-disposition",path:"runs/run-advisor/report-advisor-disposition.json"}]};
- const context={execution:{gate_reviews:[{gate:"Gate 5",run_id:"run-advisor",decision:"PASS",reviewed_at:"2026-12-30T10:30:00.000Z"}]}};
- let errors=validateReportAdvisorReview({topicDir:root,runRoot,run,context});
- assert.ok(errors.some(item=>item.includes("report-advisor-disposition.json")));
- const disposition={
-  schema_version:"1.0.0",reviewer:"Creator",reviewed_at:"2026-12-30T10:15:00.000Z",
-  advisor_review_file:"runs/run-advisor/report-advisor-review.json",advisor_review_sha256:reviewHash,
-  report_sha256:reportHash,dispositions:[{finding_index:0,decision:"rejected",reason:"该建议已由正文中的适用边界说明覆盖。"}]
- };
- fs.writeFileSync(path.join(runRoot,"report-advisor-disposition.json"),JSON.stringify(disposition,null,2));
- errors=validateReportAdvisorReview({topicDir:root,runRoot,run,context});
- assert.deepEqual(errors,[]);
- context.execution.gate_reviews[0].reviewed_at="2026-12-30T09:50:00.000Z";
- errors=validateReportAdvisorReview({topicDir:root,runRoot,run,context});
- assert.ok(errors.some(item=>item.includes("必须在 Gate 5 审查前完成")));
- fs.writeFileSync(reportFile,"# 修改后的报告\n");
- errors=validateReportAdvisorReview({topicDir:root,runRoot,run,context});
- assert.ok(errors.some(item=>item.includes("哈希不一致")));
- cleanup(root);
-});
-
-
 test("Gate 5 决策绑定报告 SHA-256，报告修改后旧放行失效",()=>{
  const {requireReportReviewHash,isUtcIsoTimestamp}=require("./research-workdir");
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"gate5-hash-")),report=path.join(dir,"report.md");

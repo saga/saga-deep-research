@@ -301,7 +301,7 @@ function requireGateAfterGate(c,laterName,earlierName,runId,errors){
 function meaningful(v){return typeof v==="string"&&!!v.trim()&&!["在此填写","用一到三句话","说明问题产生","说明研究结果将用于"].some(x=>v.includes(x));}
 function resolveRun(dir,id,errors){if(!id){errors.push("此阶段必须通过 --run 指定 run-id。");return null;}if(!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)){errors.push("run-id 格式非法："+id);return null;}const root=path.join(dir,"runs",id),file=path.join(root,"run.json");if(!fs.existsSync(file)){errors.push("运行目录缺少 run.json："+path.relative(dir,file));return null;}let run;try{run=readJson(file,"run.json");}catch(e){errors.push(e.message);return null;}if(run.run_id!==id)errors.push("run.json.run_id 与目录名不一致。");if(!RUN_STATES.has(run.status))errors.push("run.json.status 无效："+run.status);return{id,root,run};}
 function gateResearchStage({repoRoot,workdir,stage,runId=null}){const dir=resolveWorkdir(repoRoot,workdir),boot=verifyBootstrap({repoRoot,topicDir:dir}),errors=[...boot.errors],warnings=[],c=boot.context;if(!c||errors.length)return{passed:false,errors};if(!STAGES.has(stage))return{passed:false,errors:["未知 Gate 阶段："+stage]};if(stage==="init")return{passed:true,errors:[]};if(stage==="intake")for(const field of ["title","question","decision_or_use"])if(!meaningful((c.topic||{})[field]))errors.push("intake 未完成：topic."+field+" 仍为空或模板占位内容。");let run=null;if(["plan","sources","analysis","report","delivery"].includes(stage))run=resolveRun(dir,runId||c.execution.active_run_id,errors);
-if(stage==="plan"){const p=c.research_plan||{};for(const field of ["questions","directions","success_criteria","deliverables"])if(!Array.isArray(p[field])||!p[field].length)errors.push("研究计划缺少非空字段：research_plan."+field);if(Array.isArray(p.deliverables))for(const[i,x]of p.deliverables.entries())if(!x||!x.type||!x.path)errors.push("research_plan.deliverables["+i+"] 必须包含 type 和 path。");requireGateDecisions(c,["Gate 0","Gate 1"],run&&run.id,errors);if(run){for(const name of ["research-journal.md","decision-log.md"])if(!fs.existsSync(path.join(run.root,name)))errors.push("运行缺少持久化文件："+name);requireCheckpoint(run.root,["plan"],errors,"plan");checkGateCheckpointOrder(c,["Gate 0","Gate 1"],run.id,run.root,"plan","after",errors);if(run.run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION){const{validateResearchDesignAdvisorReview}=require("./research-design-advisor-runner");errors.push(...validateResearchDesignAdvisorReview({topicDir:dir,runRoot:run.root,run:run.run,context:c}));}}}
+if(stage==="plan"){const p=c.research_plan||{};for(const field of ["questions","directions","success_criteria","deliverables"])if(!Array.isArray(p[field])||!p[field].length)errors.push("研究计划缺少非空字段：research_plan."+field);if(Array.isArray(p.deliverables))for(const[i,x]of p.deliverables.entries())if(!x||!x.type||!x.path)errors.push("research_plan.deliverables["+i+"] 必须包含 type 和 path。");requireGateDecisions(c,["Gate 0","Gate 1"],run&&run.id,errors);if(run){for(const name of ["research-journal.md","decision-log.md"])if(!fs.existsSync(path.join(run.root,name)))errors.push("运行缺少持久化文件："+name);requireCheckpoint(run.root,["plan"],errors,"plan");checkGateCheckpointOrder(c,["Gate 0","Gate 1"],run.id,run.root,"plan","after",errors);}}
 if(run&&stage==="sources"){const index=path.join(run.root,"source-index.md");if(!fs.existsSync(index))errors.push("运行目录缺少 source-index.md。");else{const md=fs.readFileSync(index,"utf8"),warnings=[],lines=md.split(/\r?\n/);sourceIndex(md,errors,warnings,dir);const h=lines.findIndex(x=>x.trim().startsWith("|")&&x.includes("ID")&&x.includes("状态"));if(h>=0){const heads=lines[h].trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(x=>x.trim());for(const col of ["原始内容路径","捕获元数据","归档状态","内容表示","派生内容路径"])if(!heads.includes(col))errors.push("source-index.md 缺少必需列："+col);const sc=heads.indexOf("状态"),pc=heads.indexOf("原始内容路径"),ac=heads.indexOf("归档状态"),rc=heads.indexOf("内容表示"),dc=heads.indexOf("派生内容路径");for(const line of lines.slice(h+2)){if(!line.trim().startsWith("|"))break;const cells=line.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(x=>x.trim());if(!ACQUIRED_SOURCE_STATES.has((cells[sc]||"").replace(/[（(].*$/,"").trim()))continue;const archive=cells[ac]||"",raw=cells[pc]||"",representation=(cells[rc]||"").trim(),derived=(cells[dc]||"").trim(),hasDerived=derived&&derived!=="—"&&derived!=="-";const modelTranscription=["model_transcription","model_summary"].includes(representation);if(archive!=="missing_legacy"&&(!raw||raw==="—"||raw==="-")&&!(archive==="not_captured"&&modelTranscription&&hasDerived))errors.push("已获取来源必须登记原始内容路径；模型转写需标记 not_captured 并提供派生内容路径，历史缺档必须标记 missing_legacy："+(cells[0]||"未知 ID"));}}}requireGateDecisions(c,["Gate 2","Gate 3"],run.id,errors);requireCheckpoint(run.root,["search","source"],errors,"sources");checkGateCheckpointOrder(c,["Gate 2","Gate 3"],run.id,run.root,"source","after",errors);}
 if(run&&stage==="analysis"){
   for(const name of ["analysis.md","claim-evidence-matrix.md","insight-map.md","report-brief.md"])if(!fs.existsSync(path.join(run.root,name)))errors.push("运行缺少分析持久化产物："+name);
@@ -438,7 +438,7 @@ function verifyAllTopics(repoRoot){
   }
   return{passed:errors.length===0,errors,warnings};
 }
-function parseArgs(args){const positional=[],options={};for(let i=0;i<args.length;i++){const v=args[i];if(["--title","--question","--run","--kind","--scope-mode","--type","--summary","--details","--source-id","--path","--reason","--data-policy","--advisor-policy"].includes(v)){if(!args[i+1])throw new Error(v+" 必须有值。");const key=v.slice(2),value=args[++i];if(["source-id","path"].includes(key)){options[key]=options[key]||[];options[key].push(value);}else options[key]=value;}else if(v==="--local-only")options["local-only"]=true;else if(v==="--help"||v==="-h")options.help=true;else positional.push(v);}return{positional,options};}
+function parseArgs(args){const positional=[],options={};for(let i=0;i<args.length;i++){const v=args[i];if(["--title","--question","--run","--kind","--scope-mode","--type","--summary","--details","--source-id","--path","--reason","--data-policy"].includes(v)){if(!args[i+1])throw new Error(v+" 必须有值。");const key=v.slice(2),value=args[++i];if(["source-id","path"].includes(key)){options[key]=options[key]||[];options[key].push(value);}else options[key]=value;}else if(v==="--local-only")options["local-only"]=true;else if(v==="--help"||v==="-h")options.help=true;else positional.push(v);}return{positional,options};}
 async function main(argv = process.argv.slice(2), runtime = {}) {
   const args = argv;
   const env = runtime.env || process.env;
@@ -456,7 +456,7 @@ async function main(argv = process.argv.slice(2), runtime = {}) {
       "  node .scripts/research-workdir.js reopen <研究工作目录> --run <run-id> --reason 原因",
       "  node .scripts/research-workdir.js gate <init|intake|plan|sources|analysis|report|delivery> <研究工作目录> [--run <run-id>]",
       "  node .scripts/research-workdir.js gate all",
-      "run:init 自动执行 Smart Function 客户端检测；Advisor 默认不自动调用，需要第二意见时在 plan/report checkpoint 显式添加 --advisor-policy preferred。"
+      "run:init 自动执行 Smart Function 客户端检测；需要独立第二意见时，由主 Agent 按需调用 smart:task 的 advisor-consultation。"
     ].join("\n") + "\n");
     return;
   }
@@ -487,50 +487,7 @@ async function main(argv = process.argv.slice(2), runtime = {}) {
       type: options.type, summary: options.summary, details: options.details,
       sourceIds: options["source-id"] || [], paths: options.path || []
     });
-    if (options.type === "plan" && options["advisor-policy"]) {
-      const { prepareResearchDesignAdvisorForRun } = require("./research-design-advisor-runner");
-      const advisor = await prepareResearchDesignAdvisorForRun({
-        workdir: resolveWorkdir(repoRoot, positional[0]),
-        runId: options.run,
-        dataPolicyOverride: options["data-policy"] || null,
-        executionPolicyOverride: options["advisor-policy"] || null,
-        env, smartFuncImpl
-      });
-      result.research_design_advisor = {
-        status: advisor.status,
-        reused: advisor.reused,
-        provider: advisor.advisor_provider || null,
-        model: advisor.advisor_model || null,
-        tier: advisor.status === "completed" ? "power" : null,
-        findings_count: advisor.findings_count || 0,
-        output: advisor.output,
-        disposition_output: advisor.disposition_output || null,
-        reason: advisor.reason || null,
-      };
-      if (advisor.status === "blocked") process.exitCode = 1;
-    }
-    if (options.type === "report" && options["advisor-policy"]) {
-      const { prepareReportAdvisorForRun } = require("./report-advisor-runner");
-      const advisor = await prepareReportAdvisorForRun({
-        workdir: resolveWorkdir(repoRoot, positional[0]),
-        runId: options.run,
-        dataPolicyOverride: options["data-policy"] || null,
-        executionPolicyOverride: options["advisor-policy"] || null,
-        env, smartFuncImpl
-      });
-      result.report_advisor = {
-        status: advisor.status,
-        reused: advisor.reused,
-        provider: advisor.advisor_provider || null,
-        model: advisor.advisor_model || null,
-        tier: advisor.advisor_tier || null,
-        findings_count: advisor.findings_count || 0,
-        output: advisor.output,
-        disposition_output: advisor.disposition_output || null,
-        reason: advisor.reason || null,
-      };
-      if (advisor.status === "blocked") process.exitCode = 1;
-    }
+    // Advisor 由主 Agent 通过 smart:task 按需调用；checkpoint 只记录研究产物。
   } else if (command === "complete") {
     if (positional.length !== 1) throw new Error("complete 必须且只能指定一个研究工作目录。");
     result = completeResearchRun({ repoRoot, workdir: positional[0], runId: options.run });
@@ -554,28 +511,6 @@ async function main(argv = process.argv.slice(2), runtime = {}) {
       + (item.selected_provider ? "（" + item.selected_provider + "）" : "")
       + (item.reused ? "，复用有效检测记录" : "")
       + (item.reason ? "；" + item.reason : "") + "\n");
-  }
-  if (result.research_design_advisor) {
-    const item = result.research_design_advisor;
-    process.stdout.write("Research Design Advisor: " + item.status
-      + (item.provider ? "（" + item.provider + "/" + (item.model || "unknown") + "）" : "")
-      + "；findings=" + item.findings_count
-      + "；输出=" + item.output
-      + (item.reason ? "；" + item.reason : "") + "\n");
-    if (item.status === "completed" && item.findings_count > 0) {
-      process.stdout.write("Creator 必须先逐项核实研究设计 findings，更新或驳回研究计划并填写处置记录，再执行 Gate 0/1。若修改计划，重新执行 plan checkpoint 触发新 SHA 的 Advisor 复核。\\n");
-    }
-  }
-  if (result.report_advisor) {
-    const item = result.report_advisor;
-    process.stdout.write("Report Advisor: " + item.status
-      + (item.provider ? "（" + item.provider + "/" + (item.model || "unknown") + "）" : "")
-      + "；findings=" + item.findings_count
-      + "；输出=" + item.output
-      + (item.reason ? "；" + item.reason : "") + "\n");
-    if (item.status === "completed" && item.findings_count > 0) {
-      process.stdout.write("必须先由 Creator 逐项核实 findings、修改报告（如需），并保存审阅处置记录，再执行 Gate 5。\n");
-    }
   }
   if (!result.passed && result.errors) {
     process.stderr.write("✗ Gate 未通过\n" + result.errors.map(item => "  - " + item).join("\n") + "\n");

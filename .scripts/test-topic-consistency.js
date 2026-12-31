@@ -5,7 +5,6 @@ const os = require("node:os");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { validateTopic, auditTopicRuns } = require("./check-topic-consistency");
-const { validateReportAdvisorReview } = require("./lib/research-contract");
 const { recordNoAiSlopReview } = require("./check-no-ai-slop");
 
 function fixture() {
@@ -34,34 +33,6 @@ function fixture() {
   }));
   return { repoRoot, topicDir };
 }
-
-test("Report Advisor 必须在 Gate 5 前完成，按完成时间而非创建时间判断",()=>{
-  const repoRoot=fs.mkdtempSync(path.join(os.tmpdir(),"advisor-order-"));
-  const topicDir=path.join(repoRoot,"topic"),runRoot=path.join(topicDir,"runs","run-a");
-  fs.mkdirSync(runRoot,{recursive:true});
-  const reportFile=path.join(runRoot,"report.md");
-  fs.writeFileSync(reportFile,"# 报告\n");
-  const reportHash=require("node:crypto").createHash("sha256").update(fs.readFileSync(reportFile)).digest("hex");
-  const advisorFile=path.join(runRoot,"report-advisor-review.json");
-  const run={run_id:"run-a",lifecycle_contract:"2.1.0",outputs:[{type:"report-advisor-review",path:"runs/run-a/report-advisor-review.json"}]};
-  const context={execution:{gate_reviews:[{gate:"Gate 5",run_id:"run-a",reviewed_at:"2026-12-30T10:01:00.000Z"}]}};
-  const advisor={status:"skipped",execution_policy:"preferred",model_call_attempted:false,reason:"测试环境没有配置独立 Advisor",report_sha256:reportHash,input_manifest:[{path:"runs/run-a/report.md",bytes:fs.statSync(reportFile).size,sha256:reportHash,role:"report"}],created_at:"2026-12-30T10:00:00.000Z",completed_at:"2026-12-30T10:02:00.000Z"};
-  fs.writeFileSync(advisorFile,JSON.stringify(advisor));
-  fs.writeFileSync(path.join(runRoot,"research-journal.md"),"## 2026-12-30T09:59:00.000Z\n- 类型：report\n- 摘要：报告检查完成\n");
-  fs.writeFileSync(path.join(runRoot,"execution-events.jsonl"),JSON.stringify({event_type:"model_task",task_type:"report-advisor",status:"skipped",model_call_attempted:false,report_sha256:reportHash,output_ref:"runs/run-a/report-advisor-review.json",completed_at:advisor.completed_at})+"\n");
-  let errors=validateReportAdvisorReview({topicDir,runRoot,run,context});
-  assert.ok(errors.some(message=>message.includes("必须在 Gate 5 审查前")));
-  advisor.completed_at="2026-12-30T10:00:30.000Z";
-  fs.writeFileSync(advisorFile,JSON.stringify(advisor));
-  fs.writeFileSync(path.join(runRoot,"execution-events.jsonl"),JSON.stringify({
-    event_type:"model_task",task_type:"report-advisor",status:"skipped",model_call_attempted:false,
-    report_sha256:reportHash,output_ref:"runs/run-a/report-advisor-review.json",
-    completed_at:advisor.completed_at
-  })+"\n");
-  errors=validateReportAdvisorReview({topicDir,runRoot,run,context});
-  assert.deepEqual(errors,[]);
-  fs.rmSync(repoRoot,{recursive:true,force:true});
-});
 
 test("来源原始文件字节数和 SHA-256 与捕获元数据不一致时失败", () => {
   const d = fixture();
@@ -275,9 +246,7 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
     { type: "claim-evidence-matrix", path: "runs/run-strict/claim-evidence-matrix.md" },
     { type: "insight-map", path: "runs/run-strict/insight-map.md" },
     { type: "report-brief", path: "runs/run-strict/report-brief.md" },
-    { type: "no-ai-slop-review", path: "runs/run-strict/no-ai-slop-review.json" },
-    { type: "report-advisor-review", path: "runs/run-strict/report-advisor-review.json" },
-    { type: "research-design-advisor-review", path: "runs/run-strict/research-design-advisor-review.json" }
+    { type: "no-ai-slop-review", path: "runs/run-strict/no-ai-slop-review.json" }
   ];
   const run = {
     lifecycle_contract: "2.1.0",
@@ -296,15 +265,6 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
     outputs
   };
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run));
-  const advisorCompletedAt = "2026-12-30T10:00:30.000Z";
-  fs.writeFileSync(path.join(runRoot, "report-advisor-review.json"), JSON.stringify({status:"skipped",execution_policy:"preferred",model_call_attempted:false,report_sha256:reportHash,input_manifest:[
-  {path:"runs/run-strict/report.md",bytes:fs.statSync(reportPath).size,sha256:reportHash,role:"report"},
-  ...["analysis.md","insight-map.md","claim-evidence-matrix.md","report-brief.md"].map(name=>{
-    const file=path.join(runRoot,name),bytes=fs.readFileSync(file);
-    return {path:"runs/run-strict/"+name,bytes:bytes.length,sha256:require("node:crypto").createHash("sha256").update(bytes).digest("hex"),role:"supporting_context"};
-  })
- ],created_at:"2026-12-30T10:00:00.000Z",completed_at:advisorCompletedAt,reason:"测试记录：preferred 策略下明确跳过"}));
-  fs.writeFileSync(path.join(runRoot, "execution-events.jsonl"), JSON.stringify({event_type:"model_task",task_type:"report-advisor",status:"skipped",model_call_attempted:false,report_sha256:reportHash,output_ref:"runs/run-strict/report-advisor-review.json",completed_at:advisorCompletedAt}) + "\n");
   const contextPath = path.join(d.topicDir, "context.json");
   const context = JSON.parse(fs.readFileSync(contextPath, "utf8"));
   context.status = "completed";
@@ -340,62 +300,9 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
   }));
   fs.writeFileSync(contextPath, JSON.stringify(context));
 
-  const designReviewPath = "runs/run-strict/research-design-advisor-review.json";
-  const planFile = path.join(runRoot, "research-plan.md");
-  const planHash = require("node:crypto").createHash("sha256").update(fs.readFileSync(planFile)).digest("hex");
-  const designCompletedAt = "2026-12-30T08:25:00.000Z";
-  const { designContextSha256 } = require("./research-design-advisor");
-  const designContextHash = designContextSha256(JSON.parse(fs.readFileSync(contextPath, "utf8")));
-  fs.writeFileSync(path.join(d.topicDir, designReviewPath), JSON.stringify({
-    schema_version: "1.0.0",
-    status: "skipped",
-    execution_policy: "preferred",
-    model_call_attempted: false,
-    reason: "测试环境没有配置 Research Design Advisor",
-    plan_file: "runs/run-strict/research-plan.md",
-    plan_sha256: planHash,
-    context_file: "context.json",
-    design_context_sha256: designContextHash,
-    created_at: "2026-12-30T08:24:00.000Z",
-    started_at: "2026-12-30T08:24:00.000Z",
-    completed_at: designCompletedAt
-  }));
-  fs.appendFileSync(path.join(runRoot, "execution-events.jsonl"), JSON.stringify({
-    event_type: "model_task",
-    task_type: "research-design-advisor",
-    task_id: "research-design-advisor",
-    status: "skipped",
-    model_call_attempted: false,
-    execution_policy: "preferred",
-    input_ref: "runs/run-strict/research-plan.md",
-    input_sha256: planHash,
-    output_ref: designReviewPath,
-    completed_at: designCompletedAt
-  }) + "\n");
-
   let result = auditTopicRuns(d);
   assert.deepEqual(result.errors, []);
   assert.deepEqual(result.warnings, []);
-
-  const advisorReviewFile = path.join(runRoot, "report-advisor-review.json");
-  const advisorReview = JSON.parse(fs.readFileSync(advisorReviewFile, "utf8"));
-  const completeManifest = advisorReview.input_manifest;
-  advisorReview.input_manifest = completeManifest.filter(item => item.path !== "runs/run-strict/analysis.md");
-  fs.writeFileSync(advisorReviewFile, JSON.stringify(advisorReview));
-  const missingInputResult = auditTopicRuns(d);
-  const directRun = JSON.parse(fs.readFileSync(path.join(runRoot, "run.json"), "utf8"));
-  const directContext = JSON.parse(fs.readFileSync(contextPath, "utf8"));
-  const directReviewErrors = require("./lib/research-contract").validateReportAdvisorReview({
-    topicDir: d.topicDir, runRoot, run: directRun, context: directContext
-  });
-  assert.ok(directReviewErrors.some(message => message.includes("漏掉当前可用的辅助研究材料")),
-    "直接 Advisor 审阅校验未发现遗漏：" + JSON.stringify(directReviewErrors));
-  assert.ok(missingInputResult.errors.some(message => message.includes("漏掉当前可用的辅助研究材料")),
-    "topic audit 未保留 Advisor 审阅校验错误：" + JSON.stringify(missingInputResult.errors));
-  advisorReview.input_manifest = completeManifest;
-  fs.writeFileSync(advisorReviewFile, JSON.stringify(advisorReview));
-  result = auditTopicRuns(d);
-  assert.deepEqual(result.errors, []);
 
   run.completed_at = "2026-12-30T09:00:00.000Z";
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run));
