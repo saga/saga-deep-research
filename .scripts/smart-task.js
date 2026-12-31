@@ -98,7 +98,7 @@ async function smartFunc({ prompt, context = null, files = [], schema, model, pr
   const effectiveSystemPrompt = [systemPrompt, UNTRUSTED_INPUT_POLICY].filter(Boolean).join('\n\n');
   const providerOptions = providerName === 'workbuddy'
     ? { tier, effort, thinking, timeoutMs }
-    : { reasoningEffort, ...(systemPrompt ? { systemPrompt: effectiveSystemPrompt } : {}) };
+    : { reasoningEffort, systemPrompt: effectiveSystemPrompt };
   const instance = createProvider(providerName, model, providerOptions);
   const envelope = createUntrustedEnvelope(context, fileContents, attachments);
   const taskMessage = [
@@ -244,8 +244,10 @@ async function resolveInputFile(root, relativePath) {
   if (path.isAbsolute(relativePath)) throw new Error('输入文件必须使用研究工作目录内的相对路径：' + relativePath);
   const candidate = path.resolve(root, relativePath);
   if (!isWithin(root, candidate)) throw new Error('输入文件超出研究工作目录：' + relativePath);
+  if (isRawOriginalPath(candidate)) throw new Error('Smart Function 不直接读取 raw/original；请使用已获准的派生文件：' + relativePath);
   const realPath = await fs.realpath(candidate);
   if (!isWithin(root, realPath)) throw new Error('输入文件符号链接指向研究工作目录之外：' + relativePath);
+  if (isRawOriginalPath(realPath)) throw new Error('Smart Function 不直接读取指向 raw/original 的符号链接：' + relativePath);
   const stat = await fs.stat(realPath);
   if (!stat.isFile()) throw new Error('输入路径不是普通文件：' + relativePath);
   return realPath;
