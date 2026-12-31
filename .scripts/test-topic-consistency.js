@@ -74,6 +74,10 @@ test("进行中的严格运行尚未交接时不要求 handoff checkpoint", () =
   ].join("\n")).join("\n\n") + "\n";
   fs.writeFileSync(path.join(runRoot, "research-journal.md"), journal);
 
+  // 旧版 Advisor 审阅文件可以作为历史产物留存，但不再属于运行审计契约。
+  fs.writeFileSync(path.join(runRoot, "report-advisor-review.json"), JSON.stringify({ status: "legacy" }));
+  fs.writeFileSync(path.join(runRoot, "research-design-advisor-review.json"), JSON.stringify({ status: "legacy" }));
+
   const lastCheckpointAt = checkpointTimes[checkpointTimes.length - 1];
   const run = {
     schema_version: "1.0.0",
