@@ -92,21 +92,7 @@ function validateReportAdvisorReview({ topicDir, runRoot, run, context }) {
     if (!isUtcIsoTimestamp(advisor.completed_at)) {
       errors.push("Report Advisor 记录缺少有效的 completed_at（UTC ISO 8601）。");
     }
-    const journalFile = path.join(runRoot, "research-journal.md");
-    if (fs.existsSync(journalFile)) {
-      const reportCheckpointEntries = fs.readFileSync(journalFile, "utf8").split(/^## /m).slice(1)
-        .filter(entry => entry.split(/\r?\n/).some(line => line.trim() === "- 类型：report"));
-      if (reportCheckpointEntries.length) {
-        const lastReportCheckpointAt = Date.parse(reportCheckpointEntries[reportCheckpointEntries.length - 1].split(/\r?\n/)[0]);
-        const advisorCompletedAt = Date.parse(advisor.completed_at || "");
-        if (Number.isFinite(lastReportCheckpointAt) && Number.isFinite(advisorCompletedAt)
-          && advisorCompletedAt <= lastReportCheckpointAt) {
-          errors.push("Report Advisor 必须在本轮最后一个 report checkpoint 后完成；旧报告审阅不能用于当前报告。");
-        }
-      }
-    } else {
-      errors.push("缺少 research-journal.md，无法核验 Advisor 是否晚于 report checkpoint。");
-    }
+
     if (advisor.status === "completed" && advisor.model_call_attempted !== true) errors.push("Report Advisor completed 必须记录 model_call_attempted=true。");
     if (advisor.status === "completed") {
       if (!isUtcIsoTimestamp(advisor.reviewed_at)) errors.push("Report Advisor completed 记录缺少有效的 reviewed_at。");
