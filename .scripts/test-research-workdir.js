@@ -176,7 +176,7 @@ test("complete 命令要求全部 Gate、归档审计和完成 checkpoint",()=>{
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"plan",summary:"计划完成",paths:["runs/run-complete/research-plan.md"],now:new Date("2026-12-30T06:50:00.000Z")});
  const planSha=require("node:crypto").createHash("sha256").update(fs.readFileSync(planFile)).digest("hex");
  const designReviewPath="runs/run-complete/research-design-advisor-review.json";
- const designContextSha=require("./research-design-advisor").designContextSha256(ctx);
+ const designContextSha=require("./research-design-advisor").designContextSha256(JSON.parse(fs.readFileSync(path.join(f.topicDir,"context.json"),"utf8")));
  fs.writeFileSync(path.join(f.topicDir,designReviewPath),JSON.stringify({
   schema_version:"1.0.0",status:"skipped",execution_policy:"preferred",model_call_attempted:false,
   reason:"测试环境未配置独立 Research Design Advisor",
