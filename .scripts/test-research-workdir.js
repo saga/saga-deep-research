@@ -28,7 +28,7 @@ fs.appendFileSync(path.join(f.topicDir,"runs","test-run","execution-events.jsonl
  event_type:"model_task",task_type:"research-design-advisor",task_id:"research-design-advisor",
  status:"skipped",execution_policy:"preferred",input_ref:"runs/test-run/research-plan.md",
  input_sha256:planSha,output_ref:reviewPath,completed_at:"2026-12-28T09:00:30.000Z"
-})+"\\n");
+})+"\n");
 c.execution.gate_reviews=[{gate:"Gate 0",run_id:"test-run",decision:"PASS",reviewed_at:"2026-12-28T09:01:00.000Z"},{gate:"Gate 1",run_id:"test-run",decision:"PASS_WITH_ACTIONS",reviewed_at:"2026-12-28T09:02:00.000Z"}];fs.writeFileSync(p,JSON.stringify(c));r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"plan",runId:"test-run"});assert.equal(r.passed,true,JSON.stringify(r.errors));cleanup(f.repoRoot);});
 test("run:init 创建运行清单、研究日志和执行事件文件",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});const r=initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"2026-12-28-test"});assert.equal(r.passed,true);const root=path.join(f.topicDir,"runs","2026-12-28-test");assert.deepEqual(fs.readdirSync(root),["claim-evidence-matrix.md","decision-log.md","execution-events.jsonl","insight-map.md","research-journal.md","run.json"]);const run=JSON.parse(fs.readFileSync(path.join(root,"run.json"),"utf8"));assert.equal(run.run_id,"2026-12-28-test");assert.equal(run.status,"planned");const c=JSON.parse(fs.readFileSync(path.join(f.topicDir,"context.json"),"utf8"));assert.equal(c.execution.active_run_id,"2026-12-28-test");assert.equal(c.execution.runs.length,1);assert.equal(c.status,"in_progress");cleanup(f.repoRoot);});
 test("research:run:init CLI 自动调用 Smart Function 启动检测",async()=>{
