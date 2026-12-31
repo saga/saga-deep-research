@@ -72,7 +72,7 @@ Workflow 采用 `common-agent-lib/packages/markdown-workflow` 的轻量 Markdown
 - `.scripts/providers/copilot.js`：Smart Function 使用的 Copilot SDK 适配代码。
 - `.scripts/providers/workbuddy.js`：Smart Function 使用的 Workbuddy（`@tencent-ai/agent-sdk`）适配代码，含模型回退链、思考设置与结构化输出处理；不承载通用模型路由规则。
 - `.scripts/provider-model-catalog.js`：独立的 Provider 默认模型目录，供通用档位路由和具体 SDK 适配器共同使用；通用层不得反向加载某个 Provider 的 SDK 实现。
-- `.scripts/research-design-advisor.js` / `.scripts/research-design-advisor-runner.js`：仅在显式启用的计划 checkpoint 执行独立 Power Advisor，持久化发散/收敛建议、模型配对和 findings 处置。
+- `.scripts/smart-task.js`：通过 `advisor-consultation` 提供按需 Advisor 第二意见，复用现有 Provider 路由与审计。
 - `.scripts/extract-office.js`、`.scripts/extract-pdf.js`：文档提取入口，共用文档处理代码。
 - `.scripts/analyze-visual.js`：图片或 PDF 页面视觉分析；PDF 页面由 Poppler 渲染，不执行 OCR。
 - `.scripts/pre-analyze.js`：独立的批量材料预分析、标签生成、Embedding、FTS5/BM25 和混合检索。
@@ -84,7 +84,7 @@ Workflow 采用 `common-agent-lib/packages/markdown-workflow` 的轻量 Markdown
 
 ## 执行边界
 
-调用方 Agent 负责 Deep Research 的研究推进、Gate 调用和报告组织；宿主可通过 `.codebuddy/agents/` 或 `.github/agents/` 的子代理定义选择 Creator 模型。Smart Function 的 Fast / Normal / Power 路由由通用脚本按任务类型和 Provider 模型目录确定，SDK 适配器只负责实际调用。plan / report checkpoint 的 Advisor 只有显式添加 `--advisor-policy preferred` 时才提供第二意见，默认不自动调用；它们不替代 Creator、用户范围确认或 `research-gate` 的独立语义审查。本仓库不引入第二套研究编排运行时。
+调用方 Agent 负责 Deep Research 的研究推进、Gate 调用和报告组织；宿主可通过 `.codebuddy/agents/` 或 `.github/agents/` 的子代理定义选择 Creator 模型。Smart Function 的 Fast / Normal / Power 路由由通用脚本按任务类型和 Provider 模型目录确定，SDK 适配器只负责实际调用。主 LLM 可在模型能力不足、复杂冲突或高影响判断需要独立意见时主动调用 `advisor-consultation`；它复用 `smart:task` 和 Power 路由，不由 checkpoint 自动触发，也不替代 Creator、用户范围确认或 `research-gate` 的独立语义审查。本仓库不引入第二套研究编排运行时。
 
 批量预分析是独立的离线准备工具，由用户显式运行。它只生成本地材料索引，不参与 Deep Research 调度，不会在研究请求中自动运行。Embedding、标签和全文索引写入 `.data/pre-analysis/index.sqlite`。
 

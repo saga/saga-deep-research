@@ -40,12 +40,12 @@
 
 ## 工作流简化补充（2026-12-31）
 
-- [x] Research Design Advisor / Report Advisor 改为按需第二意见；只有 plan/report checkpoint 显式传入 `--advisor-policy preferred` 才调用，默认流程不增加 Power 模型调用或 disposition 处置表。
+- [x] Advisor 统一为现有 `smart:task` 的 `advisor-consultation`；主 LLM 自主判断是否调用，固定路由到独立 Power 模型，不再绑定 plan/report checkpoint，也不创建独立 Runner 或 disposition 文件。
 - [x] Gate 0–5 保持每轮必需；Gate 0/1、Gate 2/3 可在同一次审查会话完成，但分别记录决策。Gate 6 改为条件性审查，普通单轮研究可在 handoff 记录结束理由。
 - [x] 去掉 Creator 八项 no-ai-slop 语义自评 JSON 的必需性；保留 eval.md 编辑清单、确定性扫描和报告 SHA 绑定，Gate 5 负责最终语义审查。
 - [x] 报告阶段统一执行 report-quality、引用和跨文件一致性检查；delivery/complete 只复核 SHA 与产物状态，不重复扫描未变化的报告与来源索引。
 - [x] 原始搜索响应与来源正文仍须取得后立即落盘；checkpoint 改为按批次、阶段边界、重大判断和上下文交接执行。
 - [x] 保留历史 Advisor 记录、Gate 6 记录和旧运行文件，不迁移或改写历史审计数据。
-- [ ] 简化后 CI / 全仓 Gate 验证结果待提交后记录；活动研究运行缺少 handoff 时按真实状态报告，不人为伪造完成记录。
+- [ ] 动态 Advisor 改造后的 CI / 全仓 Gate 验证结果待提交后记录；活动研究运行缺少 handoff 时按真实状态报告，不人为伪造完成记录。
 
 简化原则：删除重复工作，不删除必要证据。Source ID、原始材料持久化、Claim-Evidence Matrix、反证/替代解释、Gate 5 独立语义审核、报告 SHA 绑定及路径安全检查继续保留。

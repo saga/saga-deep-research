@@ -122,6 +122,11 @@ test('Advisor consultation 在需要时使用独立 Power 模型并记录原因�
   assert.equal(record.executor_model, 'claude-sonnet-5.6');
   assert.equal(record.model_pair.advisorModel, 'minimax-m4');
   assert.equal(record.independence, 'different-provider-different-model');
+  const events = (await fs.readFile(path.join(runRoot, 'execution-events.jsonl'), 'utf8')).trim().split(/\r?\n/).map(JSON.parse);
+  assert.equal(events[0].task_type, 'advisor-consultation');
+  assert.equal(events[0].consultation_reason, input.advisor_reason);
+  assert.equal(events[0].executor_model, 'claude-sonnet-5.6');
+  assert.equal(events[0].model_pair.advisorModel, 'minimax-m4');
 });
 
 test('Advisor consultation 不允许缺少 Executor 身份或降低 Power 档位', async () => {
@@ -129,6 +134,7 @@ test('Advisor consultation 不允许缺少 Executor 身份或降低 Power 档位
   const inputPath = path.join(root, 'analysis/input.json');
   const input = JSON.parse(await fs.readFile(inputPath, 'utf8'));
   input.task_type = 'advisor-consultation';
+  delete input.provider;
   input.advisor_reason = '复杂分析需要第二意见。';
   input.executor = { provider: 'workbuddy', model: 'claude-sonnet-5.6' };
   input.tier = 'normal';

@@ -10,7 +10,7 @@
 |---|---|---|
 | **Fast / Flash** | 目标明确、步骤有限、重复量大、错误容易检测和纠正 | 查询词扩展、来源初筛、元数据抽取、结构化提取、批量短摘要 |
 | **Normal** | 需要多步理解和判断，但问题、证据与输出要求明确 | 单来源分析、Claim-Evidence 初筛、覆盖缺口分析、普通资料比较 |
-| **Power / Powerful** | 高歧义、高不确定性、多方向综合、创新探索、重大证据冲突或高影响决策 | 研究问题挑战、方向扩展、跨来源综合、复杂证据分析、正式报告 Advisor |
+| **Power / Powerful** | 高歧义、高不确定性、多方向综合、创新探索、重大证据冲突或高影响决策 | 研究问题挑战、方向扩展、跨来源综合、复杂证据分析、必要时的 Advisor 咨询 |
 
 ## 各阶段的默认模型分配
 
@@ -21,7 +21,7 @@
 | 单来源分析、证据关系初筛 | Normal | 提出解释、支持/反驳候选和缺口候选 | 回到原文判断证据是否成立 |
 | 研究问题挑战、方向扩展 | Power | 独立提出遗漏、反方观点和替代路径 | 决定是否调整研究范围与计划 |
 | 跨来源综合 | Power | 提供独立综合草案和反证候选 | 负责证据裁决、洞察和最终结论 |
-| 正式报告 Advisor | Power | 独立审阅报告并输出结构化 findings | 核实问题、决定修订和记录取舍 |
+| Advisor 咨询 | Power | 对当前 Executor 无法可靠解决的问题提供独立第二意见 | 核实建议、决定是否采纳并记录重要取舍 |
 | Gate 0–5（Gate 6 条件启用） | Power 级独立语义审查 | 可提供挑战意见，但不是 Gate 决定 | Gate Agent 必须独立检查原始证据并签发决定 |
 
 Smart Function 是主 Agent 调用的受限子任务执行器，不负责整个研究生命周期。它的输入、输出、模型档位和调用结果均需落盘；不把一份长任务交给子模型后就把结果当成事实。
@@ -45,26 +45,19 @@ Smart Function 是主 Agent 调用的受限子任务执行器，不负责整个�
 
 - Fast：`search-query-expansion`、`source-screening`、`metadata-extraction`、`structured-extraction`。
 - Normal：`source-analysis`、`claim-evidence-triage`、`coverage-triage`。
-- Power：`research-question-challenge`、`research-direction-expansion`、`cross-source-synthesis`、`report-advisor`。
+- Power：`research-question-challenge`、`research-direction-expansion`、`cross-source-synthesis`、`advisor-consultation`。
 
 任务可显式覆盖 tier / model，但输出记录必须同时保存所选 provider、请求档位、请求模型、候选模型和路由来源。WorkBuddy 使用其 Provider 支持的档位模型链；Copilot 使用 `COPILOT_FAST_MODEL`、`COPILOT_NORMAL_MODEL`、`COPILOT_POWER_MODEL`，未配置分档模型时才使用 `COPILOT_MODEL`。
 
 Smart Function 调用必须带明确的 `execution_policy`、`data_policy` 和 JSON 输出契约。所有结果先作为模型建议处理，不直接作为已核实事实。数据为 `local-only` 时不探测、不调用、不自动回退到其他远程模型。
 
-## 研究设计 Advisor
+## 动态 Advisor 咨询
 
-Research Design Advisor 是可选的 Power 第二意见；只有在 `plan` checkpoint 显式添加 `--advisor-policy preferred` 时，对已落盘的研究计划和简报执行发散—收敛审查。普通研究默认由主流程和 Gate 0/1 完成设计审查，不为每轮增加额外调用。
+Advisor 是主 LLM 自主选择的能力，不绑定 plan 或 report 阶段。当前模型能可靠完成的任务不需要额外调用；当 Executor 的档位不足、多个解释无法区分、证据冲突影响核心结论、复杂因果链存在推理盲点，或高影响判断需要独立第二意见时，可以调用 `advisor-consultation`。
 
-- 发散：检查遗漏方向、替代假设、反例、失败案例和适用边界。
-- 收敛：区分核心/支持/探索/暂缓方向，识别重叠，明确证据策略、成功标准和停止条件。
-- Advisor 不改变用户确认范围、不执行研究、不修改计划、不签发 Gate。Creator 逐项核实 findings 后决定是否修改；计划修改后重新执行 plan checkpoint。
-- 默认每轮最多三次 Power 调用（`RESEARCH_ADVISOR_MAX_CALLS_PER_RUN` 可配置为 1–10）；相同计划与设计上下文会复用完成结果。
-- Research Design Advisor 优先使用 `RESEARCH_ADVISOR_*` 配置，未设置时兼容复用 `REPORT_ADVISOR_*` 的模型配对与 Power 参数。数据策略缺失或 `local-only` 时不外发。
-## 正式报告 Advisor
+Advisor 固定使用 Power。调用输入必须包含当前 Executor 的真实 Provider 和模型标识；Advisor 使用不同模型，默认沿用当前 preflight 选定的 Provider 与 Power 模型。需要改变 Provider 或模型时，可配置 `ADVISOR_PROVIDER` / `ADVISOR_MODEL`。不能确认 Executor 模型身份、无法获得不同模型、数据策略不允许外发或客户端不可用时，不要伪造调用。
 
-Report Advisor 是可选的 Power 第二意见；只有在 `report` checkpoint 显式添加 `--advisor-policy preferred` 时才触发。启用时使用启动检测选择的 Smart Function 客户端，并必须指定与 Creator 实际 Worker 不同的模型（同一 Provider 时必须是不同模型）。宿主需提供真实的 `REPORT_ADVISOR_WORKER_PROVIDER` 和 `REPORT_ADVISOR_WORKER_MODEL`；不允许使用 `auto` 或猜测当前模型。启用时还必须配置 `REPORT_ADVISOR_DATA_POLICY`；未配置或为 local-only 时不发送材料。
-
-Advisor 只返回带位置和依据的 findings，不改报告、不调用业务工具、不签发 Gate。Creator 必须将 findings 逐项处置到 `report-advisor-disposition.json`，记录 accepted/rejected、理由和时间；报告修改后重新执行 no-ai-slop、引用和结构检查，再次 report checkpoint，Advisor 自动审阅新 SHA，最后交独立 Gate 5。Gate 会校验调用事件、报告哈希、模型档位和处置记录。
+Advisor 读取调用方明确提供的必要上下文，在独立会话中分析并返回建议；不继承完整对话历史、不使用业务工具、不执行研究、不修改文件、不决定用户范围、不签发 Gate。Executor 核实重要 finding，决定是否采纳，并把重要决定写入现有 `decision-log.md`。不要求额外 disposition 文件；Gate 0–5 不依赖 Advisor 是否运行，仍独立回到原始证据作出决定。
 
 ## 动态升级条件
 

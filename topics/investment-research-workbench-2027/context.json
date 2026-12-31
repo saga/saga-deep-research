@@ -652,12 +652,11 @@
     }
   },
   "handoff": {
-    "current_summary": "报告中的主观评分加权排名已经全部删除，改为有条件的定性选型；报告质量、引用、确定性 no-ai-slop、报告专属回归在 CI #152 通过。八项语义自检与当前 report SHA-256 绑定，但属于 same-model-self-review，不是独立 Gate。Advisor 代码已实现且单元测试通过，实际 Advisor 调用与新 Gate 5 尚未执行。",
+    "current_summary": "报告中的主观评分加权排名已经全部删除，改为有条件的定性选型；报告质量、引用与确定性 no-ai-slop 已有历史 CI 结果。旧版 Research Design / Report Advisor Runner 已由统一的动态 advisor-consultation 能力替代；独立 Gate 5 仍需按原研究记录单独完成。",
     "next_actions": [
-      "由宿主显式提供 Creator 实际 REPORT_ADVISOR_WORKER_PROVIDER 和 REPORT_ADVISOR_WORKER_MODEL；仓库脚本无法自行读取宿主当前模型",
-      "确认本次报告材料可使用 public-research-material 外发，或显式取得 user-approved-external-processing 批准；local-only 时保持不调用",
-      "在目标运行时执行 report:advisor，审阅模型配对与实际 provider/model 记录，逐条核验 findings 并记录采纳/拒绝理由",
-      "根据 Advisor 发现修订报告；如报告改动，重新生成八项语义自检、报告哈希、no-ai-slop 记录与 report checkpoint",
+      "若当前 Executor 对报告中的复杂冲突或高影响结论无法可靠判断，且外发策略允许，按需调用 smart:task 的 advisor-consultation；输入需携带真实 Executor provider/model 与调用原因",
+      "核实 Advisor 的重要 findings，回到来源检查；把实质采纳/拒绝及理由写入现有 decision-log.md，不创建独立 disposition 文件",
+      "如根据核验结果修改报告，重新运行 no-ai-slop 确定性扫描、刷新报告 SHA 记录与 report checkpoint",
       "由独立上下文/不同模型重新执行 Gate 5，重新核对原始证据、报告内容和 SHA-256；通过后再执行 Gate 6 与交付收尾"
     ],
     "open_questions": [
@@ -665,7 +664,7 @@
       "现有 Snowflake 使用深度与前端工程团队规模（决定 A_plus 自建外壳的成本与节奏）",
       "2027 年是否要求跨外部宿主分发、机构是否依赖 ZDR 合规条款",
       "客户实际采购、前端维护、人力投入与任务质量数据尚未获得；当前不能声称某一种宿主方案 TCO 更低。",
-      "Advisor 当前缺少宿主显式传入的 Worker provider/model 元数据；需要用户/宿主运行环境填充，不可由仓库脚本猜测。",
+      "目标运行时能否提供真实 Executor provider/model 标识，以及对应 Power Provider 是否可用，需在实际调用时确认。",
       "Advisor 输入的数据策略和外发授权尚未在目标运行时确认；未确认前不实际发送报告。"
     ],
     "current_run_id": "2026-12-30-r2",

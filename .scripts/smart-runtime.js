@@ -116,8 +116,11 @@ function resolveAdvisorConfiguration(prefix, env = process.env, runtimeProfile =
   }
 
   let advisorModel = String(env[key("MODEL")] || "").trim();
-  const defaultRoute = resolveModelRoute(provider, "power", env);
-  if (!advisorModel) advisorModel = defaultRoute.requestedModel;
+  if (!advisorModel) {
+    const configuredPowerModel = String(env[provider === "workbuddy" ? "WORKBUDDY_POWER_MODEL" : "COPILOT_POWER_MODEL"] || "").trim();
+    const catalogPowerModel = defaultModelsFor(provider, "power")[0] || "";
+    advisorModel = configuredPowerModel || catalogPowerModel;
+  }
   if (!advisorModel || advisorModel.toLowerCase() === "auto") {
     return { available: false, reason: "Advisor 必须指定可识别的 Power 模型，不能使用 auto。" };
   }

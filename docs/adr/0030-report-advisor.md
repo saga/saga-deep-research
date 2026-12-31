@@ -1,6 +1,6 @@
 # ADR-0030：正式研究报告使用独立 Report Advisor
 
-- 状态：已采纳
+- 状态：已由 ADR-0035 替代（保留历史决策记录）
 - 日期：2026-12-30
 - 关联：Deep Research、Smart Function、Research Gate、no-ai-slop
 

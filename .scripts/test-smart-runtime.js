@@ -55,6 +55,7 @@ test('Advisor 从主 LLM 提供的实际模型身份路由到不同的 Power 模
   const profile = { selected_provider: 'workbuddy' };
   const config = resolveAdvisorConfiguration('ADVISOR', {
     SMART_FUNC_PROVIDER: 'auto',
+    WORKBUDDY_MODEL: 'kimi-k3.2-flash',
   }, profile, { provider: 'workbuddy', model: 'kimi-k3.2-flash' });
   assert.equal(config.available, true);
   assert.equal(config.provider, 'workbuddy');

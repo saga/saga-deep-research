@@ -43,7 +43,7 @@ description: 以声明式研究工作流组织复杂研究，协调研究设计�
 
 ## Smart Function 条件调用
 
-Smart Function 通过 `research:run:init` 自动执行的 `smart:preflight`、`smart:task` 提供可审计的子 Agent 能力；Research Design Advisor / Report Advisor 仅在 plan/report checkpoint 显式传入 `--advisor-policy preferred` 时按需调用。启动检测只发送固定短提示，不发送研究资料；检测结果供本轮所有 Smart Function 子任务复用。每个子任务仍须有明确输入、数据策略、模型档位和可验证 JSON 输出。
+Smart Function 通过 `research:run:init` 自动执行的 `smart:preflight`、`smart:task` 提供可审计的子 Agent 能力。Advisor 不是固定研究阶段：主 Agent 根据当前模型档位、任务难度、不确定性和错误影响，自主决定是否通过 `advisor-consultation` 请求独立 Power 第二意见。启动检测只发送固定短提示，不发送研究资料；检测结果供本轮所有 Smart Function 子任务复用。每个子任务仍须有明确输入、数据策略和可验证 JSON 输出。
 
 ### 允许调用的情况
 
@@ -51,7 +51,7 @@ Smart Function 通过 `research:run:init` 自动执行的 `smart:preflight`、`s
 
 - Fast：搜索词扩展、批量来源初筛、元数据提取和结构化字段提取；
 - Normal：单来源分析、Claim-Evidence 关系初筛、资料比较和研究覆盖缺口分析；
-- Power：研究问题挑战、研究方向扩展、寻找反方解释、跨来源综合草案和正式报告 Advisor；
+- Power：研究问题挑战、研究方向扩展、寻找反方解释、跨来源综合草案；必要时通过 Advisor 获得独立第二意见；
 - 输入边界明确，输出字段和判定标签可以在调用前定义；
 - 错误容易通过原文抽查、规则校验或主 Agent 复核发现；
 - 使用的数据是公开研究材料，或用户明确批准发送给所配置的外部模型；
@@ -68,8 +68,8 @@ Smart Function 通过 `research:run:init` 自动执行的 `smart:preflight`、`s
 ### 调用策略和持久化
 
 1. 持续性研究执行 `npm run research:run:init -- <研究目录> --run <run-id>` 时，CLI 会在创建 run.json 后自动执行客户端 preflight；正常流程不再手动重复调用 `smart:preflight`。检测只发起固定短模型请求，不发送主题或研究材料；默认先测 CodeBuddy CLI / WorkBuddy Agent SDK，再测 Microsoft Copilot SDK。能力结果写入用户目录全局记录、本轮 `smart-function-preflight.json`、`execution-events.jsonl` 和 `run.json.outputs`，有效期六小时。数据策略为 `local-only` 时，必须在 run:init 命令追加 `--local-only`。单次轻量查询无需检测。
-2. 在研究运行目录下创建每项任务独立的输入和输出文件，例如 `runs/<run-id>/analysis/smart-tasks/source-screening.input.json` 与对应的 output.json；不得写入 raw/original。输入 JSON 必须包含 version=1、task_id、task_type、execution_policy、data_policy、prompt、context 或 files，以及 output_contract.required_keys。task_type 支持 search-query-expansion、source-screening、metadata-extraction、structured-extraction、source-analysis、claim-evidence-triage、coverage-triage、research-question-challenge、research-direction-expansion 和 cross-source-synthesis。
-3. 默认模型档位按任务类型选择：Fast 处理搜索扩展、来源筛选和字段提取；Normal 处理单来源分析、证据关系初筛和覆盖缺口；Power 处理研究问题挑战、方向扩展、反方解释和跨来源综合草案。任务可显式覆盖 tier/model，但必须在输出记录中保留实际选择的客户端、请求档位、请求模型、模型候选和路由来源。Advisor 固定使用 Power。
+2. 在研究运行目录下创建每项任务独立的输入和输出文件，例如 `runs/<run-id>/analysis/smart-tasks/source-screening.input.json` 与对应的 output.json；不得写入 raw/original。输入 JSON 必须包含 version=1、task_id、task_type、execution_policy、data_policy、prompt、context 或 files，以及 output_contract.required_keys。task_type 支持 search-query-expansion、source-screening、metadata-extraction、structured-extraction、source-analysis、claim-evidence-triage、coverage-triage、research-question-challenge、research-direction-expansion、cross-source-synthesis 和 advisor-consultation。
+3. 默认模型档位按任务类型选择：Fast 处理搜索扩展、来源筛选和字段提取；Normal 处理单来源分析、证据关系初筛和覆盖缺口；Power 处理研究问题挑战、方向扩展、反方解释和跨来源综合草案。Advisor 咨询固定使用 Power，不允许任务输入降低档位。任务输出记录实际 Provider、模型、模型候选和路由来源。
 4. execution_policy 采用三种值：
    - preferred：允许调用；调用失败时记录失败产物，主 Agent 回退到自身处理或交由适当子代理，不把失败伪装成成功。
    - required：用户明确要求必须使用 Smart Function；不可用、认证失败或输出不合格时，当前子任务标记 BLOCKED，不得静默改用其他模型。
@@ -82,16 +82,19 @@ Smart Function 通过 `research:run:init` 自动执行的 `smart:preflight`、`s
 
 Smart Function 的输出不是独立审核，不得作为 Gate 决策的唯一依据。preferred 失败后可由宿主 Agent 接续；required 失败必须如实阻塞。详细格式见 docs/smart-function.md。
 
-## 可选的独立 Advisor 第二意见
+## 动态 Advisor 咨询
 
-Research Design Advisor 和 Report Advisor 是可选的 Power 第二意见，不是每轮研究的默认步骤，也不替代 Gate。普通研究由 Creator 完成发散/收敛和报告初稿，Gate 0/1 审查研究设计，Gate 5 独立审查最终报告。
+Advisor 是主 Agent 可按需调用的能力，不是 plan/report checkpoint 的固定步骤。当前 Executor 能可靠完成的普通任务不调用；当模型档位不足、研究方向有多个合理选择、关键来源冲突无法解释、复杂因果推理出现盲点、核心假设被新证据推翻，或高影响结论需要独立第二意见时，主 Agent 可以调用。
 
-仅在战略方向存在争议、研究范围复杂或用户明确要求第二意见时，在相应 checkpoint 显式追加 `--advisor-policy preferred`：
-- plan：对已落盘的简报和研究计划挑战遗漏方向、替代假设、反例、范围重叠和停止条件。
-- report：对当前 report.md、report-brief.md 和 claim-evidence-matrix.md 提供独立 findings。
-- 启用时保留原有的 Provider/模型配对、数据策略、输入 SHA、raw/original 禁止外发和 findings 处置检查。
-- preferred 调用不可用或失败时记录 skipped/failed 原因，由主流程继续；只有用户明确要求必须调用时才使用 required，失败即 BLOCKED。
-- Advisor 不写报告、不签发 Gate；Gate Agent 必须独立回到原始证据和报告审查。
+调用时：
+- 使用现有 `smart:task`，task_type 为 `advisor-consultation`；不创建另一套 Runtime、Runner、Tool Registry 或阶段调度器。
+- 输入必须提供 `advisor_reason`、Executor 的真实 `executor.provider` / `executor.model`、需要顾问分析的问题，以及必要的 `context` / `files`。
+- Advisor 固定使用 Power，且模型标识必须与 Executor 不同。默认复用本轮 preflight 选定的 Provider 和该 Provider 的 Power 路由；只有有明确需要时才通过 `ADVISOR_PROVIDER` / `ADVISOR_MODEL` 覆盖。
+- 仅发送完成咨询所需的研究材料；遵守 `data_policy`，不得发送 `raw/original`、敏感或未获批准外发的材料。
+- Advisor 在独立会话中只返回建议，不搜索、不调用业务工具、不修改研究文件、不确认用户范围、不签发 Gate。Executor 必须核验重要建议，并把采纳/拒绝及理由写入现有 `decision-log.md`。
+- 调用原因、输入/输出哈希、Executor/Advisor 模型配对和结果写入现有任务记录与 `execution-events.jsonl`。不调用时不创建 Advisor 文件或 skipped 事件。
+
+Gate 0–5 仍独立执行；Gate 不要求 Advisor 调用、记录或 disposition，也不因 Advisor 建议自动放行。Advisor 输出不能代替原始来源核验和最终判断。
 
 ## 运行状态与全项目审计
 
@@ -178,13 +181,13 @@ objective: 将宽泛主题转化为可调查的问题、边界、互补方向和
 
 ### 执行要求
 
-形成简明研究简报，至少明确核心问题、研究用途、研究范围、时间/地域边界、关键定义、用户约束和预期交付物。先由 Creator 做第一轮发散，覆盖不同参与者、系统层次、时间、利益关系、替代方案、失败案例和反面视角，再形成待挑战的粗略收敛方向。不要立刻把这些初步方向当成最终计划，也不要重复调用 `research-question-challenge` / `research-direction-expansion` 来做同一轮审查。需要更强第二意见时，可在 plan checkpoint 显式启用 Research Design Advisor；默认由 Gate 0/1 独立审核研究问题、方向和范围。
+形成简明研究简报，至少明确核心问题、研究用途、研究范围、时间/地域边界、关键定义、用户约束和预期交付物。先由 Creator 做第一轮发散，覆盖不同参与者、系统层次、时间、利益关系、替代方案、失败案例和反面视角，再形成待挑战的粗略收敛方向。不要立刻把这些初步方向当成最终计划，也不要重复调用 `research-question-challenge` / `research-direction-expansion` 来做同一轮审查。当研究问题、竞争性方向或范围取舍对研究结果影响较大，且当前模型难以充分挑战时，主 Agent 可在完成初步计划后调用 advisor-consultation；默认由 Gate 0/1 独立审核研究问题、方向和范围。
 
 按需读取 `references/research-design.md`。研究计划必须显式解释参照对象的含义：分别判断用户是在参考其产品形态/交互/工作流、把它作为实际运行外壳，还是复用其协议/API/资产；同一个产品可以对应多个层次，但不得未经说明将“参考产品形态”替换成“必须由该产品原生承载”。对产品能力作否定判断前，先检查本地 knowledgebase、产品自身官网/帮助中心/开发者文档及可用的官方文档目录（如 `llms.txt`、`.well-known/search`）；渠道伙伴文档只能证明其自身渠道或集成能力，不能代表产品整体能力。涉及核心选择的关键来源，必须同时记录其支持能力和限制/前提，或明确标记尚未查证的另一面。
 
 例如，用户说“参考 Claude/豆包的工作台交互和插件组织方式”，可将它们作为产品形态参照，同时另行设计自有运行时；不能据此自动推导“系统必须运行在 Claude/豆包内部”或“必须兼容其某个协议”。只有用户明确要求将其作为宿主，才把宿主能力和协议兼容列为硬约束。
 
-进入 research_design 后，执行 `npm run research:run:init -- <研究工作目录> --run <run-id>`；该命令创建 `run.json`、登记 `active_run_id` 后，会自动执行 Smart Function 客户端检测，并将结果写入本轮 `smart-function-preflight.json`、`execution-events.jsonl` 和 `run.json.outputs`。正常情况下不再单独调用 `smart:preflight`。若本轮数据策略为 `local-only`，必须在 run:init 命令上追加 `--local-only`；不得通过启动检测外发研究材料。若两个客户端均不可用，记录结果后由主 Agent 继续，不阻断研究。只有重新检测或手动恢复时才单独执行 `smart:preflight`。将研究简报与初步方向写入 `context.json` 和本轮 `research-plan.md`，随后执行 `research:checkpoint -- <研究工作目录> --run <run-id> --type plan --summary ... --path runs/<run-id>/smart-function-preflight.json --path runs/<run-id>/research-plan.md`。该 plan checkpoint 默认不调用 Advisor。只有显式添加 `--advisor-policy preferred` 时，才对计划执行独立发散—收敛审查并生成 review/disposition 记录；Creator 必须核实 findings。Advisor 未启用时无需 Advisor 文件或额外模型调用。Gate 0 与 Gate 1 在 plan checkpoint 后执行（可在同一次审查中完成，但必须分别记录决策），独立审核研究问题、方向和范围。两个 Gate 均放行后，才执行 `npm run gate:research -- plan <研究工作目录> --run <run-id>`，通过后方可进入资料搜集。
+进入 research_design 后，执行 `npm run research:run:init -- <研究工作目录> --run <run-id>`；该命令创建 `run.json`、登记 `active_run_id` 后，会自动执行 Smart Function 客户端检测，并将结果写入本轮 `smart-function-preflight.json`、`execution-events.jsonl` 和 `run.json.outputs`。正常情况下不再单独调用 `smart:preflight`。若本轮数据策略为 `local-only`，必须在 run:init 命令上追加 `--local-only`；不得通过启动检测外发研究材料。若两个客户端均不可用，记录结果后由主 Agent 继续，不阻断研究。只有重新检测或手动恢复时才单独执行 `smart:preflight`。将研究简报与初步方向写入 `context.json` 和本轮 `research-plan.md`，随后执行 `research:checkpoint -- <研究工作目录> --run <run-id> --type plan --summary ... --path runs/<run-id>/smart-function-preflight.json --path runs/<run-id>/research-plan.md`。plan checkpoint 只登记已经落盘的研究计划，不负责触发 Advisor。若当前模型对方向发散、竞争假设或范围收敛缺乏把握，主 Agent 可通过现有 smart:task 调用 advisor-consultation；不调用时无需 Advisor 文件或额外模型请求。Gate 0 与 Gate 1 在 plan checkpoint 后执行（可在同一次审查中完成，但必须分别记录决策），独立审核研究问题、方向和范围。两个 Gate 均放行后，才执行 `npm run gate:research -- plan <研究工作目录> --run <run-id>`，通过后方可进入资料搜集。
 
 - ready -> scope_confirmation
 - revise -> research_design
@@ -255,7 +258,7 @@ objective: 围绕研究问题组织发现，形成报告，并从报告中提取
 1. 运行一次确定性扫描并生成当前报告 SHA 记录：
    `npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --record <研究工作目录>/runs/<run-id>/no-ai-slop-review.json`
    eval.md 仅作为编辑清单，不再要求八项语义自评 JSON；报告语义由 Gate 5 独立审核。
-2. 执行 report checkpoint，登记 report.md 和 no-ai-slop-review.json。需要第二意见时才显式添加 `--advisor-policy preferred`；默认不触发 Report Advisor。
+2. 执行 report checkpoint，登记 report.md 和 no-ai-slop-review.json。如报告中出现难以解释的证据冲突、复杂因果链或高影响结论，主 Agent 可按需调用同一个 advisor-consultation task；普通报告不自动调用。
 3. `gate:research -- report` 统一执行报告质量、引用和跨文件一致性确定性检查；不再在同一阶段手工重复运行 check:citations 和 check:topic。
 4. Gate 5 独立审查报告的论证、证据、反证、替代解释、限制和表达质量。Gate 5 要求改稿，或报告后续有任何变化时，重新运行一次确定性扫描、更新 SHA 记录与 report checkpoint，再重新取得 Gate 5 放行。
 

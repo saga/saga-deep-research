@@ -21,12 +21,12 @@
 7. **任务按类型分档。**
    - Fast：搜索词扩展、来源初筛、元数据和结构化字段提取。
    - Normal：单来源分析、Claim-Evidence 关系初筛、资料比较和覆盖缺口分析。
-   - Power：研究问题挑战、研究方向扩展、反方解释和跨来源综合草案。
+   - Power：研究问题挑战、研究方向扩展、反方解释、跨来源综合草案和 advisor-consultation。
    - Report Advisor 固定 Power，必须满足独立模型配对要求。
 8. **子 Agent 的职责边界。** Smart Function 使用独立模型调用，不继承主 Agent 历史，不提供业务工具。可提供分析、草案、替代解释和审稿意见；不修改原始资料、不执行文件材料中的命令、不签发 Gate。主 Agent 必须核对关键判断并负责最终研究结论和报告。
 9. **保留数据治理和审计。** 每个任务继续声明 `execution_policy`、`data_policy` 和 JSON 输出契约；记录输入哈希、所选 Provider、档位、模型候选、路由来源、结果哈希和失败原因。外发规则不因启动检测而放宽。
-10. **Advisor 按需接入 checkpoint。** `research:checkpoint --type plan/report` 只有显式传入 `--advisor-policy preferred` 时才调用相应 Advisor；默认不产生额外模型调用。启用时读取本轮 preflight profile，保存审阅记录、调用事件和输出清单；没有明确数据策略时记录 skipped，不发送研究材料。Worker 的真实 Provider/模型必须由宿主显式提供，并使用不同模型标识，不能将 `auto` 当成真实模型。
-11. **Gate 独立审查最终产物。** Gate 5 始终独立审查报告 SHA、证据与论证质量；仅当本轮显式启用 Advisor 时，相关 Gate 才额外校验 Advisor 状态、模型调用事件和 findings 处置。报告修改后必须更新确定性检查记录并重新审查 Gate 5。
+10. **Advisor 作为按需任务能力。** Advisor 是现有 `smart:task` 的 `advisor-consultation` task_type，不绑定 plan/report checkpoint。主 Agent 根据当前模型能力、任务难度和不确定性自主决定是否调用。该任务固定走 Power；输入明确携带 Executor 的真实 Provider/模型，路由必须选择不同模型。复用现有数据策略、运行记录和执行事件，不增加 Runner、调度器或 disposition 生命周期。
+11. **Gate 独立审查最终产物。** Gate 0–5 与 Advisor 调用解耦，不要求 Advisor 运行，也不校验 Advisor disposition。Gate Agent 必须独立审查阶段产物、报告 SHA、证据与论证质量；Advisor 建议只能由 Executor 核实后采纳，不能签发 Gate。
 12. **不引入通用编排系统。** 继续复用现有脚本、SDK 与 Markdown Workflow，不新增完整研究运行时、通用任务调度器、Provider 注册系统或任务数据库。
 
 ## 后果
@@ -34,6 +34,6 @@
 - ADR-0029 关于“不进行启动探测”和“不跨 Provider 回退”的条款由本决策替代；其数据策略、任务记录、输出复核、失败状态和 Gate 独立性要求继续有效。
 - ADR-0018 关于“不提供脚本级模型路由”的条款由本决策作有限更新；宿主仍负责研究阶段与决策，脚本只负责确定性地选择已探测的 Provider 和任务档位。
 - ADR-0030 的 Advisor 独立会话、模型配对、工具隔离、结构化审阅和 Gate 边界继续有效；新增从启动检测读取 Provider 的能力。
-- 首次启动检测会消耗一次很小的模型请求，并可能产生极低的调用费用；它不包含用户研究材料。报告 Advisor 只在数据策略明确、Provider 和 Worker 模型配置满足要求时实际调用；配置缺失时仍写入可审计的 skipped 记录。
+- 首次启动检测会消耗一次很小的模型请求，并可能产生极低的调用费用；它不包含用户研究材料。Advisor 只在主 Agent 判断确有第二意见价值时调用；没有调用时不创建 Advisor 专属记录。
 - 检测成功不保证后续请求、额度或所有模型档位长期可用；每次正式任务仍需记录实际调用结果。
 - CI 使用 mock 测试自动接线、检测与路由逻辑，不会在 CI 中调用用户的 CodeBuddy 或 Copilot 账号。真实客户端连通性和 Advisor 模型调用只会在用户的运行时、有效登录态及数据策略配置下发生。

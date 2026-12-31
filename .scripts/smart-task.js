@@ -259,6 +259,9 @@ function validateInput(input) {
     if (input.provider !== undefined || input.model !== undefined) {
       throw new Error('Advisor Provider/模型由 ADVISOR_* 配置与 Power 路由决定，不接受任务输入覆盖。');
     }
+    if (input.effort !== undefined || input.thinking !== undefined) {
+      throw new Error('Advisor effort/thinking 由 Power 路由统一决定，不接受任务输入覆盖。');
+    }
   }
   assertPlainObject(input.output_contract, 'output_contract');
   const required = input.output_contract.required_keys;
@@ -347,6 +350,8 @@ async function resolveTaskRoute(workdir, options, input, env = process.env) {
       profileCheckedAt: profileResult.available ? profileResult.profile.checked_at : null,
       workerProvider: advisor.workerProvider,
       workerModel: advisor.workerModel,
+      effort: advisor.effort,
+      reasoningEffort: advisor.reasoningEffort,
       modelPair: advisor.modelPair,
       independence: advisor.independence,
     };
@@ -554,8 +559,8 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
       model: route.model || undefined,
       timeoutMs: input.timeout_ms,
       tier: route.tier,
-      effort: input.effort || route.effort || undefined,
-      thinking: input.thinking || route.thinking || undefined,
+      effort: input.task_type === 'advisor-consultation' ? route.effort : input.effort || route.effort || undefined,
+      thinking: input.task_type === 'advisor-consultation' ? route.thinking : input.thinking || route.thinking || undefined,
       reasoningEffort: route.reasoningEffort || undefined,
       schema: input.task_type === 'advisor-consultation' ? ADVISOR_SCHEMA : undefined,
     });
