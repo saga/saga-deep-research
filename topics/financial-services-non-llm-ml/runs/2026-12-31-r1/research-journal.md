@@ -96,3 +96,8 @@
 - 摘要：Gate 5 返工：补 S17/S58 反证、S28/S29 压缩分支、S18/S31 排除理由，修正 11 项 Minor 归因并更新 no-ai-slop 语义自检
 - 文件：runs/2026-12-31-r1/report.md、runs/2026-12-31-r1/no-ai-slop-review.json、runs/2026-12-31-r1/no-ai-slop-eval.json
 - 记录方式：research:checkpoint
+## 2026-12-31T07:30:17.239Z
+- 类型：report
+- 摘要：Gate 5 复审 N1-N4 收尾：S51 拦截效果删除、S17 改 h=2、S19 截距/PSI 表述精确化、§1 表头与边界段对齐；最终报告哈希 dc1128e70597
+- 文件：runs/2026-12-31-r1/report.md、runs/2026-12-31-r1/no-ai-slop-review.json、runs/2026-12-31-r1/no-ai-slop-eval.json
+- 记录方式：research:checkpoint

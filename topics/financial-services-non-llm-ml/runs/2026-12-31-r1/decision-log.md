@@ -44,3 +44,9 @@
 
 - Gate 0：`PASS_WITH_ACTIONS`。三项 Minor（背景/用途未标推断、Agent 自设定义、用户原话未逐字留存）已在本文件上方补齐。
 - Gate 1：`REVISE`。Major（首轮 Advisor findings 与处置记录被覆盖、无法追溯）已通过本文件恢复逐条处置并如实说明当前 Advisor 失败状态；Minor（支付/清算覆盖、框架未用户确认、journal 摘要与失败结果不符）通过本文件的覆盖解释与执行假设声明、journal 补充说明关闭；research-plan.md 未改动（保持与当前 Advisor 记录一致的 SHA），支付/清算将在 Gate 2 检索中实际执行并留痕。
+
+## Gate 5 返工处置（2026-12-31T07:31:11Z）
+
+- 报告新增 S17/S58 的 TabPFN 反证口径、S28/S29 蒸馏压缩分支、S18/S31 排除理由，删除 S51 的无来源具体化；3 项 Major 与 11 项 Minor 关闭，最终报告哈希 `dc1128e70597a48264edc811558d4d1054c016ac8e97a0564bdbfc5af608cb89`，Gate 5 为 `PASS_WITH_ACTIONS`（独立性有限）。
+- 延后项 N5：下一轮同步 `insight-map.md`（I01/I03）与 `claim-evidence-matrix.md`（C01 中 S17 的角色）以对齐本轮新增证据。本轮不新增 analysis checkpoint，以免破坏 `check:topic` 对 Gate 4 与首个 report checkpoint 的顺序检查。
+- Report Advisor：两次配置 minimax-m4 的调用分别因返回非有效 JSON 与 300s 超时失败；最终 report checkpoint 因未配置 `REPORT_ADVISOR_WORKER_PROVIDER` 记为 `skipped`。按 `preferred` 策略不阻塞，其输出仅作背景，不作 Gate 证据。

@@ -202,6 +202,18 @@
         "independence_note": "Gate 由 research-gate 子代理（配置 minimax-m4）独立只读审查；自报无法确认与 Creator 底层模型不同，按独立性有限记录",
         "file": "runs/2026-12-31-r1/gate-reviews.md",
         "notes": "初审 Major（L1 只取 2024 口径、空壳 FAQ 被当成网络侧能力边界）已通过 S55–S57 登记与口径修正关闭；主张矩阵改为 C01–C17 并拆列，metrics 显示 17 条主张字段覆盖 1；剩余 3 项 Minor 在 insight-map 与报告中对齐；注：终审决定的 reviewed_at 取最后一次 analysis checkpoint（06:41:55Z）之后的确认时间"
+      },
+      {
+        "gate": "Gate 5",
+        "run_id": "2026-12-31-r1",
+        "reviewed_at": "2026-12-31T07:31:11Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "initial_decision": "REVISE",
+        "reviewed_report_sha256": "dc1128e70597a48264edc811558d4d1054c016ac8e97a0564bdbfc5af608cb89",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 由 research-gate 子代理（配置 MiniMax-M4）独立只读审查；自报无法核实与 Creator 底层模型不同，按独立性有限记录，不称为模型独立 Gate",
+        "file": "runs/2026-12-31-r1/gate-reviews.md",
+        "notes": "初审 REVISE（3 Major：S17/S58 TabPFN 反证缺失、S51 无来源细节与毫秒错挂、S28/S29 压缩分支缺席；11 Minor）；复审一 PASS_WITH_ACTIONS（报告哈希 12fe23963b4f…，Major 与 Minor 关闭，新发现 N1–N5 均为 Minor）；最终复审 PASS_WITH_ACTIONS（哈希 dc1128e70597…，N1–N4 关闭无新增问题，N5 分析层同步延到下一轮）；Report Advisor 最近一次 skipped（preferred 策略），此前两次 minimax-m4 尝试分别因非有效 JSON 与 300s 超时失败，不作 Gate 证据"
       }
     ],
     "model_routing": null,
@@ -233,15 +245,15 @@
             "path": "runs/2026-12-31-r1/report-advisor-review.json"
           }
         ],
-        "last_checkpoint_at": "2026-12-31T07:22:17.814Z",
-        "checkpoint_count": 18
+        "last_checkpoint_at": "2026-12-31T07:30:17.239Z",
+        "checkpoint_count": 19
       }
     ],
     "latest_checkpoint": {
       "run_id": "2026-12-31-r1",
-      "at": "2026-12-31T07:22:17.814Z",
+      "at": "2026-12-31T07:30:17.239Z",
       "type": "report",
-      "summary": "Gate 5 返工：补 S17/S58 反证、S28/S29 压缩分支、S18/S31 排除理由，修正 11 项 Minor 归因并更新 no-ai-slop 语义自检",
+      "summary": "Gate 5 复审 N1-N4 收尾：S51 拦截效果删除、S17 改 h=2、S19 截距/PSI 表述精确化、§1 表头与边界段对齐；最终报告哈希 dc1128e70597",
       "journal_path": "runs/2026-12-31-r1/research-journal.md"
     }
   },

@@ -1,8 +1,8 @@
 {
   "reviewer": "Creator（Hy4.1 flash，按 .skills/no-ai-slop/SKILL.md 与 eval.md 执行）",
   "independence": "same-model-self-review",
-  "reviewed_at": "2026-12-31T07:21:36Z",
-  "report_sha256": "12fe23963b4f9ae4cfe3725ee977e5217afd79667ae6aa4a8cd86bbd2741ab00",
+  "reviewed_at": "2026-12-31T07:29:51Z",
+  "report_sha256": "dc1128e70597a48264edc811558d4d1054c016ac8e97a0564bdbfc5af608cb89",
   "checklist": [
     {
       "id": "audience-purpose",
@@ -22,7 +22,7 @@
     {
       "id": "concrete-language",
       "verdict": "pass",
-      "evidence": "I01 写清 S02 的 37–57 家困境企业与 S17 原型欠采样从第二个预测期起反超；I03 写出 LightFraud 的 CNN+LSTM+剪枝量化、S29 的流内推理加 INT8；I05 按表 4 百分比换算 27/16/5 并补'没有一次给出真正计算出的数字'及 Yahoo EUR/USD 数据更换；第 4 节列具体动作如留出集物理隔离、暴露匹配零假设、代码差异审计。"
+      "evidence": "I01 写清 S02 的 37–57 家困境企业与 S17 原型欠采样从 h=2 起反超、S19 的截距与 PSI 参考期设定；I03 写出 LightFraud 的 CNN+LSTM+剪枝量化、S29 的流内推理加 INT8，且 S51 只归调用规模与指标数量；I05 按表 4 百分比换算 27/16/5 并补'没有一次给出真正计算出的数字'及 Yahoo EUR/USD 数据更换；第 4 节列具体动作如留出集物理隔离、暴露匹配零假设、代码差异审计。"
     },
     {
       "id": "sentence-rhythm",
@@ -37,7 +37,7 @@
     {
       "id": "terms-and-tables",
       "verdict": "pass",
-      "evidence": "三张表仅用于决策矩阵、三层成熟度与监管强制/工程建议对照，结构化块占比 0.118，列名已改为'主要证据（边界见下段）'不再承诺表内没有的边界文字；L1/L2/L3、MRM、ECOA/Reg B、PSI、PTQ、暴露匹配零假设在首次出现处给出上下文解释；表内无内部 Claim ID 泄露，所有核心洞察以 I01–I06 明文引用。"
+      "evidence": "三张表仅用于决策矩阵、三层成熟度与监管强制/工程建议对照，结构化块占比 0.118，§1 表头写'主要证据（边界见下段与 I01/I03）'，边界段补注 S17/S28/S29 仅检索转录；L1/L2/L3、MRM、ECOA/Reg B、PSI、PTQ、暴露匹配零假设在首次出现处给出上下文解释；表内无内部 Claim ID 泄露，所有核心洞察以 I01–I06 明文引用。"
     },
     {
       "id": "citations-and-structure",

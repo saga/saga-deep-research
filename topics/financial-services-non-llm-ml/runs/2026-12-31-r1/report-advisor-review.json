@@ -5,12 +5,12 @@
   "execution_policy": "preferred",
   "data_policy": "public-research-material",
   "report_file": "runs/2026-12-31-r1/report.md",
-  "report_sha256": "12fe23963b4f9ae4cfe3725ee977e5217afd79667ae6aa4a8cd86bbd2741ab00",
+  "report_sha256": "dc1128e70597a48264edc811558d4d1054c016ac8e97a0564bdbfc5af608cb89",
   "input_manifest": [
     {
       "path": "runs/2026-12-31-r1/report.md",
-      "bytes": 38636,
-      "sha256": "12fe23963b4f9ae4cfe3725ee977e5217afd79667ae6aa4a8cd86bbd2741ab00",
+      "bytes": 38727,
+      "sha256": "dc1128e70597a48264edc811558d4d1054c016ac8e97a0564bdbfc5af608cb89",
       "role": "report"
     },
     {
@@ -38,7 +38,7 @@
       "role": "supporting_context"
     }
   ],
-  "input_characters": 36060,
+  "input_characters": 36117,
   "runtime_profile_file": "runs/2026-12-31-r1/smart-function-preflight.json",
   "runtime_profile_checked_at": "2026-12-31T05:27:13.342Z",
   "worker_provider": null,
@@ -51,14 +51,14 @@
   "model_routing_source": null,
   "model_pair": null,
   "independence": null,
-  "created_at": "2026-12-31T07:22:18.010Z",
+  "created_at": "2026-12-31T07:30:17.405Z",
   "human_or_host_review_required": true,
   "gate_decision": null,
   "model_call_attempted": false,
-  "started_at": "2026-12-31T07:22:18.006Z",
+  "started_at": "2026-12-31T07:30:17.400Z",
   "status": "skipped",
   "reason": "必须配置 REPORT_ADVISOR_WORKER_PROVIDER，不能猜测 Creator 当前模型供应商。",
   "result": null,
-  "completed_at": "2026-12-31T07:22:18.010Z",
-  "duration_ms": 4
+  "completed_at": "2026-12-31T07:30:17.405Z",
+  "duration_ms": 5
 }
