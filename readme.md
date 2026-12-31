@@ -74,7 +74,7 @@ npm run check:no-ai-slop -- <报告.md>
 npm run check:no-ai-slop -- ./topics/<slug>/runs/<run-id>/report.md --verify ./topics/<slug>/runs/<run-id>/no-ai-slop-review.json
 ```
 
-新运行必须通过 `--eval-evidence` 提交八项逐条审查及其依据；`--eval-passed` 仅为旧运行兼容入口，不能满足生命周期契约 2.0.0 的语义证据要求。脚本只核验记录格式和报告哈希，不替代语义判断。报告在写记录后只要再被修改，哈希就对不上，`gate report` 和 `gate delivery` 都会要求重新审查。去 AI 腔不能改动证据强度、删丢脚注引用或编造数字/来源。
+新运行必须通过 `--eval-evidence` 提交八项逐条审查及其依据；`--eval-passed` 仅为旧运行兼容入口，不能满足当前生命周期契约 2.1.0 的语义证据要求。脚本只核验记录格式和报告哈希，不替代语义判断。报告在写记录后只要再被修改，哈希就对不上，`gate report` 和 `gate delivery` 都会要求重新审查。去 AI 腔不能改动证据强度、删丢脚注引用或编造数字/来源。
 
 
 主机无法自动发现 `.skills/` 时，按项目文件路径直接读取：先读 `.skills/deep-research/SKILL.md`，再按需读取其中引用的 Reference 与专项 Skill；不要因 `Skill("deep-research")` 不可用而跳过仓库方法。
