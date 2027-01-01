@@ -124,18 +124,235 @@
     "assumptions": []
   },
   "evidence": {
-    "important_sources": [],
-    "verified_findings": [],
-    "disputed_findings": [],
-    "evidence_gaps": []
+    "important_sources": [
+      {
+        "id": "S12",
+        "importance": "关键监管依据",
+        "reason": "SR 26-2 取代旧模型风险指引，并明确生成式/智能体 AI 的适用边界。"
+      },
+      {
+        "id": "S16",
+        "importance": "关键监管依据",
+        "reason": "中国金融监管数字金融方案对模型全周期管理、人工干预、防漂移和防算法歧视提出要求。"
+      },
+      {
+        "id": "S68",
+        "importance": "关键监管依据",
+        "reason": "EUR-Lex 官方文本核实 EU AI Act 高风险义务过渡日期。"
+      },
+      {
+        "id": "S02",
+        "importance": "核心实证基线",
+        "reason": "企业破产预测专用模型比较；仅核对摘要，且与 S17/S58 同团队同数据集。"
+      },
+      {
+        "id": "S17",
+        "importance": "核心实证基线",
+        "reason": "V4FinBench 摘要；同团队同底层数据，与 S58 的 TabPFN ROC-AUC 口径存在冲突。"
+      },
+      {
+        "id": "S10",
+        "importance": "关键失败审计",
+        "reason": "LLM 生成交易策略的独立沙箱审计，显示回测与声称完成之间的风险。"
+      },
+      {
+        "id": "S60",
+        "importance": "执行算法实证",
+        "reason": "PPO 内生冲击回放的单资产清算实验，边界明确。"
+      },
+      {
+        "id": "S62",
+        "importance": "反欺诈对照",
+        "reason": "ULB 信用卡数据的算法比较；与 S63/S73 存在数据集同源关系。"
+      },
+      {
+        "id": "S63",
+        "importance": "反欺诈对照",
+        "reason": "多算法与三数据集比较，包含明确的每千笔推理耗时口径。"
+      },
+      {
+        "id": "S73",
+        "importance": "反欺诈评测边界",
+        "reason": "完整 PDF 核对了测试集构成和平凡准确率基线；与 S62/S63 同源 ULB 数据。"
+      }
+    ],
+    "verified_findings": [
+      {
+        "finding": "SR 26-2 脚注将生成式与智能体 AI 排除在该指引明文范围之外，但不能推导为生成模型无须治理；生成出来并投入受监管决策的小模型仍须纳入相应模型风险管理。",
+        "source_ids": [
+          "S12"
+        ],
+        "evidence_type": "已核对原文"
+      },
+      {
+        "finding": "EU AI Act 相关高风险义务日期以 EUR-Lex 2026/1744 官方文本为准，附件 III 为 2027-12-02、附件 I 为 2028-08-02。",
+        "source_ids": [
+          "S68"
+        ],
+        "evidence_type": "已核对官方文本"
+      },
+      {
+        "finding": "S73 测试集共 56,961 笔，其中 98 笔欺诈、56,863 笔非欺诈；全判非欺诈准确率 99.83% 是根据原文数字计算所得。",
+        "source_ids": [
+          "S73"
+        ],
+        "evidence_type": "原文数字与独立计算"
+      },
+      {
+        "finding": "S63 表 5 报告 CatBoost 推理耗时 0.93 ms/1000 笔，不应误读为单笔 SLA。",
+        "source_ids": [
+          "S63"
+        ],
+        "evidence_type": "已核对原文单位"
+      },
+      {
+        "finding": "S42 是动态渲染空壳页，1,445 字节抓取没有捕获正文，正文仅由 S37 检索转录提供。",
+        "source_ids": [
+          "S37",
+          "S42"
+        ],
+        "evidence_type": "捕获文件与运行备注核对"
+      }
+    ],
+    "disputed_findings": [
+      {
+        "finding": "S17 与 S58 对 TabPFN 在企业破产预测上的 ROC-AUC 口径存在冲突；三条来源属于同一团队和底层数据集，不能视为独立复现。",
+        "source_ids": [
+          "S02",
+          "S17",
+          "S58"
+        ],
+        "status": "未解决"
+      },
+      {
+        "finding": "组合 DRL 的正负结果并不一致；S70/S71 与 S61/S66 的样本域、回测口径和摩擦假设不同，尚不能形成稳定胜出结论。",
+        "source_ids": [
+          "S61",
+          "S66",
+          "S70",
+          "S71"
+        ],
+        "status": "未解决"
+      }
+    ],
+    "evidence_gaps": [
+      {
+        "gap": "27 批 WebSearch 响应没有逐字节原始返回通道，只能保存标记 not_captured 的模型转录。",
+        "impact": "不能把转录当作可回放原始响应。"
+      },
+      {
+        "gap": "S59/S61/S66 抓取 403，S29 反爬，S28 表 2–6 未渲染，S37/S42/S48 动态页面为空壳或未核验正文。",
+        "impact": "相关数值与负面结论应保留未核验边界。"
+      },
+      {
+        "gap": "核心破产预测公开证据仍是同一团队/同一底层数据集，缺独立团队与独立数据集复现。",
+        "impact": "不能将现有结果视为跨团队稳健结论。"
+      },
+      {
+        "gap": "受监管金融机构内 LLM 生成模型并上线验证的完整可公开审计案例不足。",
+        "impact": "生成链路的责任、签字和监管解释方式仍不确定。"
+      },
+      {
+        "gap": "图/AML 独立公开金融基准、机构端到端延迟和每决策成本仍缺少可核验数据。",
+        "impact": "机构部署前需在本机构数据和 SLA 下实测。"
+      }
+    ]
   },
   "analysis": {
-    "quantitative_inputs": [],
-    "definitions_and_units": [],
-    "calculations": [],
-    "limitations": []
+    "quantitative_inputs": [
+      {
+        "name": "S73 测试集构成",
+        "value": {
+          "total": 56961,
+          "fraud": 98,
+          "non_fraud": 56863
+        },
+        "unit": "笔",
+        "source_ids": [
+          "S73"
+        ]
+      },
+      {
+        "name": "S63 CatBoost 推理耗时",
+        "value": 0.93,
+        "unit": "ms/1000 笔",
+        "source_ids": [
+          "S63"
+        ],
+        "caveat": "不是单笔延迟 SLA。"
+      },
+      {
+        "name": "来源证据深度",
+        "value": {
+          "original_bytes_captured": 23,
+          "abstract_or_excerpt_only": 15,
+          "model_transcription_only": 49,
+          "restricted_or_empty": 3
+        },
+        "unit": "来源条目",
+        "source_ids": [
+          "S01",
+          "S90"
+        ],
+        "caveat": "基于本轮 source-index 的历史运行分类。"
+      }
+    ],
+    "definitions_and_units": [
+      {
+        "term": "原始字节捕获",
+        "definition": "实际保存来源响应或文档字节并可核对字节数/哈希；仅摘要页不等于全文核验。"
+      },
+      {
+        "term": "模型转录",
+        "definition": "经模型上下文读取的检索结果转写，非逐字节工具原始响应。"
+      },
+      {
+        "term": "推理延迟",
+        "definition": "S63 的该项具体单位为毫秒/每千笔，不能直接换算为单笔端到端 SLA。"
+      }
+    ],
+    "calculations": [
+      {
+        "name": "S73 全判非欺诈准确率",
+        "formula": "56863 / 56961 × 100",
+        "result": 99.828,
+        "rounded_result": "99.83%",
+        "source_ids": [
+          "S73"
+        ],
+        "calculation_type": "由原文测试集构成计算"
+      }
+    ],
+    "limitations": [
+      "来源深度和发布日期可识别率受工具捕获能力限制，转录不等于原始字节。",
+      "同团队同数据集的论文或报告不能当成独立复现。",
+      "公开论文实验、摘要或单机构案例不能直接代表本机构生产表现。",
+      "组合 DRL 正反结果依赖样本域、回测设置和摩擦假设，不能形成收益承诺。"
+    ]
   },
-  "decisions": [],
+  "decisions": [
+    {
+      "date": "2027-01-01",
+      "decision": "沿用 r1 已放行的问题、范围、方向与判据，以 r1 产物为基线增量修订。",
+      "status": "执行假设",
+      "reason": "r1 Gate 6 要求补缺口而非重新定义研究范围。",
+      "source": "runs/2027-01-01-r2/decision-log.md"
+    },
+    {
+      "date": "2027-01-01",
+      "decision": "将 C2 异常检测与序列决策升为系统检索，并补核 S17/S28/S58 与 EUR-Lex 官方文本。",
+      "status": "执行假设",
+      "reason": "关闭 r1 Gate 6 未覆盖项。",
+      "source": "runs/2027-01-01-r2/decision-log.md"
+    },
+    {
+      "date": "2027-01-01",
+      "decision": "检索响应无法逐字节保存时，只保存模型转录并标 not_captured，不重建冒充原始响应。",
+      "status": "执行决定",
+      "reason": "避免伪造原始响应污染证据链。",
+      "source": "runs/2027-01-01-r2/decision-log.md"
+    }
+  ],
   "artifacts": {
     "working_files": [],
     "final_outputs": [
@@ -157,7 +374,38 @@
   "execution": {
     "active_skill": "deep-research",
     "loaded_skills": [],
-    "completed_steps": [],
+    "completed_steps": [
+      {
+        "run_id": "2027-01-01-r2",
+        "step": "plan",
+        "completed_at": "2026-12-31T23:57:02.211Z"
+      },
+      {
+        "run_id": "2027-01-01-r2",
+        "step": "search",
+        "completed_at": "2027-01-01T00:04:52.857Z"
+      },
+      {
+        "run_id": "2027-01-01-r2",
+        "step": "source",
+        "completed_at": "2027-01-01T00:17:08.759Z"
+      },
+      {
+        "run_id": "2027-01-01-r2",
+        "step": "analysis",
+        "completed_at": "2027-01-01T00:46:56.782Z"
+      },
+      {
+        "run_id": "2027-01-01-r2",
+        "step": "report",
+        "completed_at": "2027-01-01T01:06:49.976Z"
+      },
+      {
+        "run_id": "2027-01-01-r2",
+        "step": "handoff",
+        "completed_at": "2027-01-01T01:13:02.511Z"
+      }
+    ],
     "pending_steps": [],
     "blocked_items": [],
     "gate_reviews": [
@@ -239,144 +487,213 @@
         "notes": "不建议结束，建议继续一轮：3 Major（分析层 N5 未同步、C2 异常检测与序列决策未专门检索、原始检索响应未逐字节落盘）与 1 Minor（证据强度列与瓶颈判定方法未完全兑现）；已独立回原文核对 SR 26-2 与 S10 关键数字，未见无依据量化"
       },
       {
-        "gate": "Gate 0",
         "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 0",
+        "review_id": "2027-01-01-r2:Gate-0:2026-12-31T23:59:51Z",
+        "reviewed_at": "2026-12-31T23:59:51Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "notes": "初审：范围覆盖用户两问；要求把沿用范围明确标记为执行假设，并补充 r1 的原始需求承接记录。"
+      },
+      {
+        "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 1",
+        "review_id": "2027-01-01-r2:Gate-1:2026-12-31T23:59:51Z",
+        "reviewed_at": "2026-12-31T23:59:51Z",
+        "decision": "REVISE",
+        "notes": "初审：计划未说明从 r1 承接来源索引、主张矩阵和洞察图；缺少停止条件、完成判据及范围假设说明。"
+      },
+      {
+        "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 1",
+        "review_id": "2027-01-01-r2:Gate-1:2027-01-01T00:02:55Z",
+        "followup_of": "2027-01-01-r2:Gate-1:2026-12-31T23:59:51Z",
+        "reviewed_at": "2027-01-01T00:02:55Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "notes": "复审：已补 r1→r2 基线承接、范围执行假设、完成判据、停止条件及 decision-log；剩余 Minor 不阻塞。"
+      },
+      {
+        "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 0",
+        "review_id": "2027-01-01-r2:Gate-0:2027-01-01T00:04:13Z",
+        "followup_of": "2027-01-01-r2:Gate-0:2026-12-31T23:59:51Z",
         "reviewed_at": "2027-01-01T00:04:13Z",
         "decision": "PASS",
-        "independence": "same-model-independent-context",
-        "independence_note": "Gate 由 research-gate 子代理独立只读审查；自报无法核实与 Creator 底层模型不同，按独立性有限记录，不称为模型独立 Gate",
-        "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "补 plan checkpoint 后确认放行：用户两问、范围与排除项无歧义，用户原话逐字保留在 r1 decision-log，计划已标执行假设与 scope.confirmed_by_user=false"
+        "notes": "plan checkpoint 后确认用户问题、范围和排除项清晰，用户原话已在 r1 decision-log 保留。"
       },
       {
-        "gate": "Gate 1",
         "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 1",
+        "review_id": "2027-01-01-r2:Gate-1:2027-01-01T00:04:13Z",
+        "followup_of": "2027-01-01-r2:Gate-1:2027-01-01T00:02:55Z",
         "reviewed_at": "2027-01-01T00:04:13Z",
         "decision": "PASS_WITH_ACTIONS",
-        "initial_decision": "REVISE",
-        "independence": "same-model-independent-context",
-        "independence_note": "Gate 由 research-gate 子代理独立只读审查；自报无法核实与 Creator 底层模型不同，按独立性有限记录，不称为模型独立 Gate",
-        "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "初审 REVISE、首次复审 PASS_WITH_ACTIONS；补 plan checkpoint 后放行确认。承接方式、完成判据、raw 响应表述与 decision-log 一致；剩余 Minor：SR-23–SR-27 补 not_captured 字面标注（已补）"
+        "notes": "plan checkpoint 后确认承接方式、完成判据和 raw 响应限制与 decision-log 一致；SR-23–SR-27 已补 not_captured 标注。"
       },
       {
-        "gate": "Gate 2",
         "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 2",
+        "review_id": "2027-01-01-r2:Gate-2:2027-01-01T00:06:38Z",
+        "reviewed_at": "2027-01-01T00:06:38Z",
+        "decision": "REVISE",
+        "notes": "初审：检索覆盖不足，部分转录反例未纳入索引；草稿在来源 checkpoint 后有修改。"
+      },
+      {
+        "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 3",
+        "review_id": "2027-01-01-r2:Gate-3:2027-01-01T00:06:38Z",
+        "reviewed_at": "2027-01-01T00:06:38Z",
+        "decision": "REVISE",
+        "notes": "初审：S68 捕获链、S70/S71 的证据限定及来源元数据存在问题。"
+      },
+      {
+        "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 2",
+        "review_id": "2027-01-01-r2:Gate-2:2027-01-01T00:15:11Z",
+        "followup_of": "2027-01-01-r2:Gate-2:2027-01-01T00:06:38Z",
         "reviewed_at": "2027-01-01T00:15:11Z",
         "decision": "REVISE",
-        "initial_decision": "REVISE",
-        "independence": "same-model-independent-context",
-        "independence_note": "Gate 由 research-gate 子代理独立只读审查；自报无法核实与 Creator 底层模型不同，按独立性有限记录，不称为模型独立 Gate",
-        "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "复审 REVISE。已关闭：运行目录阶段边界、S69–S73 5/5 字节核验与 S68 单 URL 捕获链、序列决策逐字节来源增至 4 条、S65/S58/S28 措辞修正。未关闭 Major A：SR-24 第 1/2/6/7 条与 SR-26 第 3/7/8 条未入索引，选择偏向仍在；Major B：derived/drafts-r2/ 在最后 source checkpoint 后仍被修改，需冻结"
+        "notes": "复审：仍有 SR-24/SR-26 反例遗漏及草稿阶段顺序问题，要求补录 S74–S80 并冻结草稿。"
       },
       {
-        "gate": "Gate 3",
         "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 3",
+        "review_id": "2027-01-01-r2:Gate-3:2027-01-01T00:15:11Z",
+        "followup_of": "2027-01-01-r2:Gate-3:2027-01-01T00:06:38Z",
         "reviewed_at": "2027-01-01T00:15:11Z",
         "decision": "REVISE",
-        "initial_decision": "REVISE",
-        "independence": "same-model-independent-context",
-        "independence_note": "Gate 由 research-gate 子代理独立只读审查；自报无法核实与 Creator 底层模型不同，按独立性有限记录，不称为模型独立 Gate",
-        "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "复审 REVISE。未关闭 Major C：S70 索引把仅在引言/2.7 声明的因子回归写成已核验结果；Major D：S71 索引把加密货币 2018–2024 写成股票扩展期，掩盖非受监管加密数据域。Minor：S73 末位作者误记、S71/S73 派生路径与 cookies_not_supported 未记录、S72 修订日期未核"
+        "notes": "复审：仍需修正 S70 因子回归声明、S71 加密市场域、S73 作者和 S72 版本日期等信息。"
       },
       {
+        "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
         "gate": "Gate 2",
-        "run_id": "2027-01-01-r2",
+        "review_id": "2027-01-01-r2:Gate-2:2027-01-01T00:21:39Z",
+        "followup_of": "2027-01-01-r2:Gate-2:2027-01-01T00:15:11Z",
         "reviewed_at": "2027-01-01T00:21:39Z",
         "decision": "PASS_WITH_ACTIONS",
-        "initial_decision": "REVISE",
-        "independence": "same-model-independent-context",
-        "independence_note": "Gate 由 research-gate 子代理独立只读审查；自报无法核实与 Creator 底层模型不同，按独立性有限记录，不称为模型独立 Gate",
-        "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "第三轮放行：S74–S80 逐条登记 SR-24/SR-26 剩余条目含排除理由，derived/drafts-r2/ 冻结。剩余 Minor（SR-25 第 3/5/7 条与 SR-23 非 BWGNN 条目）已在放行后就地补登为 S81–S90"
+        "notes": "第三轮放行：S74–S80 已逐条登记且含排除理由，草稿冻结；剩余 Minor 已在记录中披露。"
       },
       {
+        "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
         "gate": "Gate 3",
-        "run_id": "2027-01-01-r2",
+        "review_id": "2027-01-01-r2:Gate-3:2027-01-01T00:21:39Z",
+        "followup_of": "2027-01-01-r2:Gate-3:2027-01-01T00:15:11Z",
         "reviewed_at": "2027-01-01T00:21:39Z",
         "decision": "PASS_WITH_ACTIONS",
-        "initial_decision": "REVISE",
-        "independence": "same-model-independent-context",
-        "independence_note": "Gate 由 research-gate 子代理独立只读审查；自报无法核实与 Creator 底层模型不同，按独立性有限记录，不称为模型独立 Gate",
-        "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "第三轮放行：S70/S71/S72/S73 措辞与元数据已按原文核实修正。剩余 4 项 Minor（S70 purged walk-forward 属作者声明、S73 日期口径、S74–S80 捕获元数据格式、S71 2018–2024 两种口径）已在放行后就地处理"
+        "notes": "第三轮放行：S70/S71/S72/S73 的原文边界和捕获元数据已修订；S69–S73 捕获字节校验通过。"
       },
       {
+        "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
         "gate": "Gate 4",
-        "run_id": "2027-01-01-r2",
+        "review_id": "2027-01-01-r2:Gate-4:2027-01-01T00:41:37Z",
         "reviewed_at": "2027-01-01T00:41:37Z",
         "decision": "REVISE",
-        "independence": "same-model-independent-context",
-        "independence_note": "Gate 由 research-gate 子代理独立只读审查；按独立性有限记录，不称为模型独立 Gate",
-        "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "6 Major：S02/S17/S58 同团队同数据集未披露；S62/S63 数据集 2/S73 同源 ULB 被当三条独立反证；S73 准确率 96.6% 未附全判非欺诈 >99% 与 98 笔测试欺诈的平凡基线；I07 未同步 S69–S73；C18 缺 S70/S71 限定；report.md 早于 Gate 4 生成且未登记 report checkpoint。本轮已逐项返工并冻结报告草稿"
+        "notes": "初审：发现 S02/S17/S58 同团队同数据集、S62/S63/S73 同源 ULB、S73 准确率平凡基线、I07/C18 未同步及报告提前生成。"
       },
       {
-        "gate": "Gate 4",
         "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 4",
+        "review_id": "2027-01-01-r2:Gate-4:2027-01-01T00:49:49Z",
+        "followup_of": "2027-01-01-r2:Gate-4:2027-01-01T00:41:37Z",
         "reviewed_at": "2027-01-01T00:49:49Z",
         "decision": "PASS_WITH_ACTIONS",
-        "initial_decision": "REVISE",
-        "independence": "same-model-independent-context",
-        "independence_note": "Gate 由 research-gate 子代理独立只读审查；按独立性有限记录，不称为模型独立 Gate",
-        "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "复审放行：6 Major 全部关闭，审查者回原文核验同团队同数据集、ULB 同源、S73 平凡基线与 S63 延迟单位。4 项新 Minor（brief 6/7 条表述、S02 131 特征归属、S63 0.93 ms/1000 笔口径、S58 日期）已在恢复报告草稿前就地处理；报告阶段须同步这些口径并重跑 no-ai-slop 与 report checkpoint"
+        "notes": "复审：6 项 Major 已关闭；4 项 Minor 已安排报告阶段同步。"
       },
       {
-        "gate": "Gate 5",
         "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 5",
+        "review_id": "2027-01-01-r2:Gate-5:2027-01-01T00:57:49Z",
         "reviewed_at": "2027-01-01T00:57:49Z",
         "decision": "PASS_WITH_ACTIONS",
-        "reviewed_report_sha256": "e0ec90c718bf5264da0d0c7a34122e003ff4552e659606fad0573d954af36940",
-        "independence": "same-model-independent-context",
-        "independence_note": "Gate 由 research-gate 子代理独立只读审查；按独立性有限记录，不称为模型独立 Gate",
-        "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "初审 PASS_WITH_ACTIONS：回原文核验关键数字、未见 AI slop，5 Minor（审计链、S73 99.83% 计算标注、S37/S42/S74-S90 脚注、S63 SVM 口径、I07 核心结论句）已逐项收口"
+        "notes": "初审：无 Blocker/Major；报告引用、数字和结构总体通过，提出 5 项 Minor。"
       },
       {
-        "gate": "Gate 5",
         "run_id": "2027-01-01-r2",
-        "reviewed_at": "2027-01-01T01:08:26Z",
-        "decision": "PASS_WITH_ACTIONS",
-        "initial_decision": "PASS_WITH_ACTIONS",
-        "reviewed_report_sha256": "348aa6c433cb7a654de2ba019d23a0765b0539f9c465cabde5060ba3f0d102fb",
         "independence": "same-model-independent-context",
-        "independence_note": "Gate 由 research-gate 子代理独立只读审查；按独立性有限记录，不称为模型独立 Gate",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
         "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "最终定向复审放行：上次 5 Minor 全部关闭，回原文复核 S73 56,961（98 欺诈/56,863 非欺诈）、99.83% 计算值与 S63 延迟，no-ai-slop --verify 通过。如实记录 1 项非阻塞 Minor：analysis.md 于 01:06:37Z 仅补「数据集 2」限定，晚于最后 analysis checkpoint 与 Gate 4 复审 2，已由本 Gate 回原文核实准确，为保持阶段顺序不再补登 checkpoint 或改报告"
-      },
-      {
-        "gate": "Gate 6",
-        "run_id": "2027-01-01-r2",
-        "reviewed_at": "2027-01-01T01:12:15Z",
-        "decision": "PASS_WITH_ACTIONS",
-        "independence": "same-model-independent-context",
-        "independence_note": "Gate 由 research-gate 子代理独立只读审查；按独立性有限记录，不称为模型独立 Gate",
-        "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "收敛放行：用户两问已答，r1 Gate 6 三项 Major 与一项 Minor 已关闭，剩余缺口不改变七条核心结论的决策含义。3 项 Minor（handoff URL 笔误、source-index 01:03:22Z 偏离登记、deliverables 指向 r1）已交付前处理"
-      }
-    ],
-    "gate_reviews_followup": [
-      {
         "gate": "Gate 4",
-        "run_id": "2027-01-01-r2",
+        "review_id": "2027-01-01-r2:Gate-4:2027-01-01T01:02:36Z",
+        "followup_of": "2027-01-01-r2:Gate-4:2027-01-01T00:49:49Z",
         "reviewed_at": "2027-01-01T01:02:36Z",
         "decision": "REVISE",
-        "independence": "same-model-independent-context",
-        "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "审计链定向复审：1 Major，S73 测试集构成误把 56,961 当非欺诈笔数（原文为总数 56,961、98 欺诈、56,863 非欺诈，99.83% 数值正确）；2 Minor（保留原文引言 >99% 限定、S63 SVM 延迟标数据集 2）"
+        "notes": "定向复审：发现 S73 测试集总数被误写为非欺诈数，要求回原文修正 56,961 总数、98 欺诈、56,863 非欺诈。"
       },
       {
-        "gate": "Gate 4",
         "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 4",
+        "review_id": "2027-01-01-r2:Gate-4:2027-01-01T01:06:18Z",
+        "followup_of": "2027-01-01-r2:Gate-4:2027-01-01T01:02:36Z",
         "reviewed_at": "2027-01-01T01:06:18Z",
         "decision": "PASS_WITH_ACTIONS",
-        "initial_decision": "REVISE",
+        "notes": "定向复审：S73 构成及 99.83% 计算已统一复算，S63 SVM 延迟口径已修订。"
+      },
+      {
+        "run_id": "2027-01-01-r2",
         "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
         "file": "runs/2027-01-01-r2/gate-reviews.md",
-        "notes": "最终定向复审放行：S73 7 处测试集构成与 99.83% 计算标注已统一并复算，S63 SVM 三数据集延迟口径已入索引；analysis/report 的 118 ms 数据集 2 标注已补齐。此二轮为 Gate 5 Minor 引发的定向复核，记入 followup 以保持 gate_reviews 中 Gate 4 放行决定早于首个 report checkpoint 的阶段顺序"
+        "gate": "Gate 5",
+        "review_id": "2027-01-01-r2:Gate-5:2027-01-01T01:08:26Z",
+        "followup_of": "2027-01-01-r2:Gate-5:2027-01-01T00:57:49Z",
+        "reviewed_at": "2027-01-01T01:08:26Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "notes": "最终定向复审：报告 SHA 与当前文件一致，5 项 Minor 已关闭；留有一项分析文件的非阻塞时间偏离说明。"
+      },
+      {
+        "run_id": "2027-01-01-r2",
+        "independence": "same-model-independent-context",
+        "independence_note": "Gate 使用独立只读上下文；无法核实与 Creator 底层模型不同，按独立性有限记录。",
+        "file": "runs/2027-01-01-r2/gate-reviews.md",
+        "gate": "Gate 6",
+        "review_id": "2027-01-01-r2:Gate-6:2027-01-01T01:12:15Z",
+        "reviewed_at": "2027-01-01T01:12:15Z",
+        "decision": "PASS_WITH_ACTIONS",
+        "notes": "收敛放行：用户两问已答，r1 Gate 6 遗留问题已处理；剩余公开证据缺口不改变核心结论。"
       }
     ],
     "model_routing": null,
@@ -446,7 +763,39 @@
         ],
         "last_checkpoint_at": "2027-01-01T01:13:02.511Z",
         "checkpoint_count": 13,
-        "completed_at": "2027-01-01T01:13:09.475Z"
+        "completed_at": "2027-01-01T01:13:09.475Z",
+        "completed_steps": [
+          {
+            "run_id": "2027-01-01-r2",
+            "step": "plan",
+            "completed_at": "2026-12-31T23:57:02.211Z"
+          },
+          {
+            "run_id": "2027-01-01-r2",
+            "step": "search",
+            "completed_at": "2027-01-01T00:04:52.857Z"
+          },
+          {
+            "run_id": "2027-01-01-r2",
+            "step": "source",
+            "completed_at": "2027-01-01T00:17:08.759Z"
+          },
+          {
+            "run_id": "2027-01-01-r2",
+            "step": "analysis",
+            "completed_at": "2027-01-01T00:46:56.782Z"
+          },
+          {
+            "run_id": "2027-01-01-r2",
+            "step": "report",
+            "completed_at": "2027-01-01T01:06:49.976Z"
+          },
+          {
+            "run_id": "2027-01-01-r2",
+            "step": "handoff",
+            "completed_at": "2027-01-01T01:13:02.511Z"
+          }
+        ]
       }
     ],
     "latest_checkpoint": {
@@ -455,10 +804,12 @@
       "type": "handoff",
       "summary": "Gate 6 收敛放行后建立交接记录：登记最终报告 SHA、90 来源/C01–C18/I01–I07、环境限制与后续研究问题、source-index 偏离与阶段顺序纠正；无 pending_steps 与 blocked_items",
       "journal_path": "runs/2027-01-01-r2/research-journal.md"
-    }
+    },
+    "latest_run_id": "2027-01-01-r2",
+    "latest_run_id_note": "当前最新完成运行；历史运行采用旧生命周期契约，active_run_id 暂作兼容指针。"
   },
   "handoff": {
-    "current_summary": "r2 正式报告 runs/2027-01-01-r2/report.md（SHA-256 348aa6c433cb7a654de2ba019d23a0765b0539f9c465cabde5060ba3f0d102fb）已完成并交付：90 个来源、C01–C18、I01–I07、7 条核心结论；关闭 r1 Gate 6 的 3 Major 与 1 Minor，Gate 0–5 全部放行，确定性阶段 Gate 与 no-ai-slop/citations/report-quality/check:topic 通过。详细交接见 runs/2027-01-01-r2/handoff.md。",
+    "current_summary": "r2 正式报告 runs/2027-01-01-r2/report.md（SHA-256 348aa6c433cb7a654de2ba019d23a0765b0539f9c465cabde5060ba3f0d102fb）已完成并交付：90 个来源、C01–C18、I01–I07、7 条核心结论；关闭 r1 Gate 6 的 3 Major 与 1 Minor，Gate 0–5 全部放行，确定性阶段 Gate 与 no-ai-slop/citations/report-quality/check:topic 通过。详细交接见 runs/2027-01-01-r2/handoff.md。 主题级 evidence、analysis、decisions 与 completed_steps 已由运行产物同步到 context.json。",
     "current_run_id": "2027-01-01-r2",
     "current_run_status": "completed",
     "next_actions": [
