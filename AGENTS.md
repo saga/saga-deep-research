@@ -31,7 +31,7 @@
 - 根 context.json 的初始结构由 `research-workdir.js` 内置模板生成；不维护独立的模板目录，也不得用模板覆盖已有 context.json。用户提供的原始材料放入 `topics/<topic-slug>/raw/original/`。
 - 持续性研究先执行 research:init 建立 context.json 并验证工作目录。初始化本身应完成确定性检查，不再要求紧接着重复运行 gate:init。研究目录只创建实际需要的子目录，不以空目录数量作为完成标准；详细精简目标见 ADR-0037。
 - 初始化时先创建根 context.json 和运行所需的最小目录；raw/original/ 保持只读。raw/search-responses/、raw/sources/、derived/ 等目录按实际需要创建；不强制创建当前流程未使用的 evidence/、analysis/ 空目录。已有目录若存在其他文件但缺少 context.json，不得覆盖历史文件或谎称顺序正确。
-- 将核心问题、用途和必要范围写入 context.json 后，由 run:init 一次性验证必要字段并建立本轮 run.json；不再把 intake 作为单独人工 Gate。
+- 将核心问题、用途和必要范围写入 context.json 后即可建立本轮 run.json；不再把 intake 设置为独立人工 Gate。主 Agent 不为填模板而追问，只确认是否具备开展研究所必需的信息。
 - 阶段审查采用下文研究原则所述的按需 Plan Review 与一次 Final Review，具体规则见 ADR-0037。
 - 用户明确指定其他研究工作目录或输出位置时，以用户指定为准；此时 `context.json` 仍位于该研究工作目录根目录（除非用户明确指定其他结构）。不得擅自规定研究产物只能写入当前会话 workspace，也不得禁止写入本仓库的 `topics/` 或 `.data/`。
 - `topics/` 保存按主题组织的研究过程和交付物；`.data/` 保存研究派生数据、批量预分析索引及其他需要跨会话复用的仓库数据。两者都纳入 Git 版本管理。
