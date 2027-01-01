@@ -135,3 +135,17 @@ Prompt 能减少角色混淆和无依据输出，但不能保证模型不出错�
 本轮回归覆盖 Smart Function、Provider 路由、两类 Advisor、研究工作目录、阶段 Gate、跨文件一致性、报告质量、来源捕获、定量情景敏感性、Markdown 解析和 no-ai-slop。Mock CI 证明脚本编排与账本契约，不证明本机真实 SDK 凭据和服务可用性。
 
 最终 CI 链接和当前主分支提交以 GitHub Actions 的最新成功运行记录为准。
+
+
+## 后续精简（2027-01-01）
+
+本审计记录的是 2026-12-31 当时的实现状态。随后按运行复盘对流程做了小幅精简，当前规则以主分支最新代码、Skills 和 ADR-0036 为准：
+
+- 主审查交互收敛为 Design（Gate 0+1）、Source（Gate 2+3）、Evidence（Gate 4）和 Report（Gate 5）四次；同组 Gate 仍分别记录决定。新增审查默认只针对受影响问题和上下游，不因 Minor 措辞调整重跑全量审查。
+- 新的 2.3.0 契约不再把 journal 条目复制到 execution-events；后者只记录脚本实际执行的事件。
+- Gate 记录只以 `context.json.execution.gate_reviews` 为权威数据，Markdown 审查副本不再强制。
+- `report-brief.md` 并入 `research-plan.md` 的交付要求；新运行不再需要此独立文件。
+- `run.json.outputs` 成为单轮产物清单唯一来源；`context.execution.runs[]` 仅保留运行导航与状态摘要。
+- research-metrics 依据来源规模、定量复杂度和证据独立性风险按需运行，不要求每轮机械生成。
+
+这次精简未改变原始资料保存、来源溯源、同源披露、核心主张证据链、独立 Gate、引用检查或 no-ai-slop 质量要求。
