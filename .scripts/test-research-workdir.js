@@ -198,6 +198,9 @@ test("普通单轮研究无需 Gate 6、Advisor 或语义自评 JSON 也可 comp
  assert.equal(result.passed,true);
  const completedRun=JSON.parse(fs.readFileSync(runPath,"utf8"));
  assert.equal(completedRun.status,"completed");
+ const completedContext=JSON.parse(fs.readFileSync(ctxPath,"utf8"));
+ assert.equal(completedContext.execution.active_run_id,null,"完成后不应保留活跃运行指针");
+ assert.equal(completedContext.execution.latest_run_id,"run-complete","最近完成运行应由 latest_run_id 表示");
  assert.equal(completedRun.execution.model_tiers.power,null,"未启用 Advisor 时不应产生 Power 调用");
  assert.equal(completedRun.execution.model_tiers.flash.call_count,1);
  assert.deepEqual(completedRun.execution.model_tiers.flash.providers,["copilot"]);
