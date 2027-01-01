@@ -51,25 +51,27 @@ test('WorkBuddy 使用内置 fast/normal/power 模型链，Copilot 使用显式�
 });
 
 
-test('Advisor 从主 LLM 提供的实际模型身份路由到不同的 Power 模型', () => {
+test('Advisor 与 Executor 可以使用相同模型，但必须路由为独立会话', () => {
   const profile = { selected_provider: 'workbuddy' };
-  const config = resolveAdvisorConfiguration({
+  const sameModel = resolveAdvisorConfiguration({
     SMART_FUNC_PROVIDER: 'auto',
-    WORKBUDDY_MODEL: 'kimi-k3.2-flash',
-  }, profile, { provider: 'workbuddy', model: 'kimi-k3.2-flash' });
-  assert.equal(config.available, true);
-  assert.equal(config.provider, 'workbuddy');
-  assert.equal(config.advisorModel, 'minimax-m4');
-  assert.equal(config.tier, 'power');
-  assert.equal(config.independence, 'same-provider-different-model');
-
-  const same = resolveAdvisorConfiguration({
-    SMART_FUNC_PROVIDER: 'auto',
+    WORKBUDDY_POWER_MODEL: 'minimax-m4',
   }, profile, { provider: 'workbuddy', model: 'minimax-m4' });
-  assert.equal(same.available, false);
-  assert.match(same.reason, /不能使用同一个模型标识/);
-});
+  assert.equal(sameModel.available, true);
+  assert.equal(sameModel.provider, 'workbuddy');
+  assert.equal(sameModel.advisorModel, 'minimax-m4');
+  assert.equal(sameModel.independence, 'fresh-session');
+  assert.equal(sameModel.sessionIsolation, 'fresh-provider-instance-fresh-session');
+  assert.equal(sameModel.modelPair.sameModel, true);
 
+  const strongerAdvisor = resolveAdvisorConfiguration({
+    SMART_FUNC_PROVIDER: 'auto',
+    WORKBUDDY_POWER_MODEL: 'minimax-m4',
+  }, profile, { provider: 'workbuddy', model: 'kimi-k3.2-flash' });
+  assert.equal(strongerAdvisor.available, true);
+  assert.equal(strongerAdvisor.modelPair.sameModel, false);
+  assert.equal(strongerAdvisor.independence, 'fresh-session');
+});
 test('Executor 已使用 Power 默认模型时允许显式选择另一个 Provider 的 Advisor', () => {
   const config = resolveAdvisorConfiguration({
     ADVISOR_PROVIDER: 'copilot',
