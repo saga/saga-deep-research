@@ -65,7 +65,7 @@ Advisor 审阅文件可以作为 Creator 的修改线索和待核查资料，但
 - `run_id`、`gate`、`decision`、`reviewed_at`、`independence`、`file`；
 - 复审记录必须包含 `followup_of`，指向同一 Gate 的上一条 `review_id`；首审不得填写；
 - Gate 3 必须记录 `reviewed_artifact_hashes: {"source-index.md":"<sha256>"}`；
-- Gate 4 必须记录 `reviewed_artifact_hashes`，覆盖 `source-index.md`、`analysis.md`、`claim-evidence-matrix.md`、`insight-map.md`、`report-brief.md`；
+- Gate 4 必须记录 `reviewed_artifact_hashes`，覆盖 `source-index.md`、`analysis.md`、`claim-evidence-matrix.md` 和 `insight-map.md`；
 - Gate 5 必须记录 `reviewed_report_sha256`，由 Gate Agent 对审查时的 `report.md` 文件字节计算 SHA-256。
 
 所有复审必须追加到同一个 `gate_reviews` 数组，**禁止使用 `gate_reviews_followup` 等旁路字段**，也不能把多次决定压成 `initial_decision`。旧决定不得覆盖或删除。审查哈希不匹配时必须对受影响文件重新审查。Gate 0–5 是每轮持续性研究的必需决策，Gate 6 仅在持续多轮研究或重大未解决问题时启用。默认以四次主要审查交互完成：Design Review（Gate 0+1）、Source Review（Gate 2+3）、Evidence Review（Gate 4）、Report Review（Gate 5）。Gate 0/1、Gate 2/3 必须在同一次审查调用中分别作出决策，不得合并成一个决策条目。只有出现实质争议、范围变化或影响结论的新证据时，才拆分或增加审查调用。
@@ -241,7 +241,7 @@ Gate 不只要有放行决策，还必须发生在正确的阶段边界。review
 - Gate 返回后才可进入下游阶段；“已启动/后台运行”不等于审查完成。Creator 必须等待最终结果、将 `reviewed_at` 与决定写入共享上下文和审查日志，再运行阶段脚本 Gate。
 - 范围依据已在用户原话和现有上下文中明确时，不为“是否逐项确认”这类纯程序分歧反复启动仲裁 Agent；将沿用范围标为执行假设。只有歧义会实质改变核心问题、边界或交付目标时才阻塞或请用户确认。
 - 复审只检查受影响问题及其上下游依赖；无 Blocker/Major 的 `PASS_WITH_ACTIONS` 中 Minor 可记录为后续改进，不要求为每个措辞调整重新启动完整 Gate。若确需复审，宿主支持时优先沿用原审查上下文；不要在通用方法中假定某个宿主工具可用。
-- 保存阶段、决定、问题及处理状态。持续性研究在每轮 `runs/<run-id>/gate-reviews.md` 记录人类可读审查过程；每次审查都在根目录 `context.json.execution.gate_reviews` 追加一条结构化记录。复审在同一数组中用 `review_id` / `followup_of` 形成链，不创建第二套 Gate 记录。Gate 3/4 的产物 SHA-256 必须与审查时实际读取的文件一致。
+- 保存阶段、决定、问题及处理状态。持续性研究只在根目录 `context.json.execution.gate_reviews` 追加结构化记录；如需阅读版审查过程，可从该记录整理，但不把 Markdown 副本作为 Gate 或交付前置条件。复审在同一数组中用 `review_id` / `followup_of` 形成链，不创建第二套 Gate 记录。Gate 3/4 的产物 SHA-256 必须与审查时实际读取的文件一致。
 
 ## 参考依据
 
