@@ -121,7 +121,7 @@ test('Advisor consultation 在需要时使用独立 Power 模型并记录原因�
   assert.equal(record.advisor_reason, input.advisor_reason);
   assert.equal(record.executor_model, 'claude-sonnet-5.6');
   assert.equal(record.model_pair.advisorModel, 'minimax-m4');
-  assert.equal(record.independence, 'different-provider-different-model');
+  assert.equal(record.independence, 'fresh-session');
   assert.equal(record.advisor_scope, 'general');\n  assert.equal(record.independence, 'fresh-session');\n  assert.equal(record.session_isolation, 'fresh-provider-instance-fresh-session');
   const events = (await fs.readFile(path.join(runRoot, 'execution-events.jsonl'), 'utf8')).trim().split(/\r?\n/).map(JSON.parse);
   assert.equal(events[0].task_type, 'advisor-consultation');
@@ -148,30 +148,48 @@ test('Advisor consultation 不允许缺少 Executor 身份或降低 Power 档位
   assert.throws(() => validateInput(input), /真实模型标识/);
 });
 
-test('Advisor 与 Executor 使用相同模型时不调用模型而是记录跳过原因', async () => {
+test('Advisor 与 Executor 使用相同模型时仍启动独立会话', async () => {
   const root = await fixture();
   const inputPath = path.join(root, 'analysis/input.json');
   const input = JSON.parse(await fs.readFile(inputPath, 'utf8'));
   input.task_type = 'advisor-consultation';
   delete input.provider;
   delete input.tier;
-  input.advisor_reason = '需要独立第二意见。';
+  input.advisor_reason = '需要独立上下文中的整体质量审稿。';
+  input.advisor_scope = 'overall-report-quality';
   input.executor = { provider: 'workbuddy', model: 'minimax-m4' };
+  input.context = { report_markdown: '# 完整报告\\n\\n报告正文。', research_question: '研究问题' };
   input.output_contract.required_keys = ['recommendation', 'executive_summary', 'findings', 'alternatives', 'next_steps', 'uncertainties'];
   await fs.writeFile(inputPath, JSON.stringify(input));
   let called = false;
   const record = await runSmartTask({
     input: 'analysis/input.json',
-    output: 'analysis/advisor-skipped.json',
+    output: 'analysis/advisor-same-model.json',
     workdir: root,
-  }, async () => { called = true; throw new Error('不应调用相同模型'); }, {
+  }, async request => {
+    called = true;
+    assert.equal(request.model, 'minimax-m4');
+    assert.equal(request.tier, 'power');
+    assert.match(request.prompt, /整份正式研究报告的整体质量审稿/);
+    return {
+      recommendation: 'revise',
+      executive_summary: '报告需要强化关键论证。',
+      findings: [],
+      alternatives: [],
+      next_steps: [],
+      uncertainties: []
+    };
+  }, {
     SMART_FUNC_ENABLED: 'true',
     SMART_FUNC_PROVIDER: 'workbuddy',
+    WORKBUDDY_POWER_MODEL: 'minimax-m4',
     SMART_FUNC_PROFILE_PATH: path.join(root, 'missing-profile.json')
   });
-  assert.equal(called, false);
-  assert.equal(record.status, 'skipped');
-  assert.match(record.reason, /不能使用同一个模型标识/);
+  assert.equal(called, true);
+  assert.equal(record.status, 'completed');
+  assert.equal(record.requested_model, 'minimax-m4');
+  assert.equal(record.independence, 'fresh-session');
+  assert.equal(record.session_isolation, 'fresh-provider-instance-fresh-session');
 });
 
 test('研究子任务按类型分配 fast、normal 和 power', () => {
