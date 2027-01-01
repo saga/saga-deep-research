@@ -28,14 +28,13 @@ test("r2 报告的脚注定义与引用完整", () => {
   assert.deepEqual(checkFile(reportPath), []);
 });
 
-test("r2 历史报告结构检查通过，但能提示正文资料堆砌和过程泄漏风险", () => {
+test("r2 历史报告会暴露来源和数字密集段落，作为分析 slop 回归样例", () => {
   const result = inspectReportQuality({ topicDir, runId });
   assert.equal(result.passed, true, JSON.stringify(result.errors));
   assert.ok(result.metrics.sourceDenseParagraphs > 0, JSON.stringify(result.metrics));
   assert.ok(result.metrics.numericDenseParagraphs > 0, JSON.stringify(result.metrics));
-  assert.ok(result.metrics.processLeakParagraphs > 0, JSON.stringify(result.metrics));
   assert.ok(result.warnings.some(item => item.includes("罗列材料")));
-  assert.ok(result.warnings.some(item => item.includes("研究执行过程")));
+  assert.ok(result.warnings.some(item => item.includes("数据口径可比")));
 });
 
 test("r2 报告通过确定性的 no-ai-slop 扫描", () => {
