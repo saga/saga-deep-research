@@ -1,6 +1,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),os=require("node:os"),path=require("node:path");
 const{REQUIRED_DIRECTORIES,assertSupportedNode,initResearchWorkdir,gateResearchStage,verifyAllTopics,initResearchRun,initializeSmartRuntimeForRun,recordCheckpoint,main}=require("./research-workdir");
 const{recordNoAiSlopReview}=require("./check-no-ai-slop");
+const{auditTopicRuns}=require("./check-topic-consistency");
 function fixture(){const repoRoot=fs.mkdtempSync(path.join(os.tmpdir(),"research-workdir-"));fs.mkdirSync(path.join(repoRoot,".scripts","lib"),{recursive:true});for(const name of ["check-topic-consistency.js","check-report-quality.js","check-no-ai-slop.js"])fs.copyFileSync(path.join(__dirname,name),path.join(repoRoot,".scripts",name));fs.cpSync(path.join(__dirname,"lib"),path.join(repoRoot,".scripts","lib"),{recursive:true});return{repoRoot,workdir:"topics/test-topic",topicDir:path.join(repoRoot,"topics","test-topic")};}
 function cleanup(root){fs.rmSync(root,{recursive:true,force:true});}
 test("研究运行拒绝低于项目要求的 Node.js 版本",()=>{
@@ -81,6 +82,23 @@ test("仓库级 Gate 检查所有非模板研究工作目录",()=>{const f=fixtu
 
 test("run:init 创建研究记录和执行事件文件",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-persist"});for(const name of ["research-journal.md","decision-log.md","claim-evidence-matrix.md","insight-map.md","execution-events.jsonl"])assert.ok(fs.existsSync(path.join(f.topicDir,"runs","run-persist",name)),name);cleanup(f.repoRoot);});
 test("checkpoint 写入日志并同步 run.json 与 context.json",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-checkpoint"});const raw=path.join(f.topicDir,"raw","search-responses","search-01.md");fs.writeFileSync(raw,"完整搜索响应");const result=recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-checkpoint",type:"search",summary:"保存第一组搜索响应",details:"包含完整结果和元数据",sourceIds:["S01"],paths:["raw/search-responses/search-01.md"]});assert.equal(result.passed,true);assert.equal(result.checkpointCount,1);const journal=fs.readFileSync(path.join(f.topicDir,"runs","run-checkpoint","research-journal.md"),"utf8");assert.match(journal,/类型：search/);assert.match(journal,/search-01\.md/);const run=JSON.parse(fs.readFileSync(path.join(f.topicDir,"runs","run-checkpoint","run.json"),"utf8"));assert.equal(run.execution.checkpoint_count,1);assert.equal(run.status,"in_progress");const context=JSON.parse(fs.readFileSync(path.join(f.topicDir,"context.json"),"utf8"));assert.equal(context.execution.latest_checkpoint.type,"search");assert.equal(context.execution.runs[0].status,"in_progress");cleanup(f.repoRoot);});
+test("note 不计入 checkpoint，事后改写 journal 类型会被事件镜像发现",()=>{
+ const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-journal-immutable"});
+ const plan=path.join(f.topicDir,"runs","run-journal-immutable","research-plan.md");fs.writeFileSync(plan,"研究计划");
+ recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-journal-immutable",type:"plan",summary:"计划完成",paths:["runs/run-journal-immutable/research-plan.md"],now:new Date("2026-12-30T08:00:00.000Z")});
+ recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-journal-immutable",type:"note",summary:"审计补记",now:new Date("2026-12-30T08:01:00.000Z")});
+ const runPath=path.join(f.topicDir,"runs","run-journal-immutable","run.json");
+ const run=JSON.parse(fs.readFileSync(runPath,"utf8"));
+ assert.equal(run.execution.checkpoint_count,1);
+ assert.equal(run.execution.last_checkpoint_type,"plan");
+ const journalPath=path.join(f.topicDir,"runs","run-journal-immutable","research-journal.md");
+ const journal=fs.readFileSync(journalPath,"utf8");
+ fs.writeFileSync(journalPath,journal.replace("- 类型：plan","- 类型：note"));
+ const audit=auditTopicRuns({repoRoot:f.repoRoot,topicDir:f.topicDir});
+ assert.ok(audit.errors.some(message=>message.includes("research-journal")&&message.includes("execution-events.jsonl")));
+ cleanup(f.repoRoot);
+});
+
 test("关键阶段 checkpoint 没有已落盘文件路径时拒绝记录",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-needs-file"});assert.throws(()=>recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-needs-file",type:"analysis",summary:"只写在上下文里的分析"}),/必须通过 --path 登记/);cleanup(f.repoRoot);});
 test("checkpoint 拒绝越出研究工作目录的路径",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-safe"});assert.throws(()=>recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-safe",type:"source",summary:"越界测试",paths:["../../secrets.txt"]}),/越出研究工作目录/);cleanup(f.repoRoot);});
 
