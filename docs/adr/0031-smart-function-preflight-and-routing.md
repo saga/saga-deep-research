@@ -1,6 +1,6 @@
 # ADR-0031：Smart Function 启动检测与分档子 Agent 调度
 
-- 状态：已接受（文件合并见 ADR-0032）
+- 状态：部分由生命周期 2.4.0 更新；文件合并见 ADR-0032
 - 日期：2026-12-30
 - 关联：ADR-0018、ADR-0029、ADR-0030
 
@@ -37,3 +37,16 @@
 - 首次启动检测会消耗一次很小的模型请求，并可能产生极低的调用费用；它不包含用户研究材料。Advisor 只在主 Agent 判断确有第二意见价值时调用；没有调用时不创建 Advisor 专属记录。
 - 检测成功不保证后续请求、额度或所有模型档位长期可用；每次正式任务仍需记录实际调用结果。
 - CI 使用 mock 测试自动接线、检测与路由逻辑，不会在 CI 中调用用户的 CodeBuddy 或 Copilot 账号。真实客户端连通性和 Advisor 模型调用只会在用户的运行时、有效登录态及数据策略配置下发生。
+
+
+## 2027-01-01 修订：启动检测改为按需执行
+
+生命周期 2.4.0 根据 ADR-0037 的抓大放小原则，取代本 ADR 第 1、4、5 项中“每轮 run:init 自动检测并保存检测记录”的强制要求：
+
+- `research:run:init` 只建立运行清单，不自动调用外部模型，也不为启动检测创建输出文件。
+- 只有主 Agent 判断本轮确实需要 Smart Function 子任务时，才显式运行 `npm run smart:preflight -- --workdir <研究工作目录> --run <run-id>`。
+- `local-only` 仍然适用于显式 preflight：必须使用 `--local-only`，不发送远程请求。
+- Advisor 继续按需调用，不由 run:init、checkpoint 或固定阶段自动触发。
+- 显式执行的 preflight 仍保留有效期、Provider 选择、失败原因与机器事件记录；实际模型调用仍记录必要的执行信息。
+
+本修订不改变 Fast/Normal/Power 分档、Provider 中立性、数据策略、Smart Function 的受限任务边界或 Advisor 模型独立性。旧运行中已有的 preflight 记录和历史输出不迁移、不删除。新流程见 ADR-0037 与 `.skills/deep-research/references/model-routing.md`。
