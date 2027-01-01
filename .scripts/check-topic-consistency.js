@@ -756,7 +756,12 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
           if ((summary.completed_at || null) !== (run.completed_at || null)) errors.push("context 与 run.json 的 completed_at 不一致：" + runId);
           if ((summary.last_checkpoint_at || null) !== ((run.execution || {}).last_checkpoint_at || null)) errors.push("context 与 run.json 的 last_checkpoint_at 不一致：" + runId);
         }
-        if (requireActiveRun && ctx.execution.active_run_id !== runId) errors.push("context.execution.active_run_id 不匹配：" + runId);
+        const expectedRunPointer = stage === "delivery"
+          ? (ctx.execution.latest_run_id || ctx.execution.active_run_id)
+          : ctx.execution.active_run_id;
+        if (requireActiveRun && expectedRunPointer !== runId) {
+          errors.push((stage === "delivery" ? "context.execution.latest_run_id/active_run_id" : "context.execution.active_run_id") + " 不匹配：" + runId);
+        }
         if (stage === "delivery" && run.status === "completed") {
           const ledger = auditTopicRuns({ repoRoot, topicDir });
           errors.push(...ledger.errors);
