@@ -30,7 +30,8 @@ function sha256File(file) {
 }
 
 function validateDeliveryArtifacts({ topicDir, runRoot, run, context }) {
-  if (!run || run.lifecycle_contract !== LIFECYCLE_CONTRACT_VERSION) return [];
+  // 2.1.0 旧运行仍保留报告和输出清单校验；2.2.0 在此基础上增加严格运行状态与历史契约。
+  if (!run || !["2.1.0", LIFECYCLE_CONTRACT_VERSION].includes(run.lifecycle_contract)) return [];
   const errors = [];
   const reportFile = path.join(runRoot, "report.md");
   const reportPath = path.relative(topicDir, reportFile).split(path.sep).join("/");
