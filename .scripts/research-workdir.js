@@ -471,8 +471,7 @@ function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   }
   context.execution=context.execution||{};
   context.execution.completed_steps=completedSteps;
-  if(run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION)context.execution.active_run_id=null;
-  else context.execution.active_run_id=runId; // 旧契约继续保留 active_run_id，直到旧运行自然迁移
+  context.execution.active_run_id=null;
   context.execution.latest_run_id=runId;
   const item=(context.execution.runs||[]).find(x=>x.run_id===runId);if(item){item.status="completed";item.completed_at=at;item.last_checkpoint_at=(run.execution||{}).last_checkpoint_at||null;item.checkpoint_count=(run.execution||{}).checkpoint_count||0;item.outputs=run.outputs||[];}
   writeJsonAtomic(path.join(dir,"context.json"),context);return{passed:true,runId,completedAt:at};
