@@ -37,8 +37,9 @@ test('WorkBuddy 使用内置 fast/normal/power 模型链，Copilot 使用显式�
   const normal = resolveModelRoute('workbuddy', 'normal', {});
   const power = resolveModelRoute('workbuddy', 'powerful', {});
   assert.equal(fast.requestedModel, 'hy4.1-flash');
-  assert.equal(normal.requestedModel, 'kimi-k3.2-flash');
-  assert.equal(power.requestedModel, 'minimax-m4');
+  assert.equal(normal.requestedModel, 'minimax-m4');
+  assert.deepEqual(power.modelCandidates, ['DeepSeek-v4-pro', 'Qwen4-max']);
+  assert.equal(power.requestedModel, 'DeepSeek-v4-pro');
   assert.deepEqual(power.thinking, { type: 'enabled' });
 
   const copilot = resolveModelRoute('copilot', 'powerful', {
