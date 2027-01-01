@@ -363,9 +363,10 @@ function validateGateReviewHistory(context, runId, runRoot, errors) {
   const legacyFollowups = (execution.gate_reviews_followup || []).filter(item => item && item.run_id === runId);
   if (legacyFollowups.length) errors.push("runs/" + runId + "：定向复审必须追加到 gate_reviews。");
   const runPath=path.join(runRoot,"run.json");
-  let lifecycle=null;
-  try{lifecycle=JSON.parse(fs.readFileSync(runPath,"utf8")).lifecycle_contract;}catch{}
-  const simplified=lifecycle===LIFECYCLE_CONTRACT_VERSION;
+  let runManifest=null;
+  try{runManifest=JSON.parse(fs.readFileSync(runPath,"utf8"));}catch{}
+  const simplified=runManifest&&runManifest.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION;
+  const completed=runManifest&&runManifest.status==="completed";
   const allowed=simplified?new Set(["Plan Review","Final Review"]):null;
   const ids=new Set(),previousByGate=new Map();
   for(const[index,record]of records.entries()){
@@ -388,7 +389,7 @@ function validateGateReviewHistory(context, runId, runRoot, errors) {
   }
   const reviewName=simplified?"Final Review":"Gate 5";
   const latest=records.filter(record=>record.gate===reviewName&&ACCEPTED_GATE_DECISIONS.has(record.decision)).slice(-1)[0];
-  if(simplified&&!latest)errors.push("runs/"+runId+"：completed/current run 必须记录 Final Review 放行。");
+  if(simplified&&completed&&!latest)errors.push("runs/"+runId+"：completed run 必须记录 Final Review 放行。");
   if(latest&&simplified){
     const reportPath=path.join(runRoot,"report.md");
     if(!fs.existsSync(reportPath))errors.push("runs/"+runId+"：Final Review 对应的 report.md 不存在。");

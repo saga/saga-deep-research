@@ -232,6 +232,42 @@ test("sources Gate 接受没有原始响应、明确标记为 derived model_tran
 });
 
 
+
+test("2.4.0 简化流程只需一次 Final Review，不强制来源索引、矩阵、日志或重复 outputs",()=>{
+ const {completeResearchRun}=require("./research-workdir");
+ const f=fixture();
+ initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});
+ initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-v24"});
+ const root=path.join(f.topicDir,"runs","run-v24");
+ const runPath=path.join(root,"run.json");
+ const reportPath=path.join(root,"report.md");
+ const report="# 研究报告\n\n关键判断来自可回溯的原始资料。\n";
+ fs.writeFileSync(reportPath,report);
+ recordNoAiSlopReview({reportPath,recordPath:path.join(root,"no-ai-slop-review.json")});
+ const reportHash=require("node:crypto").createHash("sha256").update(report,"utf8").digest("hex");
+ const contextPath=path.join(f.topicDir,"context.json");
+ const context=JSON.parse(fs.readFileSync(contextPath,"utf8"));
+ context.execution.gate_reviews=[{
+  gate:"Final Review",run_id:"run-v24",review_id:"final-1",decision:"PASS",
+  reviewed_at:"2027-01-01T10:00:00.000Z",reviewed_report_sha256:reportHash
+ }];
+ fs.writeFileSync(contextPath,JSON.stringify(context));
+ const reportGate=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"report",runId:"run-v24"});
+ assert.equal(reportGate.passed,true,JSON.stringify(reportGate.errors));
+ const completed=completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-v24",now:new Date("2027-01-01T11:00:00.000Z")});
+ assert.equal(completed.passed,true);
+ const savedRun=JSON.parse(fs.readFileSync(runPath,"utf8"));
+ const savedContext=JSON.parse(fs.readFileSync(contextPath,"utf8"));
+ assert.equal(savedRun.lifecycle_contract,"2.4.0");
+ assert.deepEqual(savedRun.outputs,[]);
+ assert.equal(Object.hasOwn(savedContext.execution.runs[0],"outputs"),false);
+ assert.equal(savedContext.artifacts.final_outputs.length,0);
+ assert.equal(savedContext.execution.active_run_id,null);
+ assert.equal(savedContext.execution.latest_run_id,"run-v24");
+ assert.equal(verifyAllTopics(f.repoRoot).passed,true);
+ cleanup(f.repoRoot);
+});
+
 test("Gate 5 决策绑定报告 SHA-256，报告修改后旧放行失效",()=>{
  const {requireReportReviewHash,isUtcIsoTimestamp}=require("./research-workdir");
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"gate5-hash-")),report=path.join(dir,"report.md");

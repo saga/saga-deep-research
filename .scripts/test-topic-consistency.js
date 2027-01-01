@@ -54,6 +54,26 @@ test("2.2.0 历史运行继续执行原有报告与 outputs 交付校验", () =>
   fs.rmSync(d.repoRoot, { recursive: true, force: true });
 });
 
+
+test("2.4.0 允许直接使用报告脚注回溯来源，不强制 source-index 或逐条归档",()=>{
+ const d=fixture();
+ const runId="run-v24-refs",runRoot=path.join(d.topicDir,"runs",runId);
+ fs.mkdirSync(runRoot,{recursive:true});
+ const report="# 报告\n\n核心判断[^S01]。\n\n[^S01]: 官方原始资料 https://example.com/source\n";
+ fs.writeFileSync(path.join(runRoot,"report.md"),report);
+ const hash=crypto.createHash("sha256").update(report,"utf8").digest("hex");
+ const run={lifecycle_contract:"2.4.0",run_id:runId,status:"in_progress",outputs:[]};
+ fs.writeFileSync(path.join(runRoot,"run.json"),JSON.stringify(run));
+ const context=JSON.parse(fs.readFileSync(path.join(d.topicDir,"context.json"),"utf8"));
+ context.execution.active_run_id=runId;
+ context.execution.runs=[{run_id:runId,status:"in_progress"}];
+ context.execution.gate_reviews=[{gate:"Final Review",run_id:runId,review_id:"final-1",decision:"PASS",reviewed_at:"2027-01-01T10:00:00.000Z",reviewed_report_sha256:hash}];
+ fs.writeFileSync(path.join(d.topicDir,"context.json"),JSON.stringify(context));
+ const result=validateTopic({...d,runId,stage:"report"});
+ assert.deepEqual(result.errors,[]);
+ fs.rmSync(d.repoRoot,{recursive:true,force:true});
+});
+
 test("来源原始文件字节数和 SHA-256 与捕获元数据不一致时失败", () => {
   const d = fixture();
   const rawPath = path.join(d.topicDir, "raw.html");
