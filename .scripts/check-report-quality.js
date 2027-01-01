@@ -70,7 +70,7 @@ function inspectAnalysisRisks(markdown) {
     if (raw.length >= 650 && sourceIds.size >= 5 && numberCount >= 7) {
       numericDenseParagraphs += 1;
       warnings.push("正文第 " + paragraphNo + " 段同时包含较多来源编号和数字（来源 " + sourceIds.size +
-        " 个、数字表达 " + numberCount + 处）；确认这些数据口径可比，并且每个数字都在支持一个明确判断。");
+        " 个、数字表达 " + numberCount + " 处）；确认这些数据口径可比，并且每个数字都在支持一个明确判断。");
     }
 
     if (/(?:\br\d+\b.{0,32}(?:补齐|补抓|新增|核对)|(?:本轮|本次运行).{0,24}(?:补齐|补抓|新增|逐字节)|逐字节核对|检索转录|模型转录|原始检索响应|Gate\s*[0-6]\b|checkpoint)/i.test(raw)) {
