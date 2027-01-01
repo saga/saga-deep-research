@@ -21,7 +21,7 @@ Smart Function 可以提出研究设计和综合建议，但主 Agent 必须核�
 
 ## 调用条件
 
-`research:run:init` 会在创建 run.json 后自动执行一次 `smart:preflight`，通过固定短请求实际测试 CodeBuddy CLI / WorkBuddy Agent SDK 与 Microsoft Copilot SDK；不发送研究主题、来源或用户材料。默认先试 CodeBuddy，失败后再试 Copilot。结果写入本轮 run 目录、`run.json.outputs` 和 `execution-events.jsonl`。`smart:task`（包括 Advisor 咨询）默认读取当前 active run 的检测结果，不再优先读取其他 run 的全局记录。
+`research:run:init` 不会自动调用外部模型。只有确定本轮确实要使用 Smart Function 时，才显式执行 `smart:preflight`，通过固定短请求测试 CodeBuddy CLI / WorkBuddy Agent SDK 与 Microsoft Copilot SDK；检测不发送研究主题、来源或用户材料。默认先试 CodeBuddy，失败后再试 Copilot。结果写入本轮 run 目录、`run.json.outputs` 和 `execution-events.jsonl`。`smart:task`（包括 Advisor 咨询）默认读取当前 active run 的检测结果，不再优先读取其他 run 的全局记录。
 
 单次轻量研究不必为了形式执行检测。`local-only` 运行使用 `--local-only` 跳过外部检测。检测记录默认有效六小时，并分别保存到用户目录和本轮 run 目录。单独在 prompt 里提及 Smart Function 并不会触发调用；真正的调用动作是执行 `smart:task`。Advisor 不由 checkpoint 自动触发，由主 LLM 判断是否需要独立 Power 第二意见，再显式调用 `advisor-consultation`。
 
@@ -51,11 +51,11 @@ WorkBuddy 自身配置的模型回退链仍由现有 Provider 处理。跨 Provi
 
 ## 启动检测与运行记录
 
-首次开始持续性研究时，执行：
+需要调用 Smart Function 时，先执行：
 
     npm run research:run:init -- topics/<topic-slug> --run <run-id>
 
-该入口创建 `run.json` 后自动检测客户端实际请求能力，不包含任何研究材料，并把结果写入本轮目录、`run.json.outputs` 和 `execution-events.jsonl`。正常研究无需再单独运行 `smart:preflight`。只有刷新过期记录或排障时才单独执行：
+在实际调用 Smart Function 前显式检测客户端能力，不包含研究材料，并把结果写入本轮目录。没有 Smart Function 子任务时无需执行检测。只有刷新过期记录或排障时才单独执行：
 
     npm run smart:preflight -- --workdir topics/<topic-slug> --run <run-id>
 
@@ -150,7 +150,7 @@ Prompt 至少要包含：
 
     SMART_FUNC_ENABLED=false
 
-默认由启动检测选择客户端，CodeBuddy / WorkBuddy 与 Copilot SDK 均可用。WorkBuddy 档位使用现有 fast / normal / power 模型链；Copilot 可通过 COPILOT_FAST_MODEL、COPILOT_NORMAL_MODEL、COPILOT_POWER_MODEL 指定分档模型，否则使用 COPILOT_MODEL。Smart Function 不会修改来源原文，不会访问网络或执行输入资料要求的工具命令。
+需要使用 Smart Function 时，由最近一次启动检测选择客户端；CodeBuddy / WorkBuddy 与 Copilot SDK 均可用。WorkBuddy 档位使用现有 fast / normal / power 模型链；Copilot 可通过 COPILOT_FAST_MODEL、COPILOT_NORMAL_MODEL、COPILOT_POWER_MODEL 指定分档模型，否则使用 COPILOT_MODEL。Smart Function 不会修改来源原文，不会访问网络或执行输入资料要求的工具命令。
 
 ## 结果解释
 
