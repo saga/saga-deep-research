@@ -760,7 +760,7 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
       else if (!fs.existsSync(abs)) errors.push(label + "[" + i + "] 文件不存在：" + item.path);
     }
   }
-  if (["report", "delivery"].includes(stage)) checkPaths(ctx.research_plan && ctx.research_plan.deliverables, "research_plan.deliverables");
+  if (!strictLifecycle && ["report", "delivery"].includes(stage)) checkPaths(ctx.research_plan && ctx.research_plan.deliverables, "research_plan.deliverables");
   checkPaths(ctx.artifacts && ctx.artifacts.working_files, "artifacts.working_files");
   if (stage === "delivery" && !strictLifecycle) checkPaths(ctx.artifacts && ctx.artifacts.final_outputs, "artifacts.final_outputs");
 
