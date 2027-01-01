@@ -234,6 +234,6 @@ npm run smart:task -- --input runs/<run-id>/analysis/smart-tasks/advisor.input.j
 - Advisor 在独立会话中只分析调用方提供的内容，不调用搜索或业务工具、不改写研究文件、不决定用户范围、不签发 Gate。
 - 返回的建议仍是待核实意见。主 LLM 对重要 finding 回到来源核验，并把重要采纳/拒绝及理由写入现有 `decision-log.md`；不创建独立 disposition 文件。
 - Smart Task 的输入/输出哈希、执行状态、调用原因、Executor/Advisor 模型配对写入现有输出记录和 `execution-events.jsonl`。不调用时不创建 Advisor 文件或 skipped 记录。
-- Gate 0–5 不要求 Advisor 运行，也不校验 Advisor disposition；Gate Agent 必须独立检查原始证据并签发 Gate 决定。
+- Plan Review 和 Final Review 不要求 Advisor 运行，也不校验 Advisor disposition；Final Review 必须独立检查关键原始来源和核心论证，并由 Reviewer 给出审查决定。
 
 `execution_policy=preferred` 允许主流程在调用失败或模型不可用时自行继续；只有用户明确要求必须由 Advisor 提供意见时才用 `required`，失败即阻断该子任务。
