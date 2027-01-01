@@ -646,7 +646,8 @@
         "review_id": "2027-01-01-r2:Gate-5:2027-01-01T00:57:49Z",
         "reviewed_at": "2027-01-01T00:57:49Z",
         "decision": "PASS_WITH_ACTIONS",
-        "notes": "初审：无 Blocker/Major；报告引用、数字和结构总体通过，提出 5 项 Minor。"
+        "notes": "初审：无 Blocker/Major；报告引用、数字和结构总体通过，提出 5 项 Minor。",
+        "reviewed_report_sha256": "e0ec90c718bf5264da0d0c7a34122e003ff4552e659606fad0573d954af36940"
       },
       {
         "run_id": "2027-01-01-r2",
@@ -682,7 +683,8 @@
         "followup_of": "2027-01-01-r2:Gate-5:2027-01-01T00:57:49Z",
         "reviewed_at": "2027-01-01T01:08:26Z",
         "decision": "PASS_WITH_ACTIONS",
-        "notes": "最终定向复审：报告 SHA 与当前文件一致，5 项 Minor 已关闭；留有一项分析文件的非阻塞时间偏离说明。"
+        "notes": "最终定向复审：报告 SHA 与当前文件一致，5 项 Minor 已关闭；留有一项分析文件的非阻塞时间偏离说明。",
+        "reviewed_report_sha256": "348aa6c433cb7a654de2ba019d23a0765b0539f9c465cabde5060ba3f0d102fb"
       },
       {
         "run_id": "2027-01-01-r2",
