@@ -510,7 +510,7 @@ test("Gate 审查复审必须追加到主记录并绑定 followup_of 与产物�
   context.execution.runs = [{ run_id: runId, status: "in_progress" }];
   context.execution.gate_reviews = [
     { run_id: runId, gate: "Gate 0", review_id: "g0-1", decision: "PASS", reviewed_at: "2027-01-01T00:01:00.000Z" },
-    { run_id: runId, gate: "Gate 0", review_id: "g0-2", decision: "PASS", reviewed_at: "2027-01-01T00:02:00.000Z", followup_of: "g0-1" },
+    { run_id: runId, gate: "Gate 0", review_id: "g0-2", decision: "PASS", reviewed_at: "2027-01-01T00:02:00.000Z" },
     { run_id: runId, gate: "Gate 3", review_id: "g3-1", decision: "PASS", reviewed_at: "2027-01-01T00:02:30.000Z", reviewed_artifact_hashes: { "source-index.md": sourceIndexHash } },
     { run_id: runId, gate: "Gate 4", review_id: "g4-1", decision: "PASS", reviewed_at: "2027-01-01T00:03:00.000Z", reviewed_artifact_hashes: hashes },
     { run_id: runId, gate: "Gate 5", review_id: "g5-1", decision: "PASS", reviewed_at: "2027-01-01T00:04:00.000Z" }
