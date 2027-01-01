@@ -502,13 +502,18 @@ test("Gate 审查复审必须追加到主记录并绑定 followup_of 与产物�
     hashes[name] = require("node:crypto").createHash("sha256").update(content, "utf8").digest("hex");
   }
   const contextPath = path.join(d.topicDir, "context.json");
+  const sourceIndexContent = "| ID | 状态 | 同源组 |\\n|---|---|---|\\n| S01 | 已核对 | — |";
+  fs.writeFileSync(path.join(runRoot, "source-index.md"), sourceIndexContent);
+  const sourceIndexHash = require("node:crypto").createHash("sha256").update(sourceIndexContent, "utf8").digest("hex");
   const context = JSON.parse(fs.readFileSync(contextPath, "utf8"));
   context.execution.active_run_id = runId;
   context.execution.runs = [{ run_id: runId, status: "in_progress" }];
   context.execution.gate_reviews = [
     { run_id: runId, gate: "Gate 0", review_id: "g0-1", decision: "PASS", reviewed_at: "2027-01-01T00:01:00.000Z" },
-    { run_id: runId, gate: "Gate 0", review_id: "g0-2", decision: "PASS", reviewed_at: "2027-01-01T00:02:00.000Z" },
-    { run_id: runId, gate: "Gate 4", review_id: "g4-1", decision: "PASS", reviewed_at: "2027-01-01T00:03:00.000Z", reviewed_artifact_hashes: hashes }
+    { run_id: runId, gate: "Gate 0", review_id: "g0-2", decision: "PASS", reviewed_at: "2027-01-01T00:02:00.000Z", followup_of: "g0-1" },
+    { run_id: runId, gate: "Gate 3", review_id: "g3-1", decision: "PASS", reviewed_at: "2027-01-01T00:02:30.000Z", reviewed_artifact_hashes: { "source-index.md": sourceIndexHash } },
+    { run_id: runId, gate: "Gate 4", review_id: "g4-1", decision: "PASS", reviewed_at: "2027-01-01T00:03:00.000Z", reviewed_artifact_hashes: hashes },
+    { run_id: runId, gate: "Gate 5", review_id: "g5-1", decision: "PASS", reviewed_at: "2027-01-01T00:04:00.000Z" }
   ];
   context.execution.gate_reviews_followup = [{ run_id: runId, gate: "Gate 4", decision: "PASS", reviewed_at: "2027-01-01T00:04:00.000Z" }];
   fs.writeFileSync(contextPath, JSON.stringify(context));
@@ -522,6 +527,11 @@ test("Gate 审查复审必须追加到主记录并绑定 followup_of 与产物�
   result = auditTopicRuns(d);
   assert.ok(!result.errors.some(message => message.includes("followup_of")));
   assert.ok(!result.errors.some(message => message.includes("gate_reviews_followup")));
+  assert.ok(result.errors.some(message => message.includes("每次 Gate 5 审查都必须记录")));
+  context.execution.gate_reviews.find(item => item.review_id === "g5-1").reviewed_report_sha256 = "a".repeat(64);
+  fs.writeFileSync(contextPath, JSON.stringify(context));
+  result = auditTopicRuns(d);
+  assert.ok(!result.errors.some(message => message.includes("每次 Gate 5 审查都必须记录")));
 
   fs.writeFileSync(path.join(runRoot, "analysis.md"), "审查后被修改");
   result = auditTopicRuns(d);
