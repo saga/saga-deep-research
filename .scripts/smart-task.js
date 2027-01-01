@@ -103,7 +103,7 @@ async function smartFunc({ prompt, context = null, files = [], schema, validateS
   const providerOptions = providerName === 'workbuddy'
     ? { tier, effort, thinking, timeoutMs }
     : { reasoningEffort, systemPrompt: effectiveSystemPrompt };
-  const instance = createProvider(providerName, model, providerOptions);
+  // 每次 smartFunc 调用都新建 Provider 实例；Copilot 创建新 session，WorkBuddy 禁用会话持久化。Advisor 不复用 Executor 的会话或历史。\n  const instance = createProvider(providerName, model, providerOptions);
   const envelope = createUntrustedEnvelope(context, fileContents, attachments);
   const taskMessage = [
     '## 任务指令（由调用方提供）',
@@ -372,6 +372,7 @@ async function resolveTaskRoute(workdir, options, input, env = process.env) {
       reasoningEffort: advisor.reasoningEffort,
       modelPair: advisor.modelPair,
       independence: advisor.independence,
+      sessionIsolation: advisor.sessionIsolation,
     };
   }
   const tier = normalizeTier(input.tier || TASK_DEFAULT_TIERS[input.task_type] || 'normal');
@@ -536,6 +537,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
     executor_model: input.task_type === 'advisor-consultation' ? input.executor.model : null,
     model_pair: route && route.modelPair ? route.modelPair : null,
     independence: route && route.independence ? route.independence : null,
+    session_isolation: route && route.sessionIsolation ? route.sessionIsolation : null,
     model_candidates: route ? route.modelCandidates : [],
     requested_tier: route ? route.tier : normalizeTier(input.tier || TASK_DEFAULT_TIERS[input.task_type] || 'normal'),
     routing_source: route ? route.routeSource : null,
