@@ -362,7 +362,7 @@ if(run&&stage==="report"){
 if(run&&stage==="delivery"){
   if(run.run.status!=="completed")errors.push("run.json.status 必须为 completed，当前为："+run.run.status);
   if(c.status!=="completed")errors.push("context.json.status 必须为 completed，当前为："+c.status);
-  if(run.run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION){
+  if(run.run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION || c.execution.latest_run_id===run.id){
     if(c.execution.active_run_id!==null&&c.execution.active_run_id!==undefined)errors.push("completed 运行不应继续占用 context.execution.active_run_id。");
     if(c.execution.latest_run_id!==run.id)errors.push("context.execution.latest_run_id 必须指向本轮已完成运行。");
   }else if(c.execution.active_run_id!==run.id)errors.push("context.json.execution.active_run_id 必须指向本轮运行。");
