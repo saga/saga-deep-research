@@ -218,6 +218,7 @@ LightFraud 报告了 CNN+LSTM 模型经剪枝与 INT8 量化后在边缘设备�
 [^S46]: Soleimani, *LLM-Generated Counterfactual Stress Scenarios for Portfolio Risk Simulation*, arXiv:2512.07867, 2025-11-26 (v2 2026-10-25). https://arxiv.org/abs/2512.07867
 [^S47]: Liu et al., *MacroRisk-agent*, Scientific Reports, 2026. https://www.nature.com/articles/s41598-026-73453-3
 [^S49]: 金融数字化发展网，《好生活·秒贷——数据驱动消费金融新引擎》. https://www.fddnet.cn/index.php?a=show&c=index&catid=378&id=58&m=content
+[^S58]: Research Briefs, *Specialized AI models outperform broader ones at spotting company distress*, 2026-12-21. https://researchbriefs.org/articles/specialized-ai-models-outperform-broader-ones-at-spotting-company-distress
 [^S60]: Duflot & Robineau, *RL-Exec: Impact-Aware Reinforcement Learning for Opportunistic Optimal Liquidation*, arXiv:2511.07434, 2025-10-30. https://www.arxiv.org/pdf/2511.07434
 [^S61]: DDQN portfolio optimization study, 2026. 检索转录（原文抓取 403），未核验。
 [^S62]: *A Comparative Empirical Study of Machine Learning Methods for Credit Card Fraud Detection: Gradient Boosting, Deep Tabular Learning, and Classical Baselines Under Extreme Class Imbalance*, Spectrum of Research, 2026. http://spectrumofresearch.com/index.php/sr/article/view/55
