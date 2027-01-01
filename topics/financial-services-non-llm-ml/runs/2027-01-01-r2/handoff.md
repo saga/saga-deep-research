@@ -4,15 +4,15 @@
 
 ## current_summary
 
-报告路径仍为 `runs/2027-01-01-r2/report.md`，当前重写版 SHA-256 为 `03074d92c8ef099edfd01025d02937e2fcde0ecdf1f66d14eab2f093878e021c`；`no-ai-slop-review.json` 已绑定该哈希。当前报告按业务任务分别讨论信贷、反欺诈/AML、保险定价、收益预测、交易执行和组合优化；另行分析 LLM 生成建模代码、训练数据和权重的 L1/L2/L3 路线，并分开说明证据发现、推断、工程建议和监管要求。
+报告路径仍为 `runs/2027-01-01-r2/report.md`，当前重写版 SHA-256 为 `6ee42858f9dfcd5fb1639e186e2d0a28cb306180548c2ae7998350724a58f6d2`；`no-ai-slop-review.json` 已绑定该哈希。当前报告按业务任务分别讨论信贷、反欺诈/AML、保险定价、收益预测、交易执行和组合优化；另行分析 LLM 生成建模代码、训练数据和权重的 L1/L2/L3 路线，并分开说明证据发现、推断、工程建议和监管要求。
 
 本轮用户指出旧报告的四个典型问题：将用户未提出的“树模型总是最好”当作反方立场；把特定交易策略 Agent 审计外推成自动建模行业的“最危险环节”；将支付与保险拼成无关的共同硬门槛；把异常检测、交易执行和组合优化包装成一条含混判断。回查发现旧 `report-brief.md` 强制要求 I01–I07 对应七条结论，是这些问题的重要上游原因；同时写作时把内部研究假设和单项研究结果过度概括。现已取消固定七条结论要求，并同步修正 `report-brief.md`、`insight-map.md`、`analysis.md` 和 `decision-log.md`。
 
-原 Gate 5 的审查结论只对应更早的报告 SHA，不能覆盖当前版本。当前确定性引用检查通过（43 个引用与定义一一对应），no-ai-slop 规则扫描无命中且记录已绑定当前 SHA；新版本的 fresh-session Advisor 和整体 Final Review 仍待执行。
+原 Gate 5 的审查结论只对应更早的报告 SHA，不能覆盖当前版本。当前确定性引用检查通过（43 个引用与定义一一对应），no-ai-slop 规则扫描无命中；并补入 S62 的来源可信度与非时间切分限制，审查记录已绑定最终 SHA；新版本的 fresh-session Advisor 和整体 Final Review 仍待执行。
 
 ## next_actions
 
-1. 对当前报告 SHA `03074d92c8ef099edfd01025d02937e2fcde0ecdf1f66d14eab2f093878e021c` 执行 fresh-session `overall-report-quality` Advisor 审稿；同一 Power 模型可复用，但不得复用 Creator Agent Session。随后由主 Agent 核实意见，完成新的 Final Review 并更新 `gate-reviews.md`、`context.json.execution.gate_reviews`。
+1. 对当前报告 SHA `6ee42858f9dfcd5fb1639e186e2d0a28cb306180548c2ae7998350724a58f6d2` 执行 fresh-session `overall-report-quality` Advisor 审稿；同一 Power 模型可复用，但不得复用 Creator Agent Session。随后由主 Agent 核实意见，完成新的 Final Review 并更新 `gate-reviews.md`、`context.json.execution.gate_reviews`。
 2. 若要把检索转录数字写进决策材料，先回到原文核验 S29、S55–S57、S50、S54、S19、S74–S90 等仍标 `not_captured` 的条目；已在报告中标注未核验，不阻塞交付。
 3. 机构落地前自行按报告 §1 的四段打点法实测特征获取、外部依赖、模型推理与落库返回的端到端 P50/P99，并做本机构摩擦成本与暴露匹配零假设复核；公开材料中的毫秒数都不是本机构 SLA。
 4. 核心破产预测目前是 S02/S17/S58 同团队同 Visegrád Group 数据集的单团队证据，且 S17 与 S58 在 TabPFN 的 ROC-AUC 口径上冲突未解决；若要作为授信选型依据，需要独立团队、独立数据集的复现。
