@@ -110,3 +110,29 @@ test("窄范围研究的一到两条洞察不被报告质量脚本硬性拒绝",
  assert.ok(result.warnings.some(item=>item.includes("只有 1 条洞察")));
  fs.rmSync(f.topicDir,{recursive:true,force:true});
 });
+
+
+test("长段落中的来源编号和数字清单会提示分析堆砌风险，但不自动判失败",()=>{
+ const f=fixture();
+ const ids=Array.from({length:10},(_,i)=>"S"+String(i+1).padStart(2,"0")).join("、");
+ const inventory=("r2 已补齐本轮检索。来源 "+ids+" 分别报告 96.6%、99.83%、0.86、0.93 ms、118 ms、500 万笔、27%、15% 等结果；"+
+   "这些数字分属不同数据集和任务，另有逐字节核对、检索转录与 Gate 复审记录。").repeat(3);
+ const report=[
+  "# 报告",
+  "## 核心结论",
+  "1. 当前证据不足以作出统一判断。",
+  "## 综合分析",
+  inventory,
+  "## 参考来源",
+  "[^S01]: 来源一。"
+ ].join("\n\n");
+ fs.writeFileSync(path.join(f.runDir,"report.md"),report);
+ const result=inspectReportQuality(f);
+ assert.equal(result.passed,true,JSON.stringify(result.errors));
+ assert.ok(result.metrics.sourceDenseParagraphs>=1,JSON.stringify(result.metrics));
+ assert.ok(result.metrics.numericDenseParagraphs>=1,JSON.stringify(result.metrics));
+ assert.ok(result.metrics.processLeakParagraphs>=1,JSON.stringify(result.metrics));
+ assert.ok(result.warnings.some(item=>item.includes("罗列材料")));
+ assert.ok(result.warnings.some(item=>item.includes("研究执行过程")));
+ fs.rmSync(f.topicDir,{recursive:true,force:true});
+});

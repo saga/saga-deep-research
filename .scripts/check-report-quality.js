@@ -47,6 +47,44 @@ function narrativeBlocks(markdown) {
     .filter(text => text.length > 0);
 }
 
+function inspectAnalysisRisks(markdown) {
+  const paragraphs = parseMarkdown(reportBody(markdown))
+    .filter(token => token.type === "paragraph");
+  const warnings = [];
+  let sourceDenseParagraphs = 0;
+  let numericDenseParagraphs = 0;
+  let processLeakParagraphs = 0;
+
+  paragraphs.forEach((token, index) => {
+    const raw = String(token.raw || "");
+    const sourceIds = new Set((raw.match(/\\bS\\d{2,}\\b/g) || []).map(value => value.toUpperCase()));
+    const numberCount = (raw.match(/\\b\\d[\\d,]*(?:\\.\\d+)?(?:%|毫秒|ms|秒|bps?|笔|家|次|年|月|天)?/g) || []).length;
+    const paragraphNo = index + 1;
+
+    if (raw.length >= 450 && sourceIds.size >= 8) {
+      sourceDenseParagraphs += 1;
+      warnings.push("正文第 " + paragraphNo + " 段较长（" + raw.length + " 字）且出现 " + sourceIds.size +
+        " 个不同来源 ID；检查它是否仍在罗列材料，而没有归纳共同发现、差异原因和结论。");
+    }
+
+    if (raw.length >= 650 && sourceIds.size >= 5 && numberCount >= 7) {
+      numericDenseParagraphs += 1;
+      warnings.push("正文第 " + paragraphNo + " 段同时包含较多来源编号和数字（来源 " + sourceIds.size +
+        " 个、数字表达 " + numberCount + 处）；确认这些数据口径可比，并且每个数字都在支持一个明确判断。");
+    }
+
+    if (/(?:\\br\\d+\\b.{0,32}(?:补齐|补抓|新增|核对)|(?:本轮|本次运行).{0,24}(?:补齐|补抓|新增|逐字节)|逐字节核对|检索转录|模型转录|原始检索响应|Gate\\s*[0-6]\\b|checkpoint)/i.test(raw)) {
+      processLeakParagraphs += 1;
+      warnings.push("正文第 " + paragraphNo + " 段出现研究执行过程或内部阶段用语；确认它是否属于研究结论，而不是日志或交接内容。");
+    }
+  });
+
+  return {
+    warnings,
+    metrics: { sourceDenseParagraphs, numericDenseParagraphs, processLeakParagraphs }
+  };
+}
+
 function parseInsightMap(markdown) {
   const errors = [];
   const warnings = [];
@@ -145,6 +183,8 @@ function inspectReportQuality({ topicDir, runId }) {
   }
 
   const paragraphs = narrativeBlocks(body);
+  const analysisRisks = inspectAnalysisRisks(markdown);
+  warnings.push(...analysisRisks.warnings);
   const metrics = topLevelMetrics(tokens);
   const structuredBlocks = metrics.lists + metrics.tables;
   const contentBlocks = metrics.paragraphs + structuredBlocks;
@@ -181,7 +221,8 @@ function inspectReportQuality({ topicDir, runId }) {
       insightCount: insight.rows.length,
       referencedInsights,
       conclusionItems,
-      contentBlocks
+      contentBlocks,
+      ...analysisRisks.metrics
     }
   };
 }
@@ -209,4 +250,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { inspectReportQuality, reportBody, narrativeBlocks, parseInsightMap, headingSections };
+module.exports = { inspectReportQuality, inspectAnalysisRisks, reportBody, narrativeBlocks, parseInsightMap, headingSections };
