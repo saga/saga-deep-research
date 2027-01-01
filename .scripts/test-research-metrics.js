@@ -92,8 +92,8 @@ test("日期精度分级：日/月/年分别统计，不把低精度日期伪装
   assert.equal(parseIsoDate("2026-02-29"), null);
   assert.equal(parseIsoDate("2026/12/30"), "2026-12-30");
   assert.deepEqual(parseSourceDate("2026-12-30"), { date: "2026-12-30", precision: "day" });
-  assert.deepEqual(parseSourceDate("2026-12"), { date: "2026-12-01", precision: "month" });
-  assert.deepEqual(parseSourceDate("2025"), { date: "2025-07-01", precision: "year" });
+  assert.deepEqual(parseSourceDate("2026-12"), { date: "2026-12", ageAnchor: "2026-12-01", precision: "month" });
+  assert.deepEqual(parseSourceDate("2025"), { date: "2025", ageAnchor: "2025-07-01", precision: "year" });
   assert.equal(parseSourceDate("发布日期未知"), null);
   assert.equal(median([1, 3, 8]), 3);
   assert.equal(median([1, 2, 8, 9]), 5);
