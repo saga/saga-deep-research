@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),os=require("node:os"),path=require("node:path");
-const{REQUIRED_DIRECTORIES,assertSupportedNode,initResearchWorkdir,gateResearchStage,verifyAllTopics,initResearchRun,initializeSmartRuntimeForRun,recordCheckpoint,main}=require("./research-workdir");
+const{REQUIRED_DIRECTORIES,assertSupportedNode,initResearchWorkdir,gateResearchStage,verifyAllTopics,initResearchRun,recordCheckpoint,main}=require("./research-workdir");
 const{recordNoAiSlopReview}=require("./check-no-ai-slop");
 const{auditTopicRuns}=require("./check-topic-consistency");
 function fixture(){const repoRoot=fs.mkdtempSync(path.join(os.tmpdir(),"research-workdir-"));fs.mkdirSync(path.join(repoRoot,".scripts","lib"),{recursive:true});for(const name of ["check-topic-consistency.js","check-report-quality.js","check-no-ai-slop.js"])fs.copyFileSync(path.join(__dirname,name),path.join(repoRoot,".scripts",name));fs.cpSync(path.join(__dirname,"lib"),path.join(repoRoot,".scripts","lib"),{recursive:true});return{repoRoot,workdir:"topics/test-topic",topicDir:path.join(repoRoot,"topics","test-topic")};}
@@ -39,41 +39,6 @@ test("run:init 不自动探测外部模型；Smart Function 在实际需要时�
  assert.equal(fs.existsSync(path.join(f.topicDir,"runs","run-cli-preflight","smart-function-preflight.json")),false);
  const run=JSON.parse(fs.readFileSync(path.join(f.topicDir,"runs","run-cli-preflight","run.json"),"utf8"));
  assert.deepEqual(run.outputs,[]);
- cleanup(f.repoRoot);
-});
-
-test("run:init 启动检测写入本轮能力记录、输出清单和 execution events，并复用未过期记录",async()=>{
- const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-preflight"});
- const globalProfile=path.join(f.repoRoot,"global-profile.json"),calls=[];
- const env={SMART_FUNC_ENABLED:"true",SMART_FUNC_PROVIDER:"auto",SMART_FUNC_PROVIDER_ORDER:"workbuddy,copilot",SMART_FUNC_PROFILE_PATH:globalProfile};
- const smartFuncImpl=async request=>{calls.push(request.provider);return{status:"ready",provider:request.provider};};
- const first=await initializeSmartRuntimeForRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-preflight",env,smartFuncImpl});
- assert.equal(first.profile.status,"available");assert.equal(first.profile.selected_provider,"workbuddy");assert.equal(first.reused,false);
- assert.deepEqual(calls,["workbuddy"]);
- const runRoot=path.join(f.topicDir,"runs","run-preflight");
- assert.ok(fs.existsSync(path.join(runRoot,"smart-function-preflight.json")));
- const events=fs.readFileSync(path.join(runRoot,"execution-events.jsonl"),"utf8").trim().split(/\r?\n/).map(JSON.parse);
- assert.equal(events[0].event_type,"client_preflight");assert.equal(events[0].selected_provider,undefined);assert.equal(events[0].provider,"workbuddy");
- const run=JSON.parse(fs.readFileSync(path.join(runRoot,"run.json"),"utf8"));
- assert.ok(run.outputs.some(item=>item.type==="smart-function-preflight"));
- const second=await initializeSmartRuntimeForRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-preflight",env,smartFuncImpl});
- assert.equal(second.reused,true);assert.deepEqual(calls,["workbuddy"]);
- cleanup(f.repoRoot);
-});
-
-test("local-only 的 run:init 探测跳过外部客户端且不覆盖全局能力记录",async()=>{
- const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-local-preflight"});
- const globalProfile=path.join(f.repoRoot,"global-profile.json");
- fs.writeFileSync(globalProfile,JSON.stringify({marker:"keep"}));
- let called=false;
- const result=await initializeSmartRuntimeForRun({
-  repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-local-preflight",localOnly:true,
-  env:{SMART_FUNC_ENABLED:"true",SMART_FUNC_PROFILE_PATH:globalProfile},
-  smartFuncImpl:async()=>{called=true;throw new Error("不应调用");}
- });
- assert.equal(called,false);assert.equal(result.profile.status,"disabled");
- assert.match(result.profile.reason,/local-only/);
- assert.deepEqual(JSON.parse(fs.readFileSync(globalProfile,"utf8")),{marker:"keep"});
  cleanup(f.repoRoot);
 });
 
