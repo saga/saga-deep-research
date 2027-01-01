@@ -222,7 +222,7 @@ test('任务读取本轮预检记录并路由到可用 Provider 与分档模型'
   assert.equal(route.available, true);
   assert.equal(route.provider, 'workbuddy');
   assert.equal(route.tier, 'power');
-  assert.equal(route.requestedModel, 'minimax-m4');
+  assert.equal(route.requestedModel, 'DeepSeek-v4-pro');
   assert.equal(route.routeSource, 'startup-preflight');
 });
 
