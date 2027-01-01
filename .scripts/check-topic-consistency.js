@@ -80,6 +80,7 @@ function auditTopicRuns({ repoRoot, topicDir }) {
 
       const id = entry.name;
       const strict = run.lifecycle_contract === LIFECYCLE_CONTRACT_VERSION;
+      if (strict) validateGateReviewHistory(context, id, runRoot, errors);
       if (strict && run.status === "completed") errors.push(...validateDeliveryArtifacts({topicDir,runRoot,run,context}).map(message => "runs/" + id + "：" + message));
       const legacyIssue = (message) => {
         const value = "runs/" + id + "：" + message;
@@ -319,6 +320,72 @@ function sameSourceGroupMap(groups) {
   const map = new Map();
   for (const [group, members] of groups) for (const id of members) map.set(id, group);
   return map;
+}
+
+function validateGateReviewHistory(context, runId, runRoot, errors) {
+  const execution = context.execution || {};
+  const records = (execution.gate_reviews || []).filter(item => item && item.run_id === runId);
+  const legacyFollowups = (execution.gate_reviews_followup || []).filter(item => item && item.run_id === runId);
+  if (legacyFollowups.length) {
+    errors.push("runs/" + runId + "：Gate 定向复审不得保存在 gate_reviews_followup；请追加到 gate_reviews 并使用 followup_of 关联前一条审查。");
+  }
+  const ids = new Set();
+  const previousByGate = new Map();
+  for (const [index, record] of records.entries()) {
+    if (!/^Gate [0-6]$/.test(record.gate || "")) {
+      errors.push("runs/" + runId + "：gate_reviews[" + index + "] 的 Gate 名称无效。");
+      continue;
+    }
+    if (!isUtcIsoTimestamp(record.reviewed_at)) errors.push("runs/" + runId + "：" + record.gate + " 缺少严格 UTC reviewed_at。");
+    if (!GATE_DECISIONS.has(record.decision)) errors.push("runs/" + runId + "：" + record.gate + " 决策无效：" + record.decision);
+    if (!record.review_id || typeof record.review_id !== "string") {
+      errors.push("runs/" + runId + "：" + record.gate + " 审查记录缺少 review_id。");
+    } else if (ids.has(record.review_id)) {
+      errors.push("runs/" + runId + "：review_id 重复：" + record.review_id);
+    } else {
+      ids.add(record.review_id);
+    }
+    const previous = previousByGate.get(record.gate);
+    if (previous) {
+      if (!record.followup_of || record.followup_of !== previous.review_id) {
+        errors.push("runs/" + runId + "：" + record.gate + " 的第 " + (index + 1) + " 条审查必须通过 followup_of 指向上一条 review_id。");
+      }
+      if (Date.parse(record.reviewed_at || "") <= Date.parse(previous.reviewed_at || "")) {
+        errors.push("runs/" + runId + "：" + record.gate + " 的定向复审时间必须晚于被复审记录。");
+      }
+    } else if (record.followup_of) {
+      errors.push("runs/" + runId + "：" + record.gate + " 的首条审查不能包含 followup_of。");
+    }
+    previousByGate.set(record.gate, record);
+  }
+
+  const requiredArtifacts = {
+    "Gate 3": ["source-index.md"],
+    "Gate 4": ["source-index.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md", "report-brief.md"]
+  };
+  for (const [gateName, paths] of Object.entries(requiredArtifacts)) {
+    const latest = records.filter(record => record.gate === gateName && ACCEPTED_GATE_DECISIONS.has(record.decision))
+      .sort((a, b) => Date.parse(a.reviewed_at || "") - Date.parse(b.reviewed_at || "")).slice(-1)[0];
+    if (!latest) continue;
+    const reviewed = latest.reviewed_artifact_hashes;
+    if (!reviewed || typeof reviewed !== "object" || Array.isArray(reviewed)) {
+      errors.push("runs/" + runId + "：" + gateName + " 放行记录缺少 reviewed_artifact_hashes。");
+      continue;
+    }
+    for (const relative of paths) {
+      const expected = reviewed[relative];
+      if (!/^[a-f0-9]{64}$/i.test(String(expected || ""))) {
+        errors.push("runs/" + runId + "：" + gateName + " 未记录 " + relative + " 的 SHA-256。");
+        continue;
+      }
+      const absolute = path.join(runRoot, relative);
+      if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
+        errors.push("runs/" + runId + "：" + gateName + " 审查文件不存在：" + relative);
+      } else if (fileSha256(absolute) !== expected.toLowerCase()) {
+        errors.push("runs/" + runId + "：" + gateName + " 审查后文件发生变化：" + relative + "；必须对该文件重新执行 follow-up 审查。");
+      }
+    }
+  }
 }
 
 function citedSourceIds(text) {
@@ -566,6 +633,7 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
   }
   const reportPath = path.join(runRoot, "report.md");
   const indexPath = path.join(runRoot, "source-index.md");
+  if (strictLifecycle && runId) validateGateReviewHistory(ctx, runId, runRoot, errors);
   const requiredFiles = stage === "bootstrap" || stage === "intake" || stage === "plan"
     ? []
     : stage === "sources"
