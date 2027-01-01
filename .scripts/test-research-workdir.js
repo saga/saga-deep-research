@@ -159,6 +159,7 @@ test("普通单轮研究无需 Gate 6、Advisor 或语义自评 JSON 也可 comp
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete"});
  const root=path.join(f.topicDir,"runs","run-complete"),runPath=path.join(root,"run.json");
  let run=JSON.parse(fs.readFileSync(runPath,"utf8"));
+ run.lifecycle_contract="2.1.0"; // 验证旧运行仍可按历史契约完成交接
  run.archive_audit={status:"captured",note:"测试捕获完成"};
  run.execution.actual_execution="单 Agent 执行；测试环境";
  run.execution.model_tiers_note="测试未调用模型，不适用";
