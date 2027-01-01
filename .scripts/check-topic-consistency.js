@@ -422,7 +422,7 @@ function reportUnits(markdown) {
   return units;
 }
 
-function sourceIndex(markdown, errors, warnings, topicDir) {
+function sourceIndex(markdown, errors, warnings, topicDir, { requireSameSourceGroup = false } = {}) {
   const table = findMarkdownTable(markdown, headers => headers.includes("ID") && headers.some(value => /状态/.test(value)));
   if (!table) {
     errors.push("source-index.md 缺少 ID/状态表格");
@@ -437,6 +437,8 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
   const representationCol = head.indexOf("内容表示");
   const derivedPathCol = head.indexOf("派生内容路径");
   const groupCol = head.indexOf("同源组");
+  const noteCol = head.findIndex(value => /用途与限制|限制/.test(value));
+  if (requireSameSourceGroup && groupCol < 0) errors.push("source-index.md 缺少必需列：同源组；每个来源必须明确填写 G 编号或 —。");
   const allowedRepresentations = new Set([
     "http_raw_bytes", "official_native_document", "tool_verbatim", "user_provided_original",
     "local_original_file", "model_transcription", "extracted_or_converted", "model_summary", "ocr_vision"
@@ -455,7 +457,9 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
     if (!SOURCE_STATES.has(state)) errors.push("source-index.md 第 " + lineNo + " 行来源状态无效：" + state);
     if (groupCol >= 0) {
       const rawGroup = (cells[groupCol] || "").trim();
-      if (rawGroup && rawGroup !== "—" && rawGroup !== "-") {
+      if (requireSameSourceGroup && !rawGroup) {
+        errors.push("来源 " + id + " 未评估同源关系；同源组必须明确填写 G 编号或 —，不能留空。");
+      } else if (rawGroup && rawGroup !== "—" && rawGroup !== "-") {
         if (!SAME_SOURCE_GROUP.test(rawGroup)) {
           errors.push("来源 " + id + " 的同源组无效：" + rawGroup + "（应为 G 加数字，如 G1；无同源关系填 —）");
         } else {
@@ -469,6 +473,11 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
     const raw = (cells[rawCol] || "").trim();
     const archive = (cells[archiveCol] || "").trim();
     const hasPath = !!raw && raw !== "—" && raw !== "-";
+    const sourceNote = noteCol >= 0 ? String(cells[noteCol] || "") : "";
+    if (/(空壳|动态页空壳|动态页面外壳|未渲染|未核对原文|未核验原文)/i.test(sourceNote)
+      && (state === "已核对" || state === "已核对原文" || state === "已复核" || archive === "complete")) {
+      errors.push("来源 " + id + " 的备注表明页面为空壳/未核验原文，但状态或归档仍标记为已核对/complete；应改为受限或未核验并使用 partial/restricted。");
+    }
     if (!ARCHIVE_STATES.has(archive)) errors.push("source-index.md 第 " + lineNo + " 行归档状态无效：" + archive);
     if (["complete", "partial", "restricted"].includes(archive) && !hasPath) errors.push("来源 " + id + " 标记为 " + archive + " 但没有原始内容路径");
     if (["missing_legacy", "not_captured"].includes(archive) && hasPath) errors.push("来源 " + id + " 标记为 " + archive + " 但却填写了原始路径");
@@ -547,6 +556,14 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
   if (ctx.constraints && ctx.constraints.model_routing) errors.push("模型路由不得放入 constraints，应放入 execution.model_routing");
 
   const runRoot = runId ? path.join(topicDir, "runs", runId) : topicDir;
+  let strictLifecycle = false;
+  if (runId) {
+    const manifestPath = path.join(runRoot, "run.json");
+    if (fs.existsSync(manifestPath)) {
+      try { strictLifecycle = JSON.parse(fs.readFileSync(manifestPath, "utf8")).lifecycle_contract === LIFECYCLE_CONTRACT_VERSION; }
+      catch { /* run.json 错误会在下方的运行清单校验中报告 */ }
+    }
+  }
   const reportPath = path.join(runRoot, "report.md");
   const indexPath = path.join(runRoot, "source-index.md");
   const requiredFiles = stage === "bootstrap" || stage === "intake" || stage === "plan"
@@ -566,7 +583,7 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
   let ids = new Set();
   let sameSourceGroups = new Map();
   if (fs.existsSync(indexPath) && requiredFiles.includes("source-index.md") && stage !== "delivery") {
-    const parsedIndex = sourceIndex(fs.readFileSync(indexPath, "utf8"), errors, warnings, topicDir);
+    const parsedIndex = sourceIndex(fs.readFileSync(indexPath, "utf8"), errors, warnings, topicDir, { requireSameSourceGroup: strictLifecycle });
     ids = parsedIndex.ids;
     sameSourceGroups = parsedIndex.groups;
   }
