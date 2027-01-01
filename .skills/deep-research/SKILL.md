@@ -100,7 +100,7 @@ Gate 0–5 仍独立执行；Gate 不要求 Advisor 调用、记录或 dispositi
 
 ## 运行状态与全项目审计
 
-每个新运行使用当前生命周期契约 `2.2.0`。第一次 checkpoint 时，`run.json` 与 `context.json.execution.runs[]` 的状态必须从 `planned` 同步转为 `in_progress`；此后每次 checkpoint 都同步最新时间、数量和输出路径。Gate 不只检查文件存在，还会检查运行清单与共享上下文的状态、完成时间、checkpoint 数量和输出路径是否一致。
+每个新运行使用当前生命周期契约 `2.3.0`。第一次 checkpoint 时，`run.json` 与 `context.json.execution.runs[]` 的状态必须从 `planned` 同步转为 `in_progress`；此后每次 checkpoint 都同步最新时间、数量和输出路径。Gate 不只检查文件存在，还会检查运行清单与共享上下文的状态、完成时间、checkpoint 数量和输出路径是否一致。
 
 `npm run gate:research -- all` 现在同时检查：
 - 研究目录初始化结构；
@@ -108,7 +108,7 @@ Gate 0–5 仍独立执行；Gate 不要求 Advisor 调用、记录或 dispositi
 - checkpoint 时间、文件路径和关键阶段产物是否真实存在；
 - 已完成运行是否具有 Gate 0–5 的逐次审查记录、复审链与 Gate 3/4 产物哈希、可选 Gate 6（如存在）、Gate 5 报告哈希、归档审计和执行说明；no-ai-slop 记录只证明确定性扫描通过且报告 SHA 匹配，语义审查由 Gate 5 负责。
 
-未完成或阻塞的运行本身不是错误；只有状态相互矛盾、登记路径不存在或新契约下的完成条件缺失才阻断。不是当前 `lifecycle_contract: "2.2.0"` 的历史运行按各自旧契约兼容审计，并标记为待复核；`2.1.0` 仍保留报告与交付清单校验，但不伪造 journal 事件哈希或 Gate 产物哈希。不会补造审查时间、Gate 决策或归档事实。
+未完成或阻塞的运行本身不是错误；只有状态相互矛盾、登记路径不存在或新契约下的完成条件缺失才阻断。不是当前 `lifecycle_contract: "2.3.0"` 的历史运行按各自旧契约兼容审计，并标记为待复核；`2.1.0` 和 `2.2.0` 仍保留报告与交付清单校验，不伪造历史事件或 Gate 产物哈希。不会补造审查时间、Gate 决策或归档事实。
 
 ## Workflow 语法与执行
 
@@ -221,7 +221,7 @@ objective: 按确认的方向扩展检索、阅读原始资料、整理来源索
 
 持续性或资料较多的研究维护稳定的来源 ID 和可增量更新的来源索引。完整搜索响应保存到 raw/search-responses/，实际打开/下载的来源内容保存到 raw/sources/，用户提供的原始材料保存到 raw/original/（只读），清洗、抽取和格式转换结果保存到 derived/；证据卡与证据矩阵保存到 evidence/。不得先分析再补存原始材料。按需加载 `web-research`、`source-evidence-review`、`document-extraction`、`visual-analysis`、`quantitative-analysis` 等专项 Skill；批量初筛可委派 `source-screening`，但 Flash 摘要不能替代关键一手资料阅读。
 
-每次搜索响应与来源原文取得后立即完整保存；同一检索批次可共用 search/source checkpoint，完成 source-index 更新后登记一个 source checkpoint，不要求每条来源单独 checkpoint。Source 阶段由现有脚本检查索引结构、状态和路径，不运行 research:metrics。Gate 2 与 Gate 3 在最后一个 source checkpoint 之后由同一个 Gate 调用完成 Source Review，并分别记录两个决策：Gate 2 审查资料搜集覆盖/访问限制，Gate 3 审查索引完整性/状态/溯源。两者均放行后执行 `npm run gate:research -- sources <研究工作目录> --run <run-id>`；脚本会检查 Gate 2/3 的 `reviewed_at` 晚于来源 checkpoint。未通过不得进入证据分析。Gate Agent 尚未返回、审查仍在后台运行或结果尚未写入 `context.json` 与 `gate-reviews.md`，均视为未通过；不得先写 `analysis.md` 再补 Gate。
+每次搜索响应与来源原文取得后立即完整保存；同一检索批次可共用 search/source checkpoint，完成 source-index 更新后登记一个 source checkpoint，不要求每条来源单独 checkpoint。Source 阶段由现有脚本检查索引结构、状态和路径，不运行 research:metrics。Gate 2 与 Gate 3 在最后一个 source checkpoint 之后由同一个 Gate 调用完成 Source Review，并分别记录两个决策：Gate 2 审查资料搜集覆盖/访问限制，Gate 3 审查索引完整性/状态/溯源。两者均放行后执行 `npm run gate:research -- sources <研究工作目录> --run <run-id>`；脚本会检查 Gate 2/3 的 `reviewed_at` 晚于来源 checkpoint。未通过不得进入证据分析。Gate Agent 尚未返回、审查仍在后台运行或结果尚未写入 `context.json.execution.gate_reviews`，均视为未通过；不得先写 `analysis.md` 再补 Gate。
 
 - analysis_ready -> research_analysis
 - continue -> research_discovery
