@@ -815,7 +815,7 @@
     "latest_run_id_note": "当前最近完成运行；active_run_id 为空表示没有进行中的运行。"
   },
   "handoff": {
-    "current_summary": "r2 原始研究于 2027-01-01 完成；其后按当前 Deep Research 与 no-ai-slop Skill 对 report.md 做了读者导向重构。当前报告 SHA-256 为 c42f48c77be4c63e3fc650a61cb23a25b8c43d73e8d88aae7009395931631224，no-ai-slop-review.json 已绑定该哈希，脚注引用完整。新版本按业务任务、选型机制、LLM 生成小模型成熟度、生产架构、监管边界和落地顺序组织；研究过程仍存于 research-journal、source-index、decision-log、gate-reviews、handoff 与 run.json，不新建重复 process 文档。注意：旧 Gate 5 的 reviewed_report_sha256 只覆盖旧报告 SHA，不覆盖本次重构版；fresh-session Advisor 与新 Final Review 尚待执行。",
+    "current_summary": "r2 原始研究于 2027-01-01 完成；其后按当前 Deep Research 与 no-ai-slop Skill 对 report.md 做了读者导向重构。当前报告 SHA-256 为 c42f48c77be4c63e3fc650a61cb23a25b8c43d73e8d88aae7009395931631224，no-ai-slop-review.json 已绑定该哈希，脚注引用完整。新版本按业务任务、选型机制、LLM 生成小模型成熟度、生产架构、监管边界和落地顺序组织；研究过程仍存于 research-journal、source-index、decision-log、gate-reviews、handoff 与 run.json，不新建重复 process 文档。注意：旧 Gate 5 的 reviewed_report_sha256 只覆盖旧报告 SHA，不覆盖本次重构版；fresh-session Advisor 与新 Final Review 尚待执行。 GitHub Actions #499（run_id 53090884137）已成功，报告质量、no-ai-slop 与 `gate:research -- all` 全部通过；重构版 fresh-session Advisor 与新 Final Review 仍待执行。",
     "current_run_id": "2027-01-01-r2",
     "current_run_status": "completed",
     "next_actions": [
