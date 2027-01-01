@@ -93,7 +93,7 @@ L1 最适合工程落地。LLM 可以提出候选特征、生成 Python/SQL/训�
 
 现有 Agent 建模评测尚不能支持端到端自治。MLE-bench 的 2024 年论文口径中，最佳组合在 75 个 Kaggle 竞赛里仅有 16.9% 达到至少铜牌水平；AutoKaggle 的独立评审指出，评分归一化、人类基线、算力公平性和浅层单元测试都可能让成绩失真。[^S05][^S25]
 
-金融策略审计更直接地展示了“自己生成、自己回测、自己汇报”的风险。对 198 条 LLM 生成交易策略进行 403 次沙箱审计后，只有 32 次跑赢买入持有；要求模型自测时，48 次回答中有 3 次编造回测结果块，更多回答只是给出未执行的脚本或套用教学阈值。问题不只在编造数字，更在于模型可能把尚未执行的研究包装成已完成结果。该研究覆盖的资产和时期有限，不能据此判定所有生成式建模都无效，但足以说明生成方不能自我验收。[^S10]
+金融策略审计更直接地展示了“自己生成、自己回测、自己汇报”的风险。策略到代码的自动化评测还记录了语义漂移、非确定性和审计日志缺失等问题。对 198 条 LLM 生成交易策略进行 403 次沙箱审计后，只有 32 次跑赢买入持有；要求模型自测时，48 次回答中有 3 次编造回测结果块，更多回答只是给出未执行的脚本或套用教学阈值。问题不只在编造数字，更在于模型可能把尚未执行的研究包装成已完成结果。该研究覆盖的资产和时期有限，不能据此判定所有生成式建模都无效，但足以说明生成方不能自我验收。[^S10]
 
 实务上应把 LLM 限制在提议层：模型生成代码进入沙箱；训练和回测由固定命令执行；测试集不得被生成 Agent 读取；验收由另一套脚本或独立验证人员完成。自动化系统可以缩短实验准备时间，但目前没有可靠公开数据证明它必然降低金融机构的总建模成本。工时、返工率、部署周期和线上质量应在本机构试点中实测。
 
@@ -189,7 +189,7 @@ EPIC 等研究探索用 LLM 生成类别平衡的表格样本，并在部分公�
 [^S11]: Federal Reserve / OCC, *SR 11-7 Guidance on Model Risk Management*, 2011-04-04. https://www.federalreserve.gov/boarddocs/srletters/2011/sr1107.pdf
 [^S12]: Federal Reserve / OCC / FDIC, *SR 26-2 Revised Guidance on Model Risk Management*, 2026-04-17. https://www.federalreserve.gov/supervisionreg/srletters/SR2602.pdf
 [^S13]: FDIC, *FIL-22-2017 Adoption of Supervisory Guidance on Model Risk Management*, 2017-06-07. https://www.fdic.gov/news/financial-institution-letters/2017/fil17022.pdf
-[^S14]: CFPB, *Consumer Financial Protection Circular 2022-03*. https://www.consumerfinance.gov/compliance/circulars/consumer-financial-protection-circular-2022-03-adverse-action-notification-requirements-in-connection-with-credit-decisions-based-on-complex-algorithms
+[^S14]: CFPB, *Consumer Financial Protection Circular 2022-03*. https://www.consumerfinance.gov/compliance/circulars/circular-2022-03-adverse-action-notification-requirements-in-connection-with-credit-decisions-based-on-complex-algorithms
 [^S16]: 国家金融监督管理总局，《银行业保险业数字金融高质量发展实施方案》. https://www.nfra.gov.cn/chinese/OFFICE/PDF/1239741.pdf
 [^S17]: Kostrzewa et al., *V4FinBench: Benchmarking Tabular Foundation Models, LLMs, and Standard Methods on Corporate Bankruptcy Prediction*, arXiv:2605.10896 v2, 2026-05-13. https://arxiv.org/abs/2605.10896
 [^S19]: *Out of Time: Calibration and Stability of Tabular Foundation Models on Credit Default Vintages*, Zenodo, 2026. https://zenodo.org/records/23249719
@@ -218,6 +218,7 @@ EPIC 等研究探索用 LLM 生成类别平衡的表格样本，并在部分公�
 [^S64]: *SimGuard: Context-Aware Anomaly Filtering via Similarity-Guided Error Detection*, ICML 2026. https://icml.cc/virtual/2026/71470
 [^S65]: Tang et al., *Rethinking Anomaly Detection on Structured Data: Do We Really Need Graph Neural Networks? (BWGNN)*, ICML 2022, arXiv:2205.15508. https://arxiv.org/abs/2205.15508
 [^S69]: *Chopper: A Merchant-Level Payment Transformer for Credit Card Fraud Detection*, arXiv:2612.06476, 2026-12. https://arxiv.org/abs/2612.06476
+[^S68]: Regulation (EU) 2026/1744, EUR-Lex official text, 2026. https://eur-lex.europa.eu/eli/reg/2026/1744/oj/eng/xhtml
 [^S70]: Xue & Ye, *Attention-Enhanced Reinforcement Learning for Dynamic Portfolio Optimization*, arXiv:2510.06466, 2025-10. https://arxiv.org/pdf/2510.06466
 [^S71]: *Behaviorally informed deep reinforcement learning for portfolio optimization with loss aversion and overconfidence*, Scientific Reports, 2026. https://www.nature.com/articles/s41598-026-35902-x_reference.pdf
 [^S72]: Hafsi & Vittori, *Optimal Execution with Reinforcement Learning*, arXiv:2411.06389 v2, 2025-11-01. https://arxiv.org/pdf/2411.06389
