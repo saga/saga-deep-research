@@ -699,7 +699,7 @@
       }
     ],
     "model_routing": null,
-    "active_run_id": "2027-01-01-r2",
+    "active_run_id": null,
     "runs": [
       {
         "run_id": "2026-12-31-r1",
@@ -812,7 +812,7 @@
       "journal_path": "runs/2027-01-01-r2/research-journal.md"
     },
     "latest_run_id": "2027-01-01-r2",
-    "latest_run_id_note": "当前最新完成运行；历史运行采用旧生命周期契约，active_run_id 暂作兼容指针。"
+    "latest_run_id_note": "当前最近完成运行；active_run_id 为空表示没有进行中的运行。"
   },
   "handoff": {
     "current_summary": "r2 正式报告 runs/2027-01-01-r2/report.md（SHA-256 348aa6c433cb7a654de2ba019d23a0765b0539f9c465cabde5060ba3f0d102fb）已完成并交付：90 个来源、C01–C18、I01–I07、7 条核心结论；关闭 r1 Gate 6 的 3 Major 与 1 Minor，Gate 0–5 全部放行，确定性阶段 Gate 与 no-ai-slop/citations/report-quality/check:topic 通过。详细交接见 runs/2027-01-01-r2/handoff.md。 主题级 evidence、analysis、decisions 与 completed_steps 已由运行产物同步到 context.json。",
