@@ -76,14 +76,17 @@ function parseIsoDate(value) {
 function parseSourceDate(value) {
   const raw = String(value || "").trim();
   const exact = parseIsoDate(raw);
-  if (exact) return { date: exact, precision: "day" };
+  if (exact) return { date: exact, ageAnchor: exact, precision: "day" };
   const monthMatch = raw.match(/\b(20\d{2})[-/](\d{1,2})\b/);
   if (monthMatch) {
     const year = Number(monthMatch[1]), month = Number(monthMatch[2]);
-    if (month >= 1 && month <= 12) return { date: year + "-" + String(month).padStart(2, "0") + "-01", precision: "month" };
+    if (month >= 1 && month <= 12) {
+      const normalized = year + "-" + String(month).padStart(2, "0");
+      return { date: normalized, ageAnchor: normalized + "-01", precision: "month" };
+    }
   }
   const yearMatch = raw.match(/\b(20\d{2})\b/);
-  if (yearMatch) return { date: yearMatch[1] + "-07-01", precision: "year" };
+  if (yearMatch) return { date: yearMatch[1], ageAnchor: yearMatch[1] + "-07-01", precision: "year" };
   return null;
 }
 
@@ -184,7 +187,7 @@ function analyzeSources(markdown, asOf) {
       if (parsedDate) dated.push({
         date: parsedDate.date,
         precision: parsedDate.precision,
-        ageDays: Math.floor((Date.parse(asOf + "T00:00:00Z") - Date.parse(parsedDate.date + "T00:00:00Z")) / 86400000)
+        ageDays: Math.floor((Date.parse(asOf + "T00:00:00Z") - Date.parse(parsedDate.ageAnchor + "T00:00:00Z")) / 86400000)
       });
       else missingDate += 1;
     } else missingDate += 1;
