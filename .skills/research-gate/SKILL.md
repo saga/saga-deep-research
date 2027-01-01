@@ -59,7 +59,16 @@ Advisor 审阅文件可以作为 Creator 的修改线索和待核查资料，但
 
 ## 审查结果
 
-每次 Gate 输出以下结构。持续性研究写入 `context.json.execution.gate_reviews` 时，必须包含 `reviewed_at`（严格 UTC ISO 8601、以 `Z` 结尾），表示最终决定作出的时间；初审与复审分别保留各自时间。Gate 0–5 是每轮持续性研究的必需决策，Gate 6 仅在持续多轮研究或重大未解决问题时启用；Gate 5 还必须包含 `reviewed_report_sha256`，由 Gate Agent 对审查时的 `report.md` 文件字节计算 SHA-256。报告后续有任何改动，旧 Gate 5 记录即失效，必须重新审查并更新该哈希。Gate 0/1、Gate 2/3 可以在同一审查调用中连续执行，但不能合并为一个 `Gate 0/1` 或 `Gate 2/3` 决策条目。
+每次 Gate 输出以下结构。持续性研究将**每一次初审、复审和定向复审**分别追加到 `context.json.execution.gate_reviews`，并同步写入本轮 `gate-reviews.md`。每条 JSON 记录至少包含：
+
+- `review_id`：唯一 ID，建议使用 `<run_id>:<Gate 名称>:<reviewed_at>`；
+- `run_id`、`gate`、`decision`、`reviewed_at`、`independence`、`file`；
+- 复审记录必须包含 `followup_of`，指向同一 Gate 的上一条 `review_id`；首审不得填写；
+- Gate 3 必须记录 `reviewed_artifact_hashes: {"source-index.md":"<sha256>"}`；
+- Gate 4 必须记录 `reviewed_artifact_hashes`，覆盖 `source-index.md`、`analysis.md`、`claim-evidence-matrix.md`、`insight-map.md`、`report-brief.md`；
+- Gate 5 必须记录 `reviewed_report_sha256`，由 Gate Agent 对审查时的 `report.md` 文件字节计算 SHA-256。
+
+所有复审必须追加到同一个 `gate_reviews` 数组，**禁止使用 `gate_reviews_followup` 等旁路字段**，也不能把多次决定压成 `initial_decision`。旧决定不得覆盖或删除。审查哈希不匹配时必须对受影响文件重新审查。Gate 0–5 是每轮持续性研究的必需决策，Gate 6 仅在持续多轮研究或重大未解决问题时启用。Gate 0/1、Gate 2/3 可以在同一审查调用中连续执行，但不能合并为一个 `Gate 0/1` 或 `Gate 2/3` 决策条目。
 ### Gate 时间与阶段边界
 
 Gate 不只要有放行决策，还必须发生在正确的阶段边界。reviewed_at 记录最终决策时间，不得填写任务开始时间或事后估算时间：
@@ -70,7 +79,7 @@ Gate 不只要有放行决策，还必须发生在正确的阶段边界。review
 - Gate 5：在报告及其 no-ai-slop-review.json 写入并完成 report checkpoint 后审查；Gate 5 记录的 reviewed_report_sha256 必须等于当时 report.md 的文件哈希。
 - Gate 6（如启用）：在 Gate 5 放行后、handoff checkpoint 之前审查；必须明确哪些工作已经完成、哪些仍未完成，以及继续研究是否仍有信息价值。普通单轮研究可在 handoff 中记录结束理由，不必创建 Gate 6 决策。
 
-如果 Gate 的时间早于其必需产物 checkpoint、晚于下一个阶段开始，或其对应文件在 Gate 后发生变化，脚本应阻断放行并要求重做受影响 Gate。不得通过改写时间戳或复制旧 Gate 决策绕过顺序检查。
+如果 Gate 的时间早于其必需产物 checkpoint、晚于下一个阶段开始，或其对应文件在 Gate 后发生变化，脚本应阻断放行并要求重做受影响 Gate。Gate 4 放行后的定向复审必须通过 `followup_of` 关联原 Gate 4 记录；复审放行后须重新登记分析产物哈希与 report checkpoint，并在其后取得 Gate 5 放行。不得通过改写时间戳、将 checkpoint 改标为 `note`、复制旧 Gate 决策或把复审移到旁路字段绕过顺序检查。
 
 ### 1. 决策
 
@@ -131,6 +140,8 @@ Gate 不只要有放行决策，还必须发生在正确的阶段边界。review
 - 成功标准是否可用于后续判断是否完成。
 
 指出重要遗漏，并建议如何补充。研究方向需由用户确认，除非用户已明确授权自主开展或已给出完整方向。
+
+**Gate 1 的产物边界：**Gate 1 只审查研究简报与计划。若是续跑，可要求将前序运行的 `source-index.md`、`analysis.md`、`claim-evidence-matrix.md`、`insight-map.md`、`report-brief.md` 作为分析基线复制到新 run 并标为待更新草稿；不得要求在 Gate 4 放行前复制、生成或修改正式 `report.md` 或 `no-ai-slop-review.json`。这两项只属于 Gate 4 放行后的报告阶段。Gate 1 不得用“交付文件先落地”覆盖 Gate 4 的冻结条件。
 
 ### Gate 2：资料搜集
 
@@ -230,7 +241,7 @@ Gate 不只要有放行决策，还必须发生在正确的阶段边界。review
 - Gate 返回后才可进入下游阶段；“已启动/后台运行”不等于审查完成。Creator 必须等待最终结果、将 `reviewed_at` 与决定写入共享上下文和审查日志，再运行阶段脚本 Gate。
 - 范围依据已在用户原话和现有上下文中明确时，不为“是否逐项确认”这类纯程序分歧反复启动仲裁 Agent；将沿用范围标为执行假设。只有歧义会实质改变核心问题、边界或交付目标时才阻塞或请用户确认。
 - 复审只检查受影响问题及其上下游依赖；无 Blocker/Major 的 `PASS_WITH_ACTIONS` 中 Minor 可记录为后续改进，不要求为每个措辞调整重新启动完整 Gate。若确需复审，宿主支持时优先沿用原审查上下文；不要在通用方法中假定某个宿主工具可用。
-- 保存阶段、决定、问题及处理状态。持续性研究在每轮 `runs/<run-id>/gate-reviews.md` 记录本轮审查；每个 Gate 单独列出最终决定及必要的初审/复审历史。并在根目录 `context.json.execution.gate_reviews` 逐 Gate 登记状态、运行 ID、审查独立性和文件路径。
+- 保存阶段、决定、问题及处理状态。持续性研究在每轮 `runs/<run-id>/gate-reviews.md` 记录人类可读审查过程；每次审查都在根目录 `context.json.execution.gate_reviews` 追加一条结构化记录。复审在同一数组中用 `review_id` / `followup_of` 形成链，不创建第二套 Gate 记录。Gate 3/4 的产物 SHA-256 必须与审查时实际读取的文件一致。
 
 ## 参考依据
 
