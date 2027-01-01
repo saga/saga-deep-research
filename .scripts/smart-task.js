@@ -650,4 +650,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseArgs, validateInput, buildTaskPrompt, runSmartTask, resolveTaskRoute, TASK_TYPES, TASK_DEFAULT_TIERS, ADVISOR_SCHEMA, isWithin, smartFunc, parseStructuredOutput, validateSmartOutput, createUntrustedEnvelope };
+module.exports = { parseArgs, validateInput, buildTaskPrompt, runSmartTask, resolveTaskRoute, TASK_TYPES, TASK_DEFAULT_TIERS, ADVISOR_SCHEMA, REPORT_DRAFT_SCHEMA, isWithin, smartFunc, parseStructuredOutput, validateSmartOutput, createUntrustedEnvelope };
