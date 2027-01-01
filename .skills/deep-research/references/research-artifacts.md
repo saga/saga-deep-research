@@ -61,17 +61,17 @@
 
 ### 每轮自动创建的记录文件
 
-runs/<run-id>/ 内必须有 research-journal.md、decision-log.md、claim-evidence-matrix.md、insight-map.md。run:init 在 run.json 建立之后创建这些文件。历史运行补建时标记为重建，不伪称实时记录。
+runs/<run-id>/ 内默认创建 research-journal.md、decision-log.md、claim-evidence-matrix.md、insight-map.md。run:init 在 run.json 建立之后创建这些文件；读者、用途、必答问题、术语和内部 ID 映射写入 research-plan.md 的交付要求，不再单独创建 report-brief.md。矩阵只记录影响核心结论的主张。历史运行补建时标记为重建，不伪称实时记录。
 
 ### 原始材料立即落盘与阶段 checkpoint
 
-搜索响应与来源原文取得后立即写入 raw 目录；同一检索批次可共用 search/source checkpoint，阶段结束、重大判断和 Agent 交接时必须 checkpoint。类型包括 plan、search、source、analysis、calculation、decision、scope、gate、report、handoff、tool-error 和 note。先写实际产物，再 checkpoint 登记路径；路径必须存在且位于研究工作目录内。关键阶段 checkpoint（plan/search/source/analysis/calculation/decision/scope/gate/report/handoff）必须带至少一个 `--path`，并且路径在 checkpoint 执行前已经存在；不接受仅有摘要的伪 checkpoint。第一次 checkpoint 将 run 与 context 中的运行状态从 planned 同步为 in_progress；每次记录都同步 checkpoint_count、last_checkpoint_at 和 outputs。
+搜索响应与来源原文取得后立即写入 raw 目录；checkpoint 按检索批次、阶段完成、重大判断和 Agent 交接记录，不记录单条搜索、阅读或普通工具操作。类型包括 plan、search、source、analysis、calculation、decision、scope、gate、report、handoff、tool-error 和 note。先写实际产物，再 checkpoint 登记路径；路径必须存在且位于研究工作目录内。关键阶段 checkpoint（plan/search/source/analysis/calculation/decision/scope/gate/report/handoff）必须带至少一个 `--path`，并且路径在 checkpoint 执行前已经存在；不接受仅有摘要的伪 checkpoint。第一次 checkpoint 将 run 与 context 中的运行状态从 planned 同步为 in_progress；每次记录都同步 checkpoint_count、last_checkpoint_at 和 outputs。
 
 ### 阶段 Gate 的持久化要求
 
 - plan：研究日志、决策日志和 plan checkpoint。
 - sources：search/source checkpoint；完整原始响应先于分析落盘。
-- analysis：主张—证据矩阵、洞察图、`analysis.md` 和 `report-brief.md`，并在 analysis checkpoint 中登记文件路径；`report-brief.md` 固定记录读者、用途、要回答的问题、必要术语解释，以及内部分析 ID 到读者可理解名称的映射。洞察数量按问题范围和证据复杂度决定，不设固定最低条数；Gate 4 判断洞察是否足以回答核心问题，脚本只检查至少有一条带稳定 ID 的可追溯洞察。
+- analysis：`analysis.md`、主张—证据矩阵和洞察图，并在 analysis checkpoint 中登记实际存在的文件路径。读者、用途、必答问题、术语和内部 ID 映射写入 `research-plan.md` 的交付要求，不另建 report-brief。洞察数量按问题范围和证据复杂度决定，不设固定最低条数；Gate 4 判断洞察是否足以回答核心问题，脚本只检查至少有一条带稳定 ID 的可追溯洞察。
 - report：报告质量脚本检查执行摘要、洞察章节、洞察 ID 和洞察详情字段；Creator 对报告运行一次 no-ai-slop 确定性扫描并生成绑定当前报告 SHA 的 `no-ai-slop-review.json`。`eval.md` 仅作编辑清单，不要求八项语义自评 JSON；语义审查由 Gate 5 独立完成。report Gate 统一执行报告质量、引用和跨文件一致性检查。
 - delivery：handoff checkpoint，运行状态、交付状态和 context.json 路径索引一致；只复核 no-ai-slop 记录 SHA、交付产物与运行状态，不重扫报告正文或重复执行跨文件引用检查。
 
@@ -117,7 +117,7 @@ npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --recor
 npm run gate:research -- report <研究工作目录> --run <run-id>
 ```
 
-`check:topic` 支持 `--stage analysis|report|delivery`：analysis 阶段检查来源索引、analysis.md、claim-evidence-matrix.md、insight-map.md 和 report-brief.md，不要求报告提前存在；report 阶段检查报告/引用/来源索引；delivery 阶段执行运行台账、路径、状态和哈希审计，不重复扫描报告正文、引用或来源索引。脚本还检查 JSON、来源 ID 唯一性、来源状态枚举、报告脚注与来源索引对应关系、重要来源 ID、产物路径、Gate 决策及运行登记。来源索引有 `同源组` 列时，脚本还检查同源组取值与成员数量、主张矩阵按同源组去重后的独立来源数，以及主张行、洞察小节、报告段落并列引用同组来源时是否写明同源关系（未写明会阻断；写明同源但只有一个独立来源组时给出警告）。它不判断原文是否真正支持结论；语义核验仍由 Gate 和研究者负责。若环境无法运行 Node.js，记录未执行原因，并按 Gate 的无代码降级清单人工核对，不得写成“脚本通过”。
+`check:topic` 支持 `--stage analysis|report|delivery`：analysis 阶段检查来源索引、analysis.md、claim-evidence-matrix.md 和 insight-map.md，不要求报告提前存在；report 阶段检查报告/引用/来源索引；delivery 阶段执行运行台账、路径、状态和哈希审计，不重复扫描报告正文、引用或来源索引。脚本还检查 JSON、来源 ID 唯一性、来源状态枚举、报告脚注与来源索引对应关系、重要来源 ID、产物路径、Gate 决策及运行登记。来源索引有 `同源组` 列时，脚本还检查同源组取值与成员数量、主张矩阵按同源组去重后的独立来源数，以及主张行、洞察小节、报告段落并列引用同组来源时是否写明同源关系（未写明会阻断；写明同源但只有一个独立来源组时给出警告）。它不判断原文是否真正支持结论；语义核验仍由 Gate 和研究者负责。若环境无法运行 Node.js，记录未执行原因，并按 Gate 的无代码降级清单人工核对，不得写成“脚本通过”。
 
 ## 来源溯源与信任元数据
 
