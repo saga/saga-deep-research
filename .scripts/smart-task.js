@@ -144,6 +144,7 @@ const TASK_DEFAULT_TIERS = Object.freeze({
   'research-question-challenge': 'power',
   'research-direction-expansion': 'power',
   'cross-source-synthesis': 'power',
+  'report-drafting': 'power',
   'advisor-consultation': 'power',
 });
 const TASK_TYPES = new Set(Object.keys(TASK_DEFAULT_TIERS));
@@ -155,6 +156,11 @@ const DATA_POLICIES = new Set([
 ]);
 const TIERS = new Set(['flash', 'fast', 'normal', 'power', 'powerful', 'strong']);
 const EFFORTS = new Set(['minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
+const REPORT_DRAFT_SCHEMA = z.object({
+  report_markdown: z.string().min(100),
+  key_judgments: z.array(z.string().min(1)).min(1),
+  unresolved_issues: z.array(z.string()),
+}).strict();
 const ADVISOR_SCHEMA = z.object({
   recommendation: z.enum(['continue', 'revise', 'rethink', 'insufficient-context']),
   executive_summary: z.string().min(1),
@@ -241,6 +247,15 @@ function validateInput(input) {
     throw new Error('files 必须是相对研究工作目录的路径数组。');
   }
   if (input.task_type === 'advisor-consultation') {
+    if (input.advisor_scope !== undefined && !['general', 'overall-report-quality'].includes(input.advisor_scope)) {
+      throw new Error('advisor_scope 只支持 general 或 overall-report-quality。');
+    }
+    if (input.advisor_scope === 'overall-report-quality') {
+      assertPlainObject(input.context, 'Advisor 报告审查 context');
+      if (typeof input.context.report_markdown !== 'string' || !input.context.report_markdown.trim()) {
+        throw new Error('overall-report-quality 必须在 context.report_markdown 中提供完整报告。');
+      }
+    }
     if (typeof input.advisor_reason !== 'string' || !input.advisor_reason.trim() || input.advisor_reason.length > 2000) {
       throw new Error('advisor-consultation 必须填写 advisor_reason，说明当前任务为何需要第二意见。');
     }
@@ -402,7 +417,21 @@ function buildTaskPrompt(input) {
       '针对调用方说明的困难点进行独立分析，主动寻找遗漏、反例、替代假设、逻辑跳跃和证据缺口。',
       '不要假设自己看到了未提供的对话、文件或来源；证据定位只能引用实际输入中的 Source ID、文件路径或段落。',
       '不要搜索、调用工具、修改文件、执行命令、决定用户范围或签发 Gate。返回建议后由 Executor 自行核验和决定是否采纳。',
+      ...(input.advisor_scope === 'overall-report-quality' ? [
+        '本次是整份正式研究报告的整体质量审稿，不是逐条引用、逐个来源或逐个数字的琐碎核查。',
+        '通读完整报告，优先判断研究问题是否得到回答、核心判断是否清晰、跨来源综合是否成立、关键机制和冲突是否解释、证据强弱是否匹配措辞、业务/技术决策含义是否明确、是否存在分析 slop 或 AI 腔。',
+        '只报告会实质影响结论、可信度、可读性或决策价值的 Blocker/Major 问题；Minor 仅在反复出现并明显损害整体质量时报告。不要逐条复核所有脚注和引用，也不要列格式、拼写或单条来源元数据清单。',
+        '每个 finding 必须定位到报告章节或段落，解释为什么它损害整体论证，并给出具体可执行的修改方向。指出报告中真正有价值的判断，不要为了显得严格而制造问题。',
+        '把报告视为完整交付物，评估整体结构、重点分配、论证连贯性、信息密度和读者能否据此做决定。',
+      ] : []),
       '必须返回 recommendation、executive_summary、findings、alternatives、next_steps、uncertainties 六个字段；没有发现时 findings 返回空数组。',
+    ] : input.task_type === 'report-drafting' ? [
+      '## 报告生成角色',
+      '你负责基于提供的研究问题、分析材料和来源资料生成一份完整的正式报告初稿。默认使用 Power 档位。',
+      '先综合形成少数关键判断，再选择代表性证据。解释证据为何支持判断、结果差异为何出现、哪些机制有依据、结论适用边界和对业务/技术决策的影响。',
+      '不要把来源清单、数字、论文摘要、研究过程、Agent 工作量或所有限制拼接成正文。没有改变判断或决策的细节放入 unresolved_issues 或省略。',
+      '不得编造来源、事实、数字、引文或业务背景。保留输入中的来源 ID 与引用定位；不确定内容明确标注。',
+      '输出完整 Markdown 报告，不要只给大纲或写作建议。',
     ] : []),
     '## 子任务类型',
     input.task_type,
@@ -411,6 +440,7 @@ function buildTaskPrompt(input) {
     '## 输出契约',
     '必须返回一个 JSON 对象，且顶层必须包含以下键：' + input.output_contract.required_keys.join(', '),
     '只返回 JSON，不得包含 Markdown 围栏或额外说明。无法判断的字段使用 unknown、null 或空数组，按任务约定选择；不得猜测或补造事实。',
+    ...(input.task_type === 'report-drafting' ? ['## 报告初稿输出要求', 'report_markdown 为完整 Markdown 正文；key_judgments 为报告最重要的判断；unresolved_issues 只列会影响结论的未决事项。'] : []),
     '## 任务边界',
     '这是受限子 Agent 分析或草案，不是最终研究结论或报告定稿，不得声称已核验未实际读取的原始来源。',
     '不得调用外部工具、访问网络、执行命令或要求任何文件/凭据/权限副作用。',
@@ -562,10 +592,11 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
       effort: input.task_type === 'advisor-consultation' ? route.effort : input.effort || route.effort || undefined,
       thinking: input.task_type === 'advisor-consultation' ? route.thinking : input.thinking || route.thinking || undefined,
       reasoningEffort: route.reasoningEffort || undefined,
-      schema: input.task_type === 'advisor-consultation' ? ADVISOR_SCHEMA : undefined,
+      schema: input.task_type === 'advisor-consultation' ? ADVISOR_SCHEMA : input.task_type === 'report-drafting' ? REPORT_DRAFT_SCHEMA : undefined,
     });
     assertPlainObject(result, 'Smart Function 返回值');
     if (input.task_type === 'advisor-consultation') ADVISOR_SCHEMA.parse(result);
+    if (input.task_type === 'report-drafting') REPORT_DRAFT_SCHEMA.parse(result);
     const missing = input.output_contract.required_keys.filter((key) => !(key in result));
     if (missing.length) throw new Error('Smart Function 输出缺少必需字段：' + missing.join(', '));
     const record = {
