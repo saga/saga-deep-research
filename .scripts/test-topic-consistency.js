@@ -405,9 +405,9 @@ test("归档为 complete 但原始内容文件不存在时失败", () => {
 
 test("必需研究子目录缺失时一致性 Gate 失败", () => {
   const d = fixture();
-  fs.rmSync(path.join(d.topicDir, "raw", "sources"), { recursive: true, force: true });
+  fs.rmSync(path.join(d.topicDir, "runs"), { recursive: true, force: true });
   const r = validateTopic(d);
-  assert.ok(r.errors.some((v) => v.includes("必需子目录：raw/sources")));
+  assert.ok(r.errors.some((v) => v.includes("必需子目录：runs")));
   fs.rmSync(d.repoRoot, { recursive: true, force: true });
 });
 

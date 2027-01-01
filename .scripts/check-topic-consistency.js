@@ -361,7 +361,7 @@ function validateGateReviewHistory(context, runId, runRoot, errors) {
   const execution = context.execution || {};
   const records = (execution.gate_reviews || []).filter(item => item && item.run_id === runId);
   const legacyFollowups = (execution.gate_reviews_followup || []).filter(item => item && item.run_id === runId);
-  if (legacyFollowups.length) errors.push("runs/" + runId + "：定向复审必须追加到 gate_reviews。");
+  if (legacyFollowups.length) errors.push("runs/" + runId + "：检测到 gate_reviews_followup；定向复审必须追加到 gate_reviews。");
   const runPath=path.join(runRoot,"run.json");
   let runManifest=null;
   try{runManifest=JSON.parse(fs.readFileSync(runPath,"utf8"));}catch{}
