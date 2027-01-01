@@ -80,7 +80,7 @@ npm run research:run:init -- ./topics/<topic-slug> --run <run-id>
 npm run check:no-ai-slop -- ./topics/<topic-slug>/runs/<run-id>/report.md --record ./topics/<topic-slug>/runs/<run-id>/no-ai-slop-review.json
 ```
 
-正式报告初稿完成、主 Agent 完成初步编辑后，若 Smart Task 可用且数据策略允许外发，优先调用 Advisor 的 `overall-report-quality` 模式，以不同的 Power 模型通读整份报告，进行一次整体质量审稿。重点检查核心判断、跨来源综合、论证连贯性、结果冲突解释、重点分配、分析 slop 和决策价值；不要把任务变成逐条引用、逐个数字或来源元数据审计。将完整报告正文放在输入 `context.report_markdown` 中，避免通过 `files` 输入触发 20,000 字符截断。Advisor 不签发 Gate，也不直接改写报告；主 Agent 对重大意见回到分析和原始来源核实，完成必要修改。
+正式报告初稿完成、主 Agent 完成初步编辑后，若 Smart Task 可用且数据策略允许外发，优先调用 Advisor 的 `overall-report-quality` 模式，以全新的、与主 Agent 上下文隔离的 Agent Session 通读整份报告；可以使用同一个 Power 模型，进行一次整体质量审稿。重点检查核心判断、跨来源综合、论证连贯性、结果冲突解释、重点分配、分析 slop 和决策价值；不要把任务变成逐条引用、逐个数字或来源元数据审计。将完整报告正文放在输入 `context.report_markdown` 中，避免通过 `files` 输入触发 20,000 字符截断。Advisor 不复用主 Agent 的会话或历史，不要求使用不同模型；它不签发 Gate，也不直接改写报告；主 Agent 对重大意见回到分析和原始来源核实，完成必要修改。
 
 随后进行一次独立 **Final Review**，这是持续性完整研究的必要语义审查。若 Advisor 已执行，Final Review 应吸收并判断其整体审稿意见，不重复做一轮琐碎检查；若 Advisor 不可用，则由主 Agent/Reviewer 直接完成同样的整体语义审查。Final Review 一次性检查关键来源可回溯性、核心观点的信息支持、重要推理/计算/反证/限制，以及报告表达。Final Review 不是逐条审判所有来源，也不要求所有背景信息提供两份独立证据。
 
