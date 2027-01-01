@@ -73,6 +73,20 @@ function parseIsoDate(value) {
   return date.toISOString().slice(0, 10);
 }
 
+function parseSourceDate(value) {
+  const raw = String(value || "").trim();
+  const exact = parseIsoDate(raw);
+  if (exact) return { date: exact, precision: "day" };
+  const monthMatch = raw.match(/\b(20\d{2})[-/](\d{1,2})\b/);
+  if (monthMatch) {
+    const year = Number(monthMatch[1]), month = Number(monthMatch[2]);
+    if (month >= 1 && month <= 12) return { date: year + "-" + String(month).padStart(2, "0") + "-01", precision: "month" };
+  }
+  const yearMatch = raw.match(/\b(20\d{2})\b/);
+  if (yearMatch) return { date: yearMatch[1] + "-07-01", precision: "year" };
+  return null;
+}
+
 function median(values) {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -152,6 +166,7 @@ function analyzeSources(markdown, asOf) {
     if (SOURCE_ID.test(sourceId)) {
       const rawGroup = groupColumn >= 0 ? String(row[table.headers[groupColumn]] || "").trim() : "";
       const independenceGroup = SAME_SOURCE_GROUP.test(rawGroup) ? rawGroup : null;
+      const independenceReviewed = groupColumn >= 0 && (!!independenceGroup || rawGroup === "—" || rawGroup === "-");
       if (independenceGroup) {
         if (!independenceGroupMembers.has(independenceGroup)) independenceGroupMembers.set(independenceGroup, []);
         independenceGroupMembers.get(independenceGroup).push(sourceId);
@@ -160,12 +175,17 @@ function analyzeSources(markdown, asOf) {
         depth: classifySourceDepth(row),
         publisher: publisherColumn >= 0 ? String(row[table.headers[publisherColumn]] || "").trim() : "",
         domain: url ? extractDomain(url) : null,
-        independenceGroup
+        independenceGroup,
+        independenceReviewed
       };
     }
     if (dateColumn >= 0) {
-      const date = parseIsoDate(row[table.headers[dateColumn]]);
-      if (date) dated.push({ date, ageDays: Math.floor((Date.parse(asOf + "T00:00:00Z") - Date.parse(date + "T00:00:00Z")) / 86400000) });
+      const parsedDate = parseSourceDate(row[table.headers[dateColumn]]);
+      if (parsedDate) dated.push({
+        date: parsedDate.date,
+        precision: parsedDate.precision,
+        ageDays: Math.floor((Date.parse(asOf + "T00:00:00Z") - Date.parse(parsedDate.date + "T00:00:00Z")) / 86400000)
+      });
       else missingDate += 1;
     } else missingDate += 1;
     if (directionColumn >= 0) {
@@ -192,20 +212,31 @@ function analyzeSources(markdown, asOf) {
   const publisherTotal = publisherKeys.length;
   const publisherShares = Object.values(publisherCounts).map(count => count / publisherTotal);
   const publisherHhi = publisherTotal ? Number(publisherShares.reduce((sum, share) => sum + share * share, 0).toFixed(4)) : null;
-  const ages = dated.map(item => item.ageDays).filter(age => age >= 0);
+  const exactAges = dated.filter(item => item.precision === "day").map(item => item.ageDays).filter(age => age >= 0);
+  const precisionDistribution = countValues(dated.map(item => item.precision));
+  const latest = dated.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-1)[0] || null;
   const freshness = {
     datedCount: dated.length,
     missingDateCount: missingDate,
     datedShare: rows.length ? Number((dated.length / rows.length).toFixed(3)) : 0,
-    latestDate: dated.length ? dated.map(item => item.date).sort().slice(-1)[0] : null,
-    medianAgeDays: median(ages),
-    within180Days: ages.filter(age => age <= 180).length,
-    within365Days: ages.filter(age => age <= 365).length,
+    precisionDistribution,
+    exactDateCount: precisionDistribution.day || 0,
+    monthPrecisionCount: precisionDistribution.month || 0,
+    yearPrecisionCount: precisionDistribution.year || 0,
+    exactDateShare: rows.length ? Number(((precisionDistribution.day || 0) / rows.length).toFixed(3)) : 0,
+    latestDate: latest ? latest.date : null,
+    latestDatePrecision: latest ? latest.precision : null,
+    medianAgeDays: median(exactAges),
+    within180Days: exactAges.filter(age => age <= 180).length,
+    within365Days: exactAges.filter(age => age <= 365).length,
     futureDatedCount: dated.filter(item => item.ageDays < 0).length
   };
 
+  const independenceReviewedCount = Object.values(sourceDepthById).filter(item => item.independenceReviewed).length;
   const warnings = [];
-  if (freshness.datedShare < 0.6) warnings.push("来源日期可识别率偏低；新鲜度统计只覆盖有明确 ISO 日期的来源。");
+  if (freshness.datedShare < 0.6) warnings.push("来源日期可识别率偏低；部分来源未提供可识别的发布日期/版本日期。");
+  if (freshness.exactDateShare < 0.3) warnings.push("精确到日的来源日期占比偏低；月/年粒度日期不参与天数新鲜度计算。");
+  if (groupColumn < 0 || independenceReviewedCount < rows.length) warnings.push("同源关系尚未完整评估；未明确填写同源组或 — 的来源不得默认视为独立来源。");
   if (publisherTotal && publisherCounts[Object.keys(publisherCounts)[0]] / publisherTotal > 0.5) warnings.push("超过一半的来源来自同一发布者/域名；这描述集中度，不代表来源是否独立。");
   if (duplicateUrls) warnings.push("来源索引存在 " + duplicateUrls + " 条重复 URL。");
 
@@ -228,7 +259,9 @@ function analyzeSources(markdown, asOf) {
     independenceGroups: {
       columnPresent: groupColumn >= 0,
       groupCount: independenceGroupMembers.size,
-      groupedSourceCount: [...independenceGroupMembers.values()].reduce((sum, members) => sum + members.length, 0)
+      groupedSourceCount: [...independenceGroupMembers.values()].reduce((sum, members) => sum + members.length, 0),
+      reviewedSourceCount: independenceReviewedCount,
+      unreviewedSourceCount: Math.max(0, rows.length - independenceReviewedCount)
     },
     publisherDiversity: {
       uniqueDomains: Object.keys(domainCounts).length,
@@ -262,6 +295,7 @@ function analyzeClaims(markdown, sourceDepthById = {}) {
   let claimsWithMultiplePublishers = 0;
   let claimsWithMultipleIndependentSources = 0;
   let claimsWithSingleIndependentGroup = 0;
+  let claimsWithUnknownIndependence = 0;
   const sourceCounts = [];
   const claimEvidenceDetails = [];
   for (const row of rows) {
@@ -271,19 +305,28 @@ function analyzeClaims(markdown, sourceDepthById = {}) {
     const sourceDetails = sourceIds.map(id => ({ id, ...(sourceDepthById[id] || { depth: "unknown", publisher: "", domain: null }) }));
     const depthCounts = countValues(sourceDetails.map(item => item.depth));
     const publishers = new Set(sourceDetails.map(item => item.publisher || item.domain).filter(Boolean));
-    const independentKeys = new Set(sourceDetails.map(item => item.independenceGroup || ("source:" + item.id)));
+    const independentKeys = new Set();
+    for (const item of sourceDetails) {
+      if (item.independenceGroup) independentKeys.add("group:" + item.independenceGroup);
+      else if (item.independenceReviewed) independentKeys.add("source:" + item.id);
+    }
     const independentSourceCount = independentKeys.size;
     const sameSourceGroupIds = [...new Set(sourceDetails.map(item => item.independenceGroup).filter(Boolean))];
+    const unknownIndependenceSourceIds = sourceDetails.filter(item => !item.independenceReviewed).map(item => item.id);
+    const independenceKnown = unknownIndependenceSourceIds.length === 0;
     if (sourceDetails.some(item => item.depth === "original_bytes_captured")) claimsWithAtLeastOneOriginalCapture += 1;
     if (sourceDetails.length && sourceDetails.every(item => item.depth === "model_transcription_only")) claimsDependingOnlyOnTranscriptions += 1;
     if (sourceDetails.length && sourceDetails.every(item => item.depth === "abstract_or_excerpt_only")) claimsWithOnlyAbstractOrExcerptEvidence += 1;
     if (publishers.size >= 2) claimsWithMultiplePublishers += 1;
-    if (independentSourceCount >= 2) claimsWithMultipleIndependentSources += 1;
-    if (sourceIds.length >= 2 && independentSourceCount === 1) claimsWithSingleIndependentGroup += 1;
+    if (!independenceKnown) claimsWithUnknownIndependence += 1;
+    if (independenceKnown && independentSourceCount >= 2) claimsWithMultipleIndependentSources += 1;
+    if (independenceKnown && sourceIds.length >= 2 && independentSourceCount === 1) claimsWithSingleIndependentGroup += 1;
     claimEvidenceDetails.push({
       claimId: row[idHeader],
       sourceIds,
       independentSourceCount,
+      independenceKnown,
+      unknownIndependenceSourceIds,
       sameSourceGroupIds,
       distinctPublisherOrDomainCount: publishers.size,
       depthDistribution: depthCounts
@@ -316,6 +359,7 @@ function analyzeClaims(markdown, sourceDepthById = {}) {
       claimsWithMultiplePublishers,
       claimsWithMultipleIndependentSources,
       claimsWithSingleIndependentGroup,
+      claimsWithUnknownIndependence,
       claimDetails: claimEvidenceDetails
     }
   };
