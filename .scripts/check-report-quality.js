@@ -57,8 +57,8 @@ function inspectAnalysisRisks(markdown) {
 
   paragraphs.forEach((token, index) => {
     const raw = String(token.raw || "");
-    const sourceIds = new Set((raw.match(/\\bS\\d{2,}\\b/g) || []).map(value => value.toUpperCase()));
-    const numberCount = (raw.match(/\\b\\d[\\d,]*(?:\\.\\d+)?(?:%|毫秒|ms|秒|bps?|笔|家|次|年|月|天)?/g) || []).length;
+    const sourceIds = new Set((raw.match(/\bS\d{2,}\b/g) || []).map(value => value.toUpperCase()));
+    const numberCount = (raw.match(/\b\d[\d,]*(?:\.\d+)?(?:%|毫秒|ms|秒|bps?|笔|家|次|年|月|天)?/g) || []).length;
     const paragraphNo = index + 1;
 
     if (raw.length >= 450 && sourceIds.size >= 8) {
@@ -73,7 +73,7 @@ function inspectAnalysisRisks(markdown) {
         " 个、数字表达 " + numberCount + 处）；确认这些数据口径可比，并且每个数字都在支持一个明确判断。");
     }
 
-    if (/(?:\\br\\d+\\b.{0,32}(?:补齐|补抓|新增|核对)|(?:本轮|本次运行).{0,24}(?:补齐|补抓|新增|逐字节)|逐字节核对|检索转录|模型转录|原始检索响应|Gate\\s*[0-6]\\b|checkpoint)/i.test(raw)) {
+    if (/(?:\br\d+\b.{0,32}(?:补齐|补抓|新增|核对)|(?:本轮|本次运行).{0,24}(?:补齐|补抓|新增|逐字节)|逐字节核对|检索转录|模型转录|原始检索响应|Gate\s*[0-6]\b|checkpoint)/i.test(raw)) {
       processLeakParagraphs += 1;
       warnings.push("正文第 " + paragraphNo + " 段出现研究执行过程或内部阶段用语；确认它是否属于研究结论，而不是日志或交接内容。");
     }
