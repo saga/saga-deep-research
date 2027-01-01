@@ -7,6 +7,7 @@
 | 2027-01-01 | 沿用 r1 已放行的问题、范围、方向与判据，以 r1 产物为基线增量修订 | Gate 6 `REVISE` 要求补缺口而非重做范围；按 Gate 0/1 意见明确这些方向与判据仍是执行假设 | `context.json`（`scope.confirmed_by_user=false`）、r1 `decision-log.md`、`runs/2027-01-01-r2/research-plan.md` | 执行假设 |
 | 2027-01-01 | 按 Gate 6 建议把 C2 异常检测与序列决策升为系统检索，把 S17/S28/S58 原文核验与 EUR-Lex 官方文本作为补充目标 | 关闭 Gate 6 三项 Major 与一项 Minor，同时不把执行决定写成用户新增要求 | r1 `gate-reviews.md` Gate 6、`research-plan.md` | 执行假设 |
 | 2027-01-01 | 原始检索响应无法逐字节保存时如实披露，不重建或改写原始响应 | 当前 WebSearch 工具只经模型上下文返回文本，没有逐字节原始响应落盘通道；伪造回放文本会污染证据链 | `raw/search-responses/`（仅 .gitkeep）、`derived/search-transcriptions/SR-23–27.md` | 执行决定 |
+| 2027-01-01 | 正式报告与研究过程分开保存，不新增重复的 `process.md` | 报告正文面向读者的判断、机制和决策含义；研究时间线、来源核验、重要取舍、Gate 意见和交接状态分别使用现有 `research-journal.md`、`source-index.md`、`decision-log.md`、`gate-reviews.md`、`handoff.md` 与 `run.json`。只有会改变结论的证据限制才进入报告 | 本轮报告重构；`.skills/deep-research/SKILL.md` 与 `.skills/no-ai-slop/SKILL.md` | 执行决定 |
 
 ## 用户原始需求承接
 
