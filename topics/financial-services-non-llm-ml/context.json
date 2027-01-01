@@ -704,7 +704,7 @@
         "path": "runs/2026-12-31-r1/",
         "manifest": "runs/2026-12-31-r1/run.json",
         "kind": "research",
-        "status": "in_progress",
+        "status": "cancelled",
         "started_at": "2026-12-31T05:27:13.340Z",
         "previous_run": null,
         "scope": {
@@ -726,7 +726,10 @@
           }
         ],
         "last_checkpoint_at": "2026-12-31T07:30:17.239Z",
-        "checkpoint_count": 19
+        "checkpoint_count": 19,
+        "cancelled_at": "2026-12-31T23:56:35.510Z",
+        "superseded_by": "2027-01-01-r2",
+        "superseded_reason": "由 r2 定向续跑承接并完成 r1 Gate 6 遗留事项。"
       },
       {
         "run_id": "2027-01-01-r2",
