@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { runSmartTask, resolveTaskRoute, TASK_DEFAULT_TIERS, validateInput, ADVISOR_SCHEMA } = require('./smart-task');
+const { runSmartTask, resolveTaskRoute, TASK_DEFAULT_TIERS, validateInput, ADVISOR_SCHEMA, REPORT_DRAFT_SCHEMA, buildTaskPrompt } = require('./smart-task');
 
 async function fixture() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'smart-task-'));
@@ -372,4 +372,65 @@ test("smartFunc 支持仅对指定调用延后本地 Zod 校验，默认仍保�
   assert.equal(validateSmartOutput(schema, wrapped, false), wrapped);
   assert.deepEqual(validateSmartOutput(schema, { value: "valid" }), { value: "valid" });
   assert.throws(() => validateSmartOutput(schema, { value: 1 }));
+});
+
+
+test('正式报告初稿使用 Power 档位并要求输出完整报告', async () => {
+  const root = await fixture();
+  const input = {
+    version: 1,
+    task_id: 'report-draft-001',
+    task_type: 'report-drafting',
+    execution_policy: 'preferred',
+    data_policy: 'public-research-material',
+    provider: 'copilot',
+    prompt: '根据分析材料撰写正式报告。',
+    context: { research_question: '模型如何用于金融风控？', analysis: '树模型适合结构化数据，图模型用于关系线索。' },
+    output_contract: { required_keys: ['report_markdown', 'key_judgments', 'unresolved_issues'] }
+  };
+  await fs.writeFile(path.join(root, 'analysis/report.input.json'), JSON.stringify(input));
+  let called = false;
+  const record = await runSmartTask({
+    input: 'analysis/report.input.json',
+    output: 'analysis/report.output.json',
+    workdir: root
+  }, async request => {
+    called = true;
+    assert.equal(request.tier, 'power');
+    assert.equal(request.schema, REPORT_DRAFT_SCHEMA);
+    assert.match(request.prompt, /完整的正式报告初稿/);
+    assert.match(request.prompt, /不要把来源清单、数字、论文摘要/);
+    return {
+      report_markdown: '# 报告\\n\\n这是基于分析材料形成的完整报告正文。'.repeat(8),
+      key_judgments: ['图模型适合补充关系线索，不应未经验证替代树模型。'],
+      unresolved_issues: ['缺少同口径独立评测。']
+    };
+  }, { SMART_FUNC_ENABLED: 'true' });
+  assert.equal(called, true);
+  assert.equal(record.status, 'completed');
+  assert.equal(record.requested_tier, 'power');
+  assert.equal(TASK_DEFAULT_TIERS['report-drafting'], 'power');
+});
+
+test('Advisor 整体报告审稿聚焦综合质量，不做逐条引用审计', () => {
+  const input = {
+    version: 1,
+    task_id: 'advisor-report-review-001',
+    task_type: 'advisor-consultation',
+    execution_policy: 'preferred',
+    data_policy: 'public-research-material',
+    advisor_scope: 'overall-report-quality',
+    advisor_reason: '报告初稿完成，需要独立 Power 模型审查整体分析质量。',
+    executor: { provider: 'copilot', model: 'executor-model' },
+    prompt: '审查整份报告的整体质量。',
+    context: { report_markdown: '# 报告\\n\\n完整报告正文。', research_question: '研究问题' },
+    output_contract: { required_keys: ['recommendation', 'executive_summary', 'findings', 'alternatives', 'next_steps', 'uncertainties'] }
+  };
+  assert.doesNotThrow(() => validateInput(input));
+  const prompt = buildTaskPrompt(input);
+  assert.match(prompt, /整份正式研究报告的整体质量审稿/);
+  assert.match(prompt, /不是逐条引用、逐个来源或逐个数字的琐碎核查/);
+  assert.match(prompt, /只报告会实质影响结论/);
+  assert.match(prompt, /读者能否据此做决定/);
+  assert.throws(() => validateInput({ ...input, context: { report_markdown: '' } }), /完整报告/);
 });
