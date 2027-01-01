@@ -6,6 +6,7 @@ const {
   analyzeInsights,
   analyzeReport,
   parseIsoDate,
+  parseSourceDate,
   median
 } = require("./research-metrics");
 
@@ -87,11 +88,37 @@ test("报告指标核对脚注和洞察 ID 与索引的对应", () => {
   assert.equal(result.insightIdUsageCoverage, 0.5);
 });
 
-test("日期只接受有效 ISO 日期，median 保留一位小数", () => {
+test("日期精度分级：日/月/年分别统计，不把低精度日期伪装成精确天数", () => {
   assert.equal(parseIsoDate("2026-02-29"), null);
   assert.equal(parseIsoDate("2026/12/30"), "2026-12-30");
+  assert.deepEqual(parseSourceDate("2026-12-30"), { date: "2026-12-30", precision: "day" });
+  assert.deepEqual(parseSourceDate("2026-12"), { date: "2026-12-01", precision: "month" });
+  assert.deepEqual(parseSourceDate("2025"), { date: "2025-07-01", precision: "year" });
+  assert.equal(parseSourceDate("发布日期未知"), null);
   assert.equal(median([1, 3, 8]), 3);
   assert.equal(median([1, 2, 8, 9]), 5);
+});
+
+test("没有明确登记同源关系时，不把不同来源 ID 自动视为独立来源", () => {
+  const index = [
+    "| ID | 标题 | 发布者 | 日期 | 类型 | 方向 | 状态 | 归档状态 | 内容表示 | 原始内容路径 | URL |",
+    "|---|---|---|---|---|---|---|---|---|---|---|",
+    "| S01 | 研究甲 | 机构甲 | 2026-12-01 | 论文 | C1 | 已核对 | complete | http_raw_bytes | raw/a.html | https://a.example/a |",
+    "| S02 | 研究乙 | 机构乙 | 2026-12-02 | 论文 | C1 | 已核对 | complete | http_raw_bytes | raw/b.html | https://b.example/b |"
+  ].join("\n");
+  const sources = analyzeSources(index, "2026-12-31");
+  assert.equal(sources.independenceGroups.columnPresent, false);
+  assert.equal(sources.independenceGroups.unreviewedSourceCount, 2);
+  const matrix = [
+    "| Claim ID | 主张 | 支持来源 | 反证/替代解释 | 推理连接 | 决策含义 | 置信边界/缺口 |",
+    "|---|---|---|---|---|---|---|",
+    "| C01 | 多来源主张 | S01、S02 | — | — | — | — |"
+  ].join("\n");
+  const claimsResult = analyzeClaims(matrix, sources.sourceDepthById);
+  assert.equal(claimsResult.evidenceDepth.claimsWithMultipleIndependentSources, 0);
+  assert.equal(claimsResult.evidenceDepth.claimsWithUnknownIndependence, 1);
+  assert.equal(claimsResult.evidenceDepth.claimDetails[0].independenceKnown, false);
+  assert.deepEqual(claimsResult.evidenceDepth.claimDetails[0].unknownIndependenceSourceIds, ["S01", "S02"]);
 });
 
 test("来源与 Claim 指标区分原始捕获、摘要/摘录、模型转录和受限页面", () => {
