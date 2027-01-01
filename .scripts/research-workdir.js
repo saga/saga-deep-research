@@ -463,8 +463,10 @@ function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   for(const entry of journalEntries){
     const type=(entry.match(/^- 类型：(.+)$/m)||[])[1];
     const timestamp=(entry.match(/^## (.+)$/m)||[])[1];
-    if(type&&type!=="note"&&["plan","search","source","analysis","report","handoff"].includes(type)&&!completedSteps.some(item=>item.step===type)){
-      completedSteps.push({run_id:runId,step:type,completed_at:timestamp});
+    if(type&&type!=="note"&&["plan","search","source","analysis","report","handoff"].includes(type)){
+      const previous=completedSteps.find(item=>item.step===type);
+      if(previous)previous.completed_at=timestamp;
+      else completedSteps.push({run_id:runId,step:type,completed_at:timestamp});
     }
   }
   context.execution=context.execution||{};
