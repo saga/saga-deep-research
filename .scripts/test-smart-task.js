@@ -122,9 +122,11 @@ test('Advisor consultation 在需要时使用独立 Power 模型并记录原因�
   assert.equal(record.executor_model, 'claude-sonnet-5.6');
   assert.equal(record.model_pair.advisorModel, 'minimax-m4');
   assert.equal(record.independence, 'different-provider-different-model');
+  assert.equal(record.advisor_scope, 'general');
   const events = (await fs.readFile(path.join(runRoot, 'execution-events.jsonl'), 'utf8')).trim().split(/\r?\n/).map(JSON.parse);
   assert.equal(events[0].task_type, 'advisor-consultation');
   assert.equal(events[0].consultation_reason, input.advisor_reason);
+  assert.equal(events[0].advisor_scope, 'general');
   assert.equal(events[0].executor_model, 'claude-sonnet-5.6');
   assert.equal(events[0].model_pair.advisorModel, 'minimax-m4');
 });
