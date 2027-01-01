@@ -235,7 +235,9 @@ objective: 综合原始资料和数据，形成可检验、可追溯并包含反
 
 围绕研究问题比较资料、核对定义和统计口径、分析时间线/机制/系统关系/案例，并审查重要数字和关键主张。记录支持证据、反面证据、来源局限、假设、置信边界及未解决问题。Smart Function 可用 Normal 分析单份来源、提出 Claim-Evidence 支持/反驳候选和覆盖缺口；遇到复杂争议时用 Power 子任务生成独立反方解释或跨来源综合草案。主 Agent 必须核对原始来源、消解冲突并形成最终分析，不能把子 Agent 的措辞直接当作证据。
 
-明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。逐项对照研究计划中的每个核心方向：必须形成可回答研究问题的分析判断，或明确记录证据不足、未覆盖原因和停止依据；不得用其他方向的来源数量代替覆盖。将关键主张、支持/反对证据与推理连接写入 `claim-evidence-matrix.md`；把真正回答问题的洞察写入 `insight-map.md`，将完整推理写入 `analysis.md`。同时写入 `report-brief.md`，明确目标读者、研究结果用途、必须回答的问题、术语解释，以及仅供内部分析使用的变量/方案 ID 与对外名称映射。全部分析产物落盘后、Gate 4 之前运行 `npm run research:metrics -- <研究工作目录> --run <run-id> --format json --output derived/research-metrics-analysis.json`，重点检查 Claim 的来源深度、发布者/域名多样性、按同源组去重后的独立来源数、反证和推理字段覆盖；指标只定位风险，不替代 Gate 的语义判断。将这些文件和指标写入磁盘后，以 `analysis` checkpoint 登记所有路径。洞察数量由研究问题和证据决定，不为达到固定数量而凑数；每条洞察必须可追溯且经过反证/替代解释检查。Gate 4 必须在最后一个 analysis checkpoint 之后、报告初稿写入之前作出决定。Gate 4 返回且放行后，才可创建或写入 `report.md`。在报告生成前执行 `npm run check:topic -- <研究工作目录> --run <run-id> --stage analysis`；此阶段只检查来源索引、分析、主张—证据矩阵、洞察图和报告简报，不要求报告提前存在。不得以“后台已启动审查”代替审查完成。
+明确区分来源陈述、已核实事实、计算结果、分析推断、争议和未知。按需使用 `source-evidence-review` 和 `quantitative-analysis`。逐项对照研究计划中的每个核心方向：必须形成可回答研究问题的分析判断，或明确记录证据不足、未覆盖原因和停止依据；不得用其他方向的来源数量代替覆盖。将关键主张、支持/反对证据与推理连接写入 `claim-evidence-matrix.md`；把真正回答问题的洞察写入 `insight-map.md`，将完整推理写入 `analysis.md`。同时写入 `report-brief.md`，明确目标读者、研究结果用途、必须回答的问题、术语解释，以及仅供内部分析使用的变量/方案 ID 与对外名称映射。
+
+分析阶段结束时，还必须将可恢复的主题级摘要同步到根目录 `context.json`，不能只留在 run 文件或 handoff：在 `evidence.important_sources` 记录关键来源 ID 与重要性；在 `evidence.verified_findings` 记录已核实发现；将真实存在的冲突放入 `evidence.disputed_findings`，其余证据缺口放入 `evidence.evidence_gaps`；将重要定量输入、口径、计算和限制写入 `analysis`；将会影响范围、结论或交付的决定同步到 `decisions`，并与本轮 `decision-log.md` 对齐。没有定量输入或重大争议时允许相应数组为空，不得为了填满字段编造内容。全部分析产物落盘后、Gate 4 之前运行 `npm run research:metrics -- <研究工作目录> --run <run-id> --format json --output derived/research-metrics-analysis.json`，重点检查 Claim 的来源深度、发布者/域名多样性、按同源组去重后的独立来源数、反证和推理字段覆盖；指标只定位风险，不替代 Gate 的语义判断。将这些文件和指标写入磁盘后，以 `analysis` checkpoint 登记所有路径。洞察数量由研究问题和证据决定，不为达到固定数量而凑数；每条洞察必须可追溯且经过反证/替代解释检查。Gate 4 必须在最后一个 analysis checkpoint 之后、报告初稿写入之前作出决定。Gate 4 返回且放行后，才可创建或写入 `report.md`。在报告生成前执行 `npm run check:topic -- <研究工作目录> --run <run-id> --stage analysis`；此阶段只检查来源索引、分析、主张—证据矩阵、洞察图和报告简报，不要求报告提前存在。不得以“后台已启动审查”代替审查完成。
 
 - synthesis_ready -> research_synthesis
 - evidence_gap -> research_discovery
@@ -260,7 +262,7 @@ objective: 围绕研究问题组织发现，形成报告，并从报告中提取
    eval.md 仅作为编辑清单，不再要求八项语义自评 JSON；报告语义由 Gate 5 独立审核。
 2. 执行 report checkpoint，登记 report.md 和 no-ai-slop-review.json。如报告中出现难以解释的证据冲突、复杂因果链或高影响结论，主 Agent 可按需调用同一个 advisor-consultation task；普通报告不自动调用。
 3. `gate:research -- report` 统一执行报告质量、引用和跨文件一致性确定性检查；不再在同一阶段手工重复运行 check:citations 和 check:topic。
-4. Gate 5 独立审查报告的论证、证据、反证、替代解释、限制和表达质量。Gate 5 要求改稿，或报告后续有任何变化时，重新运行一次确定性扫描、更新 SHA 记录与 report checkpoint，再重新取得 Gate 5 放行。
+4. Gate 5 独立审查报告的论证、证据、反证、替代解释、限制和表达质量。Gate 5 要求改稿，或报告后续有任何变化时，重新运行一次确定性扫描、更新 SHA 记录与 report checkpoint，再重新取得 Gate 5 放行。若 Gate 5 或后续核查发现分析层/来源索引必须修改，应将受影响文件恢复为待复审状态，在 `context.json.execution.gate_reviews` 中追加带 `review_id`、`followup_of` 和受影响文件 SHA-256 的 Gate 3/4 定向复审记录；复审放行后重做 report checkpoint 与 Gate 5，不得使用旁路字段。
 
 Gate 5 放行后执行 `npm run gate:research -- report <研究工作目录> --run <run-id>`；任一失败都不得进入交付。
 
@@ -278,7 +280,7 @@ objective: 根据核心问题覆盖、未解决缺口和新增信息价值决定
 
 Gate 6 是条件性审查，不是每轮必经步骤。持续多轮研究、仍有影响核心结论的重大缺口、证据冲突或是否继续存在实质争议时，执行 Gate 6 判断信息增益和下一轮研究价值；普通单轮研究可在 handoff 中记录收敛理由，不必创建 Gate 6 决策。
 
-handoff 写入文件并登记路径后，执行 `npm run research:run:complete -- <研究工作目录> --run <run-id>` 更新 run/context 状态。完成前清空未完成的 pending_steps 与 blocked_items，写明 handoff.current_summary、next_actions 和 open_questions；记录 archive_audit、actual_execution 和 model_tiers_note。随后执行 `npm run gate:research -- delivery <研究工作目录> --run <run-id>`。delivery 只核对报告 SHA、扫描记录、交付产物和运行状态，不重复扫描未变化的报告与来源索引。报告变化后必须回到 report 阶段重新扫描并取得 Gate 5 放行。不能以来源数量、搜索次数或报告长度单独决定完成。
+handoff 写入文件并登记路径后，执行 `npm run research:run:complete -- <研究工作目录> --run <run-id>` 更新 run/context 状态。完成前清空未完成的 pending_steps 与 blocked_items，写明 handoff.current_summary、next_actions 和 open_questions；记录 archive_audit、actual_execution 和 model_tiers_note。检查根目录 `context.json` 的重要来源、发现/争议/缺口和 decisions 已同步，不能只保留空模板；`execution.completed_steps` 由脚本按正式 checkpoint 自动生成，`note` 不计入 checkpoint。研究日志是只追加记录：已登记的类型和时间不得事后改写；需要纠正阶段顺序时，追加新的记录并按真实阶段重新审查。完成后 `active_run_id` 会清空，`latest_run_id` 指向最近完成的运行。delivery 只核对报告 SHA、扫描记录、交付产物和运行状态，不重复扫描未变化的报告与来源索引。报告变化后必须回到 report 阶段重新扫描并取得 Gate 5 放行。不能以来源数量、搜索次数或报告长度单独决定完成。
 
 - complete -> final_delivery- complete -> final_delivery
 - further_research -> research_discovery
