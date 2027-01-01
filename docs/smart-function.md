@@ -15,7 +15,7 @@ Smart Function 是 Deep Research 使用的受限子 Agent 能力，底层复用�
 
 - Fast：搜索词扩展、来源初筛、元数据提取、结构化字段提取。
 - Normal：单来源分析、Claim-Evidence 关系初筛、资料比较和覆盖缺口分析。
-- Power：研究问题挑战、研究方向扩展、反方解释、跨来源综合草案和必要时的 Advisor 第二意见。
+- Power：研究问题挑战、研究方向扩展、反方解释、跨来源综合草案，以及正式报告初稿生成。
 
 Smart Function 可以提出研究设计和综合建议，但主 Agent 必须核验依据、决定是否采纳，并亲自负责最终报告。Gate 放行和可由确定性脚本完成的工作不交给 Smart Function。
 
@@ -111,7 +111,7 @@ WorkBuddy 自身配置的模型回退链仍由现有 Provider 处理。跨 Provi
 
 - version：固定为 1。
 - task_id：本次辅助任务的稳定标识。
-- task_type：search-query-expansion、source-screening、metadata-extraction、structured-extraction、source-analysis、claim-evidence-triage、coverage-triage、research-question-challenge、research-direction-expansion、cross-source-synthesis 或 advisor-consultation。
+- task_type：search-query-expansion、source-screening、metadata-extraction、structured-extraction、source-analysis、claim-evidence-triage、coverage-triage、research-question-challenge、research-direction-expansion、cross-source-synthesis、report-drafting 或 advisor-consultation。
 - execution_policy：preferred、required 或 disabled。
 - data_policy：public-research-material、user-approved-external-processing 或 local-only。
 - prompt：实际任务指令，写明目标、输入字段、分类口径、边界案例和未知值处理。
@@ -120,7 +120,7 @@ WorkBuddy 自身配置的模型回退链仍由现有 Provider 处理。跨 Provi
 
 execution_policy 必须显式填写，不能依赖默认值。data_policy 也必须显式填写；user-approved-external-processing 只能在用户明确批准本次外部处理后使用，不能由 Agent 根据材料公开程度自行推定。
 
-可选字段：provider（auto / copilot / workbuddy / codebuddy）、model、tier（fast / normal / power / powerful，也接受 flash / strong 兼容名）、effort、timeout_ms。通常不应固定 provider，让检测结果选择可用客户端；只有要覆盖启动检测时才显式指定。不要在输入文件中传入凭据。任务未指定 tier 时，按 task_type 默认分配：来源筛选和字段提取为 fast，单来源分析与证据关系初筛为 normal，研究问题挑战、方向扩展和跨来源综合草案为 power。
+可选字段：provider（auto / copilot / workbuddy / codebuddy）、model、tier（fast / normal / power / powerful，也接受 flash / strong 兼容名）、effort、timeout_ms。通常不应固定 provider，让检测结果选择可用客户端；只有要覆盖启动检测时才显式指定。不要在输入文件中传入凭据。任务未指定 tier 时，按 task_type 默认分配：来源筛选和字段提取为 fast，单来源分析与证据关系初筛为 normal，研究问题挑战、方向扩展、跨来源综合草案和正式报告初稿为 power。
 
 ## Prompt 编写要求
 
@@ -175,6 +175,10 @@ requested_model 表示请求配置，不保证是实际完成调用的模型；W
 - 新的 smart:task 是供 Deep Research 有条件调用的通用入口，不改变 Skills 平台无关的性质，不引入新的研究运行时。
 - Gate Agent 不使用 Smart Function 作为独立审查者或 Gate 签发者；synthesis 可把跨来源综合草案、反证寻找和结论挑战委派给 Power Smart Function，但最终证据裁决和报告定稿由主 Agent 负责。
 
+
+## 正式报告生成
+
+当 Smart Task 已通过本轮 preflight 且数据策略允许外发时，正式报告初稿优先使用 `report-drafting`，默认 Power 档位。主 Agent 应提供研究问题、读者、分析文件、关键来源和报告范围，输出契约至少包含 `report_markdown`、`key_judgments`、`unresolved_issues`。Smart Task 生成完整 Markdown 初稿；主 Agent 仍负责原始来源核实、修改和最终定稿。Smart Task 不可用或不允许外发时，主 Agent 使用当前可用的最高能力模型完成，不静默降为低档模型。
 
 ## Advisor 按需咨询
 
@@ -232,8 +236,9 @@ npm run smart:task -- --input runs/<run-id>/analysis/smart-tasks/advisor.input.j
 - 默认沿用本轮 preflight 选中的 Provider 和 Power 模型。只有有明确需要时，才通过 `ADVISOR_PROVIDER`、`ADVISOR_MODEL` 指定不同模型。
 - `data_policy` 必须明确；`local-only` 永不外发，缺少外发授权时不要调用。输入文件必须位于研究工作目录内，不能读取 `raw/original`。
 - Advisor 在独立会话中只分析调用方提供的内容，不调用搜索或业务工具、不改写研究文件、不决定用户范围、不签发 Gate。
+- 报告初稿完成后，若 Smart Task 可用且数据策略允许外发，优先使用 `advisor_scope: "overall-report-quality"` 对整份报告做一次整体质量审稿。完整报告正文放在 `context.report_markdown`，不要放在 `files`（文件输入会截断到 20,000 字符）。审查整体判断、综合、论证、结构、重点分配和决策价值；不做逐条引用/数字审计。Advisor 输出建议，主 Agent 核实后完成 Final Review。
 - 返回的建议仍是待核实意见。主 LLM 对重要 finding 回到来源核验，并把重要采纳/拒绝及理由写入现有 `decision-log.md`；不创建独立 disposition 文件。
 - Smart Task 的输入/输出哈希、执行状态、调用原因、Executor/Advisor 模型配对写入现有输出记录和 `execution-events.jsonl`。不调用时不创建 Advisor 文件或 skipped 记录。
-- Plan Review 和 Final Review 不要求 Advisor 运行，也不校验 Advisor disposition；Final Review 必须独立检查关键原始来源和核心论证，并由 Reviewer 给出审查决定。
+- Plan Review 不要求 Advisor 运行。报告完成后的整体质量审稿，在 Smart Task 可用且数据策略允许时优先使用 Advisor；Final Review 仍由主 Agent/Reviewer 签发，核实关键原始来源和核心论证，不把 Advisor 输出当作自动放行。
 
 `execution_policy=preferred` 允许主流程在调用失败或模型不可用时自行继续；只有用户明确要求必须由 Advisor 提供意见时才用 `required`，失败即阻断该子任务。
