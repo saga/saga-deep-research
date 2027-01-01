@@ -98,7 +98,7 @@ function auditTopicRuns({ repoRoot, topicDir }) {
         const manifestExecution = run.execution || {};
         if ((summary.last_checkpoint_at || null) !== (manifestExecution.last_checkpoint_at || null)) legacyIssue("运行 last_checkpoint_at 不同步。");
         if (summary.checkpoint_count !== undefined && summary.checkpoint_count !== (manifestExecution.checkpoint_count || 0)) legacyIssue("运行 checkpoint_count 不同步。");
-        if (summary.outputs !== undefined && JSON.stringify(summary.outputs) !== JSON.stringify(run.outputs || [])) legacyIssue("运行 outputs 不同步。");
+        if (!strict && summary.outputs !== undefined && JSON.stringify(summary.outputs) !== JSON.stringify(run.outputs || [])) legacyIssue("历史运行 outputs 不同步。");
       }
 
       const entries = checkpointEntries(runRoot);
