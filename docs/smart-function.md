@@ -184,7 +184,7 @@ requested_model 表示请求配置，不保证是实际完成调用的模型；W
 
 Advisor 复用 `.scripts/smart-task.js` 的现有调用与模型路由，不再维护单独的 Research Design / Report Runner。它不是研究阶段，不会由 checkpoint 自动触发；主 LLM 根据当前模型能力、任务难度、不确定性和错误影响自主决定是否调用。
 
-适合调用的情况包括：当前 Executor 为 Fast / Normal，遇到超出其可靠能力的研究设计或复杂分析；出现无法解释的关键证据冲突；多个合理假设需要独立挑战；新证据推翻核心假设；高影响结论需要不同模型提供第二意见。Power Executor 也可在重大争议时向另一个 Power 模型咨询。简单检索、字段抽取、普通摘要、脚本可确定完成的工作不调用。
+适合调用的情况包括：当前 Executor 为 Fast / Normal，遇到超出其可靠能力的研究设计或复杂分析；出现无法解释的关键证据冲突；多个合理假设需要独立挑战；新证据推翻核心假设；高影响结论需要独立上下文中的第二意见；Advisor 可与 Executor 使用同一个模型，但不能复用同一个 Agent Session。Power Executor 也可在重大争议时向另一个 Power 模型咨询。简单检索、字段抽取、普通摘要、脚本可确定完成的工作不调用。
 
 ### 调用输入
 
@@ -231,14 +231,14 @@ npm run smart:task -- --input runs/<run-id>/analysis/smart-tasks/advisor.input.j
 
 ### 模型与数据边界
 
-- Advisor 固定使用 Power / high effort；不接受任务输入降低档位。
-- `executor.provider` 和 `executor.model` 必须是当前 Executor 的真实身份，不能填 `auto` / `unknown`。Advisor 模型必须与 Executor 模型标识不同；不满足时记录跳过原因，不进行同模型伪独立审查。
-- 默认沿用本轮 preflight 选中的 Provider 和 Power 模型。只有有明确需要时，才通过 `ADVISOR_PROVIDER`、`ADVISOR_MODEL` 指定不同模型。
+- Advisor 固定使用 Power / high effort；不接受任务输入降低档位。Advisor 可与 Executor 使用同一个模型和 Provider，但必须通过独立调用创建全新的 Provider 实例和 Agent Session，不得复用 Executor 的会话 ID、对话历史或上下文。
+- `executor.provider` 和 `executor.model` 必须是当前 Executor 的真实身份，不能填 `auto` / `unknown`，用于记录调用来源；不用于强制模型差异。
+- 默认沿用本轮 preflight 选中的 Provider 和 Power 模型。只有有明确需要时，才通过 `ADVISOR_PROVIDER`、`ADVISOR_MODEL` 指定其他 Provider 或模型。
 - `data_policy` 必须明确；`local-only` 永不外发，缺少外发授权时不要调用。输入文件必须位于研究工作目录内，不能读取 `raw/original`。
-- Advisor 在独立会话中只分析调用方提供的内容，不调用搜索或业务工具、不改写研究文件、不决定用户范围、不签发 Gate。
+- Advisor 在独立会话中只分析调用方提供的内容，不调用搜索或业务工具、不改写研究文件、不决定用户范围、不签发 Gate。独立性来自全新 Session，而非必须使用不同模型。
 - 报告初稿完成后，若 Smart Task 可用且数据策略允许外发，优先使用 `advisor_scope: "overall-report-quality"` 对整份报告做一次整体质量审稿。完整报告正文放在 `context.report_markdown`，不要放在 `files`（文件输入会截断到 20,000 字符）。审查整体判断、综合、论证、结构、重点分配和决策价值；不做逐条引用/数字审计。Advisor 输出建议，主 Agent 核实后完成 Final Review。
 - 返回的建议仍是待核实意见。主 LLM 对重要 finding 回到来源核验，并把重要采纳/拒绝及理由写入现有 `decision-log.md`；不创建独立 disposition 文件。
-- Smart Task 的输入/输出哈希、执行状态、调用原因、Executor/Advisor 模型配对写入现有输出记录和 `execution-events.jsonl`。不调用时不创建 Advisor 文件或 skipped 记录。
+- Smart Task 的输入/输出哈希、执行状态、调用原因、Executor/Advisor 模型身份及 Session 隔离方式写入现有输出记录和 `execution-events.jsonl`。不调用时不创建 Advisor 文件或 skipped 记录。
 - Plan Review 不要求 Advisor 运行。报告完成后的整体质量审稿，在 Smart Task 可用且数据策略允许时优先使用 Advisor；Final Review 仍由主 Agent/Reviewer 签发，核实关键原始来源和核心论证，不把 Advisor 输出当作自动放行。
 
 `execution_policy=preferred` 允许主流程在调用失败或模型不可用时自行继续；只有用户明确要求必须由 Advisor 提供意见时才用 `required`，失败即阻断该子任务。
