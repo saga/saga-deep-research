@@ -59,7 +59,7 @@ Advisor 审阅文件可以作为 Creator 的修改线索和待核查资料，但
 
 ## 审查结果
 
-每次 Gate 输出以下结构。持续性研究将**每一次初审、复审和定向复审**分别追加到 `context.json.execution.gate_reviews`，并同步写入本轮 `gate-reviews.md`。每条 JSON 记录至少包含：
+每次 Gate 输出以下结构。持续性研究将每次初审、复审和定向复审追加到 `context.json.execution.gate_reviews`；这是唯一权威记录。`gate-reviews.md` 可作为阅读笔记，但不再要求创建或与 JSON 双重维护。每条 JSON 记录至少包含：
 
 - `review_id`：唯一 ID，建议使用 `<run_id>:<Gate 名称>:<reviewed_at>`；
 - `run_id`、`gate`、`decision`、`reviewed_at`、`independence`、`file`；
@@ -68,14 +68,14 @@ Advisor 审阅文件可以作为 Creator 的修改线索和待核查资料，但
 - Gate 4 必须记录 `reviewed_artifact_hashes`，覆盖 `source-index.md`、`analysis.md`、`claim-evidence-matrix.md`、`insight-map.md`、`report-brief.md`；
 - Gate 5 必须记录 `reviewed_report_sha256`，由 Gate Agent 对审查时的 `report.md` 文件字节计算 SHA-256。
 
-所有复审必须追加到同一个 `gate_reviews` 数组，**禁止使用 `gate_reviews_followup` 等旁路字段**，也不能把多次决定压成 `initial_decision`。旧决定不得覆盖或删除。审查哈希不匹配时必须对受影响文件重新审查。Gate 0–5 是每轮持续性研究的必需决策，Gate 6 仅在持续多轮研究或重大未解决问题时启用。Gate 0/1、Gate 2/3 可以在同一审查调用中连续执行，但不能合并为一个 `Gate 0/1` 或 `Gate 2/3` 决策条目。
+所有复审必须追加到同一个 `gate_reviews` 数组，**禁止使用 `gate_reviews_followup` 等旁路字段**，也不能把多次决定压成 `initial_decision`。旧决定不得覆盖或删除。审查哈希不匹配时必须对受影响文件重新审查。Gate 0–5 是每轮持续性研究的必需决策，Gate 6 仅在持续多轮研究或重大未解决问题时启用。默认以四次主要审查交互完成：Design Review（Gate 0+1）、Source Review（Gate 2+3）、Evidence Review（Gate 4）、Report Review（Gate 5）。Gate 0/1、Gate 2/3 必须在同一次审查调用中分别作出决策，不得合并成一个决策条目。只有出现实质争议、范围变化或影响结论的新证据时，才拆分或增加审查调用。
 ### Gate 时间与阶段边界
 
 Gate 不只要有放行决策，还必须发生在正确的阶段边界。reviewed_at 记录最终决策时间，不得填写任务开始时间或事后估算时间：
 
 - Gate 0、Gate 1：在研究计划文件已落盘并完成 plan checkpoint 后审查。
 - Gate 2、Gate 3：在最后一个 source checkpoint 之后审查，分别判断检索覆盖与来源索引，不得在来源归档完成前提前放行。
-- Gate 4：在 analysis.md、claim-evidence-matrix、insight-map 和 report-brief 已保存并完成最后一个 analysis checkpoint 后审查；放行前不得生成或修改正式报告。同团队、同数据集或同一底层材料的来源按同一独立来源计数（来源索引 `同源组`），并列引用时必须写明同源关系；不得把同源来源当作相互独立的支持或反证。
+- Gate 4：在 analysis.md、claim-evidence-matrix 和 insight-map 已保存并完成最后一个 analysis checkpoint 后审查；放行前不得生成或修改正式报告。同团队、同数据集或同一底层材料的来源按同一独立来源计数（来源索引 `同源组`），并列引用时必须写明同源关系；不得把同源来源当作相互独立的支持或反证。
 - Gate 5：在报告及其 no-ai-slop-review.json 写入并完成 report checkpoint 后审查；Gate 5 记录的 reviewed_report_sha256 必须等于当时 report.md 的文件哈希。
 - Gate 6（如启用）：在 Gate 5 放行后、handoff checkpoint 之前审查；必须明确哪些工作已经完成、哪些仍未完成，以及继续研究是否仍有信息价值。普通单轮研究可在 handoff 中记录结束理由，不必创建 Gate 6 决策。
 
@@ -234,7 +234,7 @@ Gate 不只要有放行决策，还必须发生在正确的阶段边界。review
 
 ## 复审规则
 
-- Creator 修订后，Gate 只需复查受影响的问题及其上下游依赖，不必每次从头审查所有材料。
+- Creator 修订后，Gate 只复查受影响的问题及其上下游依赖，不必每次从头审查所有材料。正常情况只做一次聚焦复审；只有新证据带来新的实质风险时才增加后续审查。
 - 如果修订改变了研究范围、核心假设、重要数据或结论，必须重新检查受影响的方向、分析和报告。
 - Creator 对 Gate finding 有证据充分的异议时，记录双方依据；重大分歧交由用户或另一位独立审查者处理。
 - Gate 不能无限要求润色。所有 Blocker/Major 关闭或得到明确例外处理后，应给出明确决策。
