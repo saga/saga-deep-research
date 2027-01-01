@@ -192,7 +192,7 @@ test("普通单轮研究无需 Gate 6、Advisor 或语义自评 JSON 也可 comp
  assert.throws(()=>completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",now:new Date("2026-12-30T13:00:00.000Z")}),/run.json outputs 不能为空/);
  run=JSON.parse(fs.readFileSync(runPath,"utf8"));
  run.outputs=[{type:"report",path:"runs/run-complete/report.md"},{type:"source-index",path:"runs/run-complete/source-index.md"},{type:"analysis",path:"runs/run-complete/analysis.md"},{type:"no-ai-slop-review",path:"runs/run-complete/no-ai-slop-review.json"}];
- fs.writeFileSync(runPath,JSON.stringify(run));latestContext=JSON.parse(fs.readFileSync(ctxPath,"utf8"));latestContext.execution.runs[0].outputs=run.outputs;fs.writeFileSync(ctxPath,JSON.stringify(latestContext));
+ fs.writeFileSync(runPath,JSON.stringify(run));latestContext=JSON.parse(fs.readFileSync(ctxPath,"utf8"));assert.equal(Object.prototype.hasOwnProperty.call(latestContext.execution.runs[0],"outputs"),false);fs.writeFileSync(ctxPath,JSON.stringify(latestContext));
  const result=completeResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",now:new Date("2026-12-30T13:00:00.000Z")});
  assert.equal(result.passed,true);
  const completedRun=JSON.parse(fs.readFileSync(runPath,"utf8"));
