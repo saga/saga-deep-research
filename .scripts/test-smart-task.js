@@ -131,7 +131,7 @@ test('Advisor consultation 在需要时使用独立 Power 模型并记录原因�
   assert.equal(events[0].independence, 'fresh-session');
   assert.equal(events[0].session_isolation, 'fresh-provider-instance-fresh-session');
   assert.equal(events[0].executor_model, 'claude-sonnet-5.6');
-  assert.equal(events[0].model_pair.advisorModel, 'minimax-m4');
+  assert.equal(events[0].model_pair.advisorModel, 'DeepSeek-v4-pro');
 });
 
 test('Advisor consultation 不允许缺少 Executor 身份或降低 Power 档位', async () => {
@@ -171,7 +171,7 @@ test('Advisor 与 Executor 使用相同模型时仍启动独立会话', async ()
     workdir: root,
   }, async request => {
     called = true;
-    assert.equal(request.model, 'DeepSeek-v4-pro');
+    assert.equal(request.model, 'minimax-m4');
     assert.equal(request.tier, 'power');
     assert.match(request.prompt, /整份正式研究报告的整体质量审稿/);
     return {
@@ -190,7 +190,7 @@ test('Advisor 与 Executor 使用相同模型时仍启动独立会话', async ()
   });
   assert.equal(called, true);
   assert.equal(record.status, 'completed');
-  assert.equal(record.requested_model, 'DeepSeek-v4-pro');
+  assert.equal(record.requested_model, 'minimax-m4');
   assert.equal(record.independence, 'fresh-session');
   assert.equal(record.session_isolation, 'fresh-provider-instance-fresh-session');
 });
