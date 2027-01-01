@@ -8,16 +8,16 @@
 
 核心判断（7 条，对应 I01–I07）：核心信用与权益决策从严格时间切分或队列验证下的专用模型基线起步，但"树模型必胜"过度简化；"LLM 生成小模型"按 L1 代码/特征/流水线、L2 数据/标签、L3 权重拆分，成熟度递减，L1 须配确定性验证器；混合架构落地取决于端到端延迟预算与责任分割，影响客户权益的决策不能由不可解释 LLM 直接判定；SR 26-2 脚注 4 把生成式/智能体 AI 排除在明文范围外，但生成物仍走完整模型风险全周期，EU AI Act 高风险义务日期已由 EUR-Lex 官方文本 S68 确认（2027-12-02 / 2028-08-02）；自动生成链路最容易在"看起来已完成尽调"处失效，留出集隔离、正对照与暴露匹配零假设是上线前置条件；支付与保险给出不同硬门槛；异常检测与序列决策按任务结构分工，交易执行 DRL 仅在有回放与冲击校准的研究环境中评估，组合 DRL 不作自主决策依据。
 
-覆盖范围：90 个来源 ID（S17/S28/S58/S60/S62/S63/S64/S65/S67/S68/S69–S73 等逐字节核对；S74–S90 仅转录并写明排除理由），18 条主张（C01–C18），7 条洞察（I01–I07），7 条核心结论。Gate 0–5 全部 PASS / PASS_WITH_ACTIONS（独立性 `same-model-independent-context`，独立性有限），所有确定性阶段 Gate（init/intake/plan/sources/analysis/report）与 `check:citations`、`check:report-quality`、`check:no-ai-slop --verify`、`check:topic` 均通过。
+覆盖范围：原研究版本包含 90 个来源 ID、18 条主张（C01–C18）、7 条洞察（I01–I07）和 7 条核心结论。原版 Gate 0–5 为 PASS / PASS_WITH_ACTIONS（独立性 `same-model-independent-context`，独立性有限）；这些 Gate 记录只对应原报告 SHA。重构版已通过 GitHub Actions #499 的 `check:report-quality`、no-ai-slop、`gate:research -- all` 及全部仓库测试；重构版的独立整体语义审稿仍待完成。
 
 ## next_actions
 
 1. 对当前报告 SHA `c42f48c77be4c63e3fc650a61cb23a25b8c43d73e8d88aae7009395931631224` 执行 fresh-session `overall-report-quality` Advisor 审稿；同一 Power 模型可复用，但不得复用 Creator Agent Session。随后由主 Agent 核实意见，完成新的 Final Review 并更新 `gate-reviews.md`、`context.json.execution.gate_reviews`。
 2. 若要把检索转录数字写进决策材料，先回到原文核验 S29、S55–S57、S50、S54、S19、S74–S90 等仍标 `not_captured` 的条目；已在报告中标注未核验，不阻塞交付。
-2. 机构落地前自行按报告 §1 的四段打点法实测特征获取、外部依赖、模型推理与落库返回的端到端 P50/P99，并做本机构摩擦成本与暴露匹配零假设复核；公开材料中的毫秒数都不是本机构 SLA。
-3. 核心破产预测目前是 S02/S17/S58 同团队同 Visegrád Group 数据集的单团队证据，且 S17 与 S58 在 TabPFN 的 ROC-AUC 口径上冲突未解决；若要作为授信选型依据，需要独立团队、独立数据集的复现。
-4. 组合优化 DRL 的正反结果（S70/S71 对 S61/S66）依赖回测口径、摩擦设定与样本区间；S71 主结论来自非受监管加密市场，S70 的 purged walk-forward 与因子回归仅作者声明。不据此构造收益承诺。
-5. 受监管环境下"LLM 生成—上线—验证"的完整留痕案例、图与 AML 独立公开金融基准、端到端成本口径仍为公开材料缺口；如要展开，另起 run 并按 E1 升级条件执行。
+3. 机构落地前自行按报告 §1 的四段打点法实测特征获取、外部依赖、模型推理与落库返回的端到端 P50/P99，并做本机构摩擦成本与暴露匹配零假设复核；公开材料中的毫秒数都不是本机构 SLA。
+4. 核心破产预测目前是 S02/S17/S58 同团队同 Visegrád Group 数据集的单团队证据，且 S17 与 S58 在 TabPFN 的 ROC-AUC 口径上冲突未解决；若要作为授信选型依据，需要独立团队、独立数据集的复现。
+5. 组合优化 DRL 的正反结果（S70/S71 对 S61/S66）依赖回测口径、摩擦设定与样本区间；S71 主结论来自非受监管加密市场，S70 的 purged walk-forward 与因子回归仅作者声明。不据此构造收益承诺。
+6. 受监管环境下"LLM 生成—上线—验证"的完整留痕案例、图与 AML 独立公开金融基准、端到端成本口径仍为公开材料缺口；如要展开，另起 run 并按 E1 升级条件执行。
 
 ## open_questions
 
