@@ -386,9 +386,10 @@ function validateGateReviewHistory(context, runId, runRoot, errors) {
     previousByGate.set(record.gate,record);
   }
   const reviewName=simplified?"Final Review":"Gate 5";
-  const latest=records.filter(record=>record.gate===reviewName&&ACCEPTED_GATE_DECISIONS.has(record.decision)).slice(-1)[0];
-  if(simplified&&completed&&!latest)errors.push("runs/"+runId+"：completed run 必须记录 Final Review 放行。");
-  if(latest&&simplified){
+  const finalReviews=records.filter(record=>record.gate===reviewName);
+  const latest=finalReviews.length?finalReviews[finalReviews.length-1]:null;
+  if(simplified&&completed&&(!latest||!ACCEPTED_GATE_DECISIONS.has(latest.decision)))errors.push("runs/"+runId+"：completed run 必须由最新 Final Review 放行。");
+  if(latest&&simplified&&ACCEPTED_GATE_DECISIONS.has(latest.decision)){
     const reportPath=path.join(runRoot,"report.md");
     if(!fs.existsSync(reportPath))errors.push("runs/"+runId+"：Final Review 对应的 report.md 不存在。");
     else if(fileSha256(reportPath)!==String(latest.reviewed_report_sha256||"").toLowerCase())errors.push("runs/"+runId+"：report.md 在 Final Review 后发生变化。");
@@ -761,7 +762,7 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
 
   for (const [i, gate] of ((ctx.execution && ctx.execution.gate_reviews) || []).entries()) {
     if (!GATE_DECISIONS.has(gate.decision)) errors.push("Gate 决策无效：" + gate.decision);
-    if (gate.gate && !(strictLifecycle ? ["Plan Review","Final Review"].includes(gate.gate) : /^Gate [0-6]$/.test(gate.gate))) errors.push("审查阶段名称无效：" + gate.gate);
+    // 审查阶段名称按所属 run 的生命周期在 validateGateReviewHistory 中校验。
   }
 
   let missingLegacyCount = warnings.filter((w) => w.startsWith("历史原始内容缺失：")).length;
