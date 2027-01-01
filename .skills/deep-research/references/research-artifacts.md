@@ -43,7 +43,7 @@
 4. npm run research:run:init -- <研究工作目录> --run <run-id>：在任何本轮文件写入前创建 runs/<run-id>/run.json，并登记活动运行。
 5. 每个阶段完成后运行对应 Gate：plan 要求计划文件先 checkpoint，Gate 0/1 的 `reviewed_at` 晚于该 checkpoint；sources 要求搜索响应、原始来源和 source-index 已落盘并登记路径，Gate 2/3 在最后一个 source checkpoint 后放行；analysis 要求 Gate 2/3 早于首个 analysis checkpoint，Gate 4 晚于最后一个 analysis checkpoint；report 要求 Gate 4 早于 report checkpoint、Gate 5 晚于最后一个 report checkpoint；delivery 要求 Gate 0–5 放行；Gate 6 仅在持续研究或重大未解决问题时启用（如启用，须晚于 Gate 5 且早于 handoff checkpoint），并核对运行与主题状态、归档审计、执行说明和交叉引用。所有 Gate 决策必须分别记录，含 `run_id` 和严格 UTC `reviewed_at`；Gate 5 还要绑定报告 SHA-256。
 
-仓库级 `npm run gate:research -- all` 用于 CI，除初始化外，还会审计所有运行清单：context 与 run.json 的运行登记/状态/时间/数量/输出路径同步、journal checkpoint 的时间顺序、关键 checkpoint 是否登记了真实存在的文件、completed 运行的 Gate 0–5 放行记录、可选 Gate 6（如存在）、Gate 5 报告哈希、归档审计和执行说明；no-ai-slop 记录仅表示确定性扫描通过且报告 SHA 匹配。未完成或 blocked 的运行本身不是错误；状态不一致、路径缺失或新契约下的完成条件缺失才会阻断。旧运行缺少新契约证据时作为警告列出，不虚构历史记录。脚本只验证可确定的结构、路径、状态和登记关系；研究问题质量、来源是否真正支持结论、反证和推理质量仍由独立 research-gate 审查。
+仓库级 `npm run gate:research -- all` 用于 CI，除初始化外，还会审计所有运行清单：context 与 run.json 的运行登记/状态/时间/数量同步；单轮 outputs 由 run.json 保存、journal checkpoint 的时间顺序、关键 checkpoint 是否登记了真实存在的文件、completed 运行的 Gate 0–5 放行记录、可选 Gate 6（如存在）、Gate 5 报告哈希、归档审计和执行说明；no-ai-slop 记录仅表示确定性扫描通过且报告 SHA 匹配。未完成或 blocked 的运行本身不是错误；状态不一致、路径缺失或新契约下的完成条件缺失才会阻断。旧运行缺少新契约证据时作为警告列出，不虚构历史记录。脚本只验证可确定的结构、路径、状态和登记关系；研究问题质量、来源是否真正支持结论、反证和推理质量仍由独立 research-gate 审查。
 
 更新时遵守以下规则：
 
@@ -65,7 +65,7 @@ runs/<run-id>/ 内默认创建 research-journal.md、decision-log.md、claim-evi
 
 ### 原始材料立即落盘与阶段 checkpoint
 
-搜索响应与来源原文取得后立即写入 raw 目录；checkpoint 按检索批次、阶段完成、重大判断和 Agent 交接记录，不记录单条搜索、阅读或普通工具操作。类型包括 plan、search、source、analysis、calculation、decision、scope、gate、report、handoff、tool-error 和 note。先写实际产物，再 checkpoint 登记路径；路径必须存在且位于研究工作目录内。关键阶段 checkpoint（plan/search/source/analysis/calculation/decision/scope/gate/report/handoff）必须带至少一个 `--path`，并且路径在 checkpoint 执行前已经存在；不接受仅有摘要的伪 checkpoint。第一次 checkpoint 将 run 与 context 中的运行状态从 planned 同步为 in_progress；每次记录都同步 checkpoint_count、last_checkpoint_at 和 outputs。
+搜索响应与来源原文取得后立即写入 raw 目录；checkpoint 按检索批次、阶段完成、重大判断和 Agent 交接记录，不记录单条搜索、阅读或普通工具操作。类型包括 plan、search、source、analysis、calculation、decision、scope、gate、report、handoff、tool-error 和 note。先写实际产物，再 checkpoint 登记路径；路径必须存在且位于研究工作目录内。关键阶段 checkpoint（plan/search/source/analysis/calculation/decision/scope/gate/report/handoff）必须带至少一个 `--path`，并且路径在 checkpoint 执行前已经存在；不接受仅有摘要的伪 checkpoint。第一次 checkpoint 将 run 与 context 中的运行状态从 planned 同步为 in_progress；每次记录同步 checkpoint_count 和 last_checkpoint_at。完整 outputs 清单只保存在 run.json。
 
 ### 阶段 Gate 的持久化要求
 
