@@ -140,7 +140,7 @@ test("运行清单与 context 中的状态不一致时审计失败", () => {
   const runRoot = path.join(d.topicDir, "runs", "run-a");
   fs.mkdirSync(runRoot, { recursive: true });
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify({
-    lifecycle_contract: "2.1.0",
+    lifecycle_contract: "2.2.0",
     run_id: "run-a", status: "completed", started_at: "2026-12-30T09:00:00.000Z",
     completed_at: "2026-12-30T11:00:00.000Z", execution: {}
   }));
@@ -200,7 +200,7 @@ test("旧运行的历史产物缺失与清单字段不一致降级为 warning", 
   fs.rmSync(d.repoRoot, { recursive: true, force: true });
 });
 
-test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
+test("旧完成契约的 Gate、归档、checkpoint 和完成时间保持兼容", () => {
   const d = fixture();
   const runId = "run-strict";
   const runRoot = path.join(d.topicDir, "runs", runId);
@@ -313,7 +313,7 @@ test("新完成契约检查 Gate、归档、checkpoint 和完成时间", () => {
   context.execution.runs[0].completed_at = run.completed_at;
   fs.writeFileSync(contextPath, JSON.stringify(context));
   result = auditTopicRuns(d);
-  assert.ok(result.errors.some((message) => message.includes("completed_at 早于最后一个 checkpoint")));
+  assert.ok(result.warnings.some((message) => message.includes("completed_at 早于最后一个 checkpoint")));
   fs.rmSync(d.repoRoot, { recursive: true, force: true });
 });
 
