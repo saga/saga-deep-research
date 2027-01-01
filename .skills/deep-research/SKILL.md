@@ -72,7 +72,7 @@ npm run research:run:init -- ./topics/<topic-slug> --run <run-id>
 
 报告按问题和判断组织，解释关键观点为什么成立、不同结果为何出现、对业务或技术决策有什么影响以及哪些条件会改变结论。先形成判断，再选择支持、反驳或限定判断的代表性材料；不要按搜索顺序、来源数量或 Agent 工作顺序拼接材料。来源、数字和限制堆得很多但读者说不出结论，属于分析未完成，不是报告写得详尽。研究过程记录通常放在日志或交接文件，不进入正式报告。
 
-正式报告初稿生成时，若 Smart Task 已通过本轮 preflight 且数据策略允许外发，优先调用 `report-drafting`，使用 Power 档位生成完整初稿；调用失败或不可用时由主 Agent 使用当前可用的最高能力模型完成，不静默降低质量要求。主 Agent 负责核实来源、修订并定稿。
+正式报告初稿生成时，若本轮数据策略允许外发且尚无有效 preflight 记录，先显式执行 `npm run smart:preflight -- --workdir <研究工作目录> --run <run-id>`。Smart Task 可用时优先调用 `report-drafting`，使用 Power 档位生成完整初稿；调用失败或不可用时由主 Agent 使用当前可用的最高能力模型完成，不静默降低质量要求。主 Agent 负责核实来源、修订并定稿。
 
 报告生成或修改必须执行 `.skills/no-ai-slop/SKILL.md`，并运行：
 
