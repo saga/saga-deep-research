@@ -208,7 +208,6 @@ EPIC 等研究探索用 LLM 生成类别平衡的表格样本，并在部分公�
 [^S46]: Soleimani, *LLM-Generated Counterfactual Stress Scenarios for Portfolio Risk Simulation*, arXiv:2512.07867, 2025-11-26 (v2 2026-10-25). https://arxiv.org/abs/2512.07867
 [^S47]: Liu et al., *MacroRisk-agent*, Scientific Reports, 2026. https://www.nature.com/articles/s41598-026-73453-3
 [^S49]: 金融数字化发展网，《好生活·秒贷——数据驱动消费金融新引擎》. https://www.fddnet.cn/index.php?a=show&c=index&catid=378&id=58&m=content
-[^S51]: 腾讯云开发者社区，《腾讯天御 × 光大银行：万亿级零售信贷反欺诈系统架构全解析》，2026. https://developer.cloud.tencent.com/article/2713401
 [^S53]: Kato, *AI Economist Agent*, arXiv:2606.20041, 2026-09-11. https://browse-export.arxiv.org/pdf/2606.20041
 [^S58]: Research Briefs, *Specialized AI models outperform broader ones at spotting company distress*, 2026-12-21. https://researchbriefs.org/articles/specialized-ai-models-outperform-broader-ones-at-spotting-company-distress
 [^S60]: Duflot & Robineau, *RL-Exec: Impact-Aware Reinforcement Learning for Opportunistic Optimal Liquidation*, arXiv:2511.07434, 2025-10-30. https://www.arxiv.org/pdf/2511.07434
