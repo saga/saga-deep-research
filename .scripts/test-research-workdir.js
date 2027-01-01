@@ -82,7 +82,7 @@ test("仓库级 Gate 检查所有非模板研究工作目录",()=>{const f=fixtu
 
 test("run:init 创建研究记录和执行事件文件",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-persist"});for(const name of ["research-journal.md","decision-log.md","claim-evidence-matrix.md","insight-map.md","execution-events.jsonl"])assert.ok(fs.existsSync(path.join(f.topicDir,"runs","run-persist",name)),name);cleanup(f.repoRoot);});
 test("checkpoint 写入日志并同步 run.json 与 context.json",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-checkpoint"});const raw=path.join(f.topicDir,"raw","search-responses","search-01.md");fs.writeFileSync(raw,"完整搜索响应");const result=recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-checkpoint",type:"search",summary:"保存第一组搜索响应",details:"包含完整结果和元数据",sourceIds:["S01"],paths:["raw/search-responses/search-01.md"]});assert.equal(result.passed,true);assert.equal(result.checkpointCount,1);const journal=fs.readFileSync(path.join(f.topicDir,"runs","run-checkpoint","research-journal.md"),"utf8");assert.match(journal,/类型：search/);assert.match(journal,/search-01\.md/);const run=JSON.parse(fs.readFileSync(path.join(f.topicDir,"runs","run-checkpoint","run.json"),"utf8"));assert.equal(run.execution.checkpoint_count,1);assert.equal(run.status,"in_progress");const context=JSON.parse(fs.readFileSync(path.join(f.topicDir,"context.json"),"utf8"));assert.equal(context.execution.latest_checkpoint.type,"search");assert.equal(context.execution.runs[0].status,"in_progress");cleanup(f.repoRoot);});
-test("note 不计入 checkpoint，事后改写 journal 类型会被事件镜像发现",()=>{
+test("checkpoint 只写研究日志，不再重复写入机器事件日志",()=>{
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-journal-immutable"});
  const plan=path.join(f.topicDir,"runs","run-journal-immutable","research-plan.md");fs.writeFileSync(plan,"研究计划");
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-journal-immutable",type:"plan",summary:"计划完成",paths:["runs/run-journal-immutable/research-plan.md"],now:new Date("2026-12-30T08:00:00.000Z")});
@@ -91,11 +91,10 @@ test("note 不计入 checkpoint，事后改写 journal 类型会被事件镜像�
  const run=JSON.parse(fs.readFileSync(runPath,"utf8"));
  assert.equal(run.execution.checkpoint_count,1);
  assert.equal(run.execution.last_checkpoint_type,"plan");
- const journalPath=path.join(f.topicDir,"runs","run-journal-immutable","research-journal.md");
- const journal=fs.readFileSync(journalPath,"utf8");
- fs.writeFileSync(journalPath,journal.replace("- 类型：plan","- 类型：note"));
+ const eventPath=path.join(f.topicDir,"runs","run-journal-immutable","execution-events.jsonl");
+ assert.equal(fs.readFileSync(eventPath,"utf8").trim(),"");
  const audit=auditTopicRuns({repoRoot:f.repoRoot,topicDir:f.topicDir});
- assert.ok(audit.errors.some(message=>message.includes("research-journal")&&message.includes("execution-events.jsonl")));
+ assert.ok(!audit.errors.some(message=>message.includes("journal_entry")));
  cleanup(f.repoRoot);
 });
 
@@ -107,9 +106,9 @@ test("checkpoint 拒绝越出研究工作目录的路径",()=>{const f=fixture()
 test("窄范围研究只要求有可追溯洞察，不强制凑满三条",()=>{
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-narrow-insights"});
  const runDir=path.join(f.topicDir,"runs","run-narrow-insights");
- for(const name of ["analysis.md","claim-evidence-matrix.md","report-brief.md"])fs.writeFileSync(path.join(runDir,name),"分析产物");
+ for(const name of ["analysis.md","claim-evidence-matrix.md"])fs.writeFileSync(path.join(runDir,name),"分析产物");
  fs.writeFileSync(path.join(runDir,"insight-map.md"),"| ID | 洞察命题 | 核心证据 | 详情定位 |\n|---|---|---|---|\n| I01 | 该窄问题只有一个主要机制需要验证 | S01 | I01 |\n");
- recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-narrow-insights",type:"analysis",summary:"窄范围分析完成",paths:["runs/run-narrow-insights/analysis.md","runs/run-narrow-insights/claim-evidence-matrix.md","runs/run-narrow-insights/insight-map.md","runs/run-narrow-insights/report-brief.md"],now:new Date("2026-12-30T10:00:00.000Z")});
+ recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-narrow-insights",type:"analysis",summary:"窄范围分析完成",paths:["runs/run-narrow-insights/analysis.md","runs/run-narrow-insights/claim-evidence-matrix.md","runs/run-narrow-insights/insight-map.md"],now:new Date("2026-12-30T10:00:00.000Z")});
  const contextPath=path.join(f.topicDir,"context.json"),ctx=JSON.parse(fs.readFileSync(contextPath,"utf8"));
  ctx.execution.gate_reviews=[
   {gate:"Gate 2",run_id:"run-narrow-insights",decision:"PASS",reviewed_at:"2026-12-30T09:00:00.000Z"},
@@ -125,9 +124,9 @@ test("窄范围研究只要求有可追溯洞察，不强制凑满三条",()=>{
 test("analysis 阶段要求 Gate 2/3 先放行、Gate 4 在分析 checkpoint 后放行",()=>{
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-gate-order"});
  const runDir=path.join(f.topicDir,"runs","run-gate-order");
- for(const name of ["analysis.md","claim-evidence-matrix.md","report-brief.md"])fs.writeFileSync(path.join(runDir,name),"分析产物");
+ for(const name of ["analysis.md","claim-evidence-matrix.md"])fs.writeFileSync(path.join(runDir,name),"分析产物");
  fs.writeFileSync(path.join(runDir,"insight-map.md"),"| ID | 洞察命题 | 核心证据 | 详情定位 |\n|---|---|---|---|\n| I01 | 第一个可追溯判断 | S01 | I01 |\n| I02 | 第二个可追溯判断 | S02 | I02 |\n| I03 | 第三个可追溯判断 | S03 | I03 |\n");
- recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-gate-order",type:"analysis",summary:"分析完成",paths:["runs/run-gate-order/analysis.md","runs/run-gate-order/claim-evidence-matrix.md","runs/run-gate-order/insight-map.md","runs/run-gate-order/report-brief.md"],now:new Date("2026-12-30T10:00:00.000Z")});
+ recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-gate-order",type:"analysis",summary:"分析完成",paths:["runs/run-gate-order/analysis.md","runs/run-gate-order/claim-evidence-matrix.md","runs/run-gate-order/insight-map.md"],now:new Date("2026-12-30T10:00:00.000Z")});
  let result=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"analysis",runId:"run-gate-order"});
  assert.equal(result.passed,false);assert.ok(result.errors.some(x=>x.includes("Gate 2")));assert.ok(result.errors.some(x=>x.includes("Gate 3")));assert.ok(result.errors.some(x=>x.includes("Gate 4")));
  const cp=path.join(f.topicDir,"context.json"),ctx=JSON.parse(fs.readFileSync(cp,"utf8"));
