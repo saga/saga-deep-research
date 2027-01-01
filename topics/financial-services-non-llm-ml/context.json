@@ -815,11 +815,11 @@
     "latest_run_id_note": "当前最近完成运行；active_run_id 为空表示没有进行中的运行。"
   },
   "handoff": {
-    "current_summary": "r2 原始研究于 2027-01-01 完成；其后根据用户指出的四类报告问题，对报告和上游写作约束进行了纠正。当前 report.md SHA-256 为 03074d92c8ef099edfd01025d02937e2fcde0ecdf1f66d14eab2f093878e021c，no-ai-slop-review.json 已绑定该哈希。回查发现旧 report-brief.md 强制 I01–I07 必须形成七条结论，导致将内部分析导航硬转成读者结论；同时把单项交易策略 Agent 审计外推成行业共性风险，并把支付、保险、异常检测、执行和组合优化强行合并。现已取消固定结论数量，按具体业务任务拆开讨论，并在报告、report-brief、insight-map、analysis 和 decision-log 中明确区分来源发现、分析推断和工程建议。确定性引用和 no-ai-slop 规则扫描已通过；新版本 fresh-session Advisor / 整体 Final Review 尚未执行，旧 Gate 5 不覆盖当前 SHA。 最新一次执行摘要限定修订也已纳入该 SHA；当前报告脚注 43/43 对应，no-ai-slop 确定性扫描无命中。",
+    "current_summary": "r2 原始研究于 2027-01-01 完成；其后根据用户指出的四类报告问题，对报告和上游写作约束进行了纠正。当前 report.md SHA-256 为 6ee42858f9dfcd5fb1639e186e2d0a28cb306180548c2ae7998350724a58f6d2，no-ai-slop-review.json 已绑定该哈希。回查发现旧 report-brief.md 强制 I01–I07 必须形成七条结论，导致将内部分析导航硬转成读者结论；同时把单项交易策略 Agent 审计外推成行业共性风险，并把支付、保险、异常检测、执行和组合优化强行合并。现已取消固定结论数量，按具体业务任务拆开讨论，并在报告、report-brief、insight-map、analysis 和 decision-log 中明确区分来源发现、分析推断和工程建议。确定性引用和 no-ai-slop 规则扫描已通过；新版本 fresh-session Advisor / 整体 Final Review 尚未执行，旧 Gate 5 不覆盖当前 SHA。 最新一次执行摘要限定修订也已纳入该 SHA；当前报告脚注 43/43 对应，no-ai-slop 确定性扫描无命中。 最终反欺诈段补充了 S62 来源可信度和非时间切分限制。",
     "current_run_id": "2027-01-01-r2",
     "current_run_status": "completed",
     "next_actions": [
-      "对当前报告 SHA 03074d92c8ef099edfd01025d02937e2fcde0ecdf1f66d14eab2f093878e021c 执行 fresh-session overall-report-quality Advisor 审稿；可复用 Power 模型但必须新建 Agent Session。随后完成新的整体 Final Review 并更新 gate-reviews/context.json。当前会话没有可调用的 CodeBuddy/WorkBuddy Smart Task 通道，故未声称已执行。",
+      "对当前报告 SHA 6ee42858f9dfcd5fb1639e186e2d0a28cb306180548c2ae7998350724a58f6d2 执行 fresh-session overall-report-quality Advisor 审稿；可复用 Power 模型但必须新建 Agent Session。随后完成新的整体 Final Review 并更新 gate-reviews/context.json。当前会话没有可调用的 CodeBuddy/WorkBuddy Smart Task 通道，故未声称已执行。",
       "对剩余只保存检索转录或访问受限的来源，在将数字用于决策材料前先回原文核验。",
       "机构落地前按报告的四段打点方法实测端到端延迟与每决策成本。",
       "核心企业破产预测结果仍需独立团队和独立数据集复现；S17/S58 TabPFN ROC-AUC 口径冲突未解决。",
