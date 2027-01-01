@@ -129,6 +129,9 @@ test("长段落中的来源编号和数字清单会提示分析堆砌风险，�
  fs.writeFileSync(path.join(f.runDir,"report.md"),report);
  const result=inspectReportQuality(f);
  assert.equal(result.passed,true,JSON.stringify(result.errors));
+ assert.equal(result.structural_passed,true);
+ assert.equal(result.semantic_review_required,true);
+ assert.equal(result.quality_scope,"deterministic-structure-and-risk-signals");
  assert.ok(result.metrics.sourceDenseParagraphs>=1,JSON.stringify(result.metrics));
  assert.ok(result.metrics.numericDenseParagraphs>=1,JSON.stringify(result.metrics));
  assert.ok(result.metrics.processLeakParagraphs>=1,JSON.stringify(result.metrics));

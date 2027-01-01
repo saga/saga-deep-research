@@ -6,6 +6,8 @@
   "report_file": "report.md",
   "report_sha256": "6ee42858f9dfcd5fb1639e186e2d0a28cb306180548c2ae7998350724a58f6d2",
   "checked_at": "2027-01-01T08:16:30.593Z",
+  "quality_scope": "deterministic-language-pattern-scan-only",
+  "does_not_assert_semantic_quality": true,
   "eval_passed": false,
   "semantic_review": null,
   "deterministic_passed": true,

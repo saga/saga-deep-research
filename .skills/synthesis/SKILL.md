@@ -66,7 +66,7 @@ npm run check:no-ai-slop -- <研究工作目录>/runs/<run-id>/report.md --recor
 
 ## 最终审查
 
-正式报告初稿完成并经主 Agent 初步编辑后，若 Smart Task 可用且数据策略允许，优先调用 Advisor 的 `overall-report-quality` 模式，使用与 Executor 不同的 Power 模型通读完整报告。审查整份报告的判断质量、跨材料综合、推理连贯性、结构与重点分配、证据强弱匹配、分析 slop 和决策价值；不要逐条核对所有引用或数字。将完整正文放在 `context.report_markdown`，避免 `files` 输入的 20,000 字符截断。Advisor 只提供整体审稿意见，不签发 Gate、不改写报告。
+正式报告初稿完成并经主 Agent 初步编辑后，若 Smart Task 可用且数据策略允许，优先调用 Advisor 的 `overall-report-quality` 模式，使用 Power 档位通读完整报告，并通过全新的 Provider 实例和 Agent Session 与 Executor 隔离。默认可复用 Executor 的 Power 模型；只有存在明确收益且配置可用时才选择另一个 Power 模型。独立性来自会话与上下文隔离，不以底层模型名称不同作为必要条件。审查整份报告的判断质量、跨材料综合、推理连贯性、结构与重点分配、证据强弱匹配、分析 slop 和决策价值；不要逐条核对所有引用或数字。将完整正文放在 `context.report_markdown`，避免 `files` 输入的 20,000 字符截断。Advisor 只提供整体审稿意见，不签发 Gate、不改写报告。
 
 随后由主 Agent 完成 Final Review：判断 Advisor 的重大意见是否成立，回到原始来源核实，处理必要修改，并对报告作出最终决定。Advisor 不可用时，主 Agent 直接完成同样的整体语义审查。Final Review 一次性检查关键来源可回溯性、核心观点的信息支持、推理/计算/反证/限制，以及报告是否真正完成了综合。Final Review 应重点检查“分析 slop”：来源和数字堆砌、正反结果并列但不解释、研究过程泄漏、只有限制没有判断、没有业务或决策含义。具体审查方法见 `.skills/research-gate/SKILL.md`。Final Review 不能由 no-ai-slop 或结构脚本替代。
 

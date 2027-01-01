@@ -161,7 +161,7 @@ npm run research:metrics -- ./topics/<topic-slug> --run <run-id> --format json -
 
 ## Smart Function 辅助任务
 
-Smart Function 的底层模型调用和任务入口都在 `.scripts/smart-task.js`（原 `.scripts/smart_func.js` 已合并，见 ADR-0032）。Deep Research 不自动检测客户端；只有确实要调用子任务时才做 preflight。查询扩展、来源初筛、单来源分析和跨来源综合按 Fast / Normal / Power 分配。主 LLM 在模型能力不足、关键证据冲突或高影响结论需要独立意见时，可通过同一入口调用 `advisor-consultation`，默认不自动触发。Advisor 固定使用与 Executor 不同的 Power 模型，只提供建议；Creator 负责核实和采纳，Final Review 仍独立审查。Provider 模型档位配置与 SDK 适配器分离。调用格式、数据策略、失败回退和示例见 [Smart Function 使用说明](docs/smart-function.md)。
+Smart Function 的底层模型调用和任务入口都在 `.scripts/smart-task.js`（原 `.scripts/smart_func.js` 已合并，见 ADR-0032）。Deep Research 不自动检测客户端；只有确实要调用子任务时才做 preflight。查询扩展、来源初筛、单来源分析和跨来源综合按 Fast / Normal / Power 分配。主 LLM 在模型能力不足、关键证据冲突或高影响结论需要独立意见时，可通过同一入口调用 `advisor-consultation`，默认不自动触发。Advisor 固定走 Power，并使用全新的 Provider 实例和 Agent Session；默认可复用 Executor 的 Power 模型，不强制要求不同底层模型。Advisor 只提供建议；Creator 负责核实和采纳，Final Review 仍独立审查。Provider 模型档位配置与 SDK 适配器分离。调用格式、数据策略、失败回退和示例见 [Smart Function 使用说明](docs/smart-function.md)。
 
 全局关闭方式：
 

@@ -203,6 +203,8 @@ function recordNoAiSlopReview({ reportPath, recordPath, evalPassed, evalEvidence
     report_file: path.relative(path.dirname(absRecord), path.resolve(reportPath)).split(path.sep).join("/"),
     report_sha256: sha256(text),
     checked_at: new Date().toISOString(),
+    quality_scope: "deterministic-language-pattern-scan-only",
+    does_not_assert_semantic_quality: true,
     eval_passed: Boolean(semanticReview),
     semantic_review: semanticReview,
     deterministic_passed: true,
@@ -277,7 +279,7 @@ function main() {
     try {
       const evalEvidence = evalPath ? JSON.parse(fs.readFileSync(path.resolve(evalPath), "utf8")) : null;
       const { record, scan } = recordNoAiSlopReview({ reportPath, recordPath, evalPassed, evalEvidence });
-      process.stdout.write("✓ no-ai-slop 检查通过并已写入记录：" + recordPath + "（sha256 " + record.report_sha256.slice(0, 12) + "…，warning " + scan.warnings.length + "）\n");
+      process.stdout.write("✓ no-ai-slop 确定性语言扫描通过并已写入记录（仅表示语言模式扫描通过，不代表分析质量或整体语义通过，仍需 Final Review）：" + recordPath + "（sha256 " + record.report_sha256.slice(0, 12) + "…，warning " + scan.warnings.length + "）\n");
     } catch (e) {
       process.stderr.write("✗ " + e.message + "\n");
       process.exitCode = 1;

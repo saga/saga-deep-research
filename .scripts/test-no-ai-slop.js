@@ -79,6 +79,8 @@ test("warning 不阻断通过，但会记录到审查记录里", () => {
   fs.writeFileSync(report, "## 核心结论\n\n研究表明该路径更稳，但样本有限。\n");
   const { record: saved } = recordNoAiSlopReview({ reportPath: report, recordPath: record, evalPassed: true });
   assert.equal(saved.warning_count, 1);
+  assert.equal(saved.quality_scope, "deterministic-language-pattern-scan-only");
+  assert.equal(saved.does_not_assert_semantic_quality, true);
   assert.equal(verifyNoAiSlopReview({ reportPath: report, recordPath: record }).passed, true);
   fs.rmSync(dir, { recursive: true, force: true });
 });

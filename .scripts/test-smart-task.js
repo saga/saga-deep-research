@@ -425,6 +425,10 @@ test('正式报告初稿使用 Power 档位并要求输出完整报告', async (
     assert.equal(request.schema, REPORT_DRAFT_SCHEMA);
     assert.match(request.prompt, /完整的正式报告初稿/);
     assert.match(request.prompt, /不要把来源清单、数字、论文摘要/);
+    assert.match(request.prompt, /不得虚构用户的观点/);
+    assert.match(request.prompt, /不预设结论、洞察、章节或表格的固定数量/);
+    assert.match(request.prompt, /单篇研究、单个数据集、单家公司或一个案例不能自动写成行业规律/);
+    assert.match(request.prompt, /工程建议不得伪装成行业事实或强制要求/);
     return {
       report_markdown: '# 报告\\n\\n这是基于分析材料形成的完整报告正文。'.repeat(8),
       key_judgments: ['图模型适合补充关系线索，不应未经验证替代树模型。'],

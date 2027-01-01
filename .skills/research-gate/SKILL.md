@@ -13,7 +13,7 @@ description: 独立审查正式报告中的关键来源、核心分析论证和�
 
 ## 什么时候审查
 
-正式报告完成初稿并由主 Agent 初步编辑后，若 Smart Task 可用且数据策略允许外发，优先调用不同 Power 模型的 Advisor 对整份报告进行一次整体质量审稿。开始前提供研究问题和范围、完整 `report.md`、必要的 `analysis.md` 摘要及关键判断。随后主 Agent 完成 Final Review，吸收并核实 Advisor 的重大意见。Advisor 不可用时，由 Reviewer 直接执行同样的整体审查。
+正式报告完成初稿并由主 Agent 初步编辑后，若 Smart Task 可用且数据策略允许外发，优先调用 Power 档位的 Advisor 对整份报告进行一次整体质量审稿。Advisor 必须使用全新的 Provider 实例和 Agent Session；默认可复用 Executor 的 Power 模型，只有确有收益且配置可用时才选择另一个 Power 模型。开始前提供研究问题和范围、完整 `report.md`、必要的 `analysis.md` 摘要及关键判断。随后主 Agent 完成 Final Review，吸收并核实 Advisor 的重大意见。Advisor 不可用时，由 Reviewer 直接执行同样的整体审查。
 
 当研究问题宽泛、存在重大范围取舍、结论对研究边界高度敏感或用户要求先看方案时，可额外做 Plan Review。范围清楚且用户已授权直接开展时，跳过 Plan Review。
 

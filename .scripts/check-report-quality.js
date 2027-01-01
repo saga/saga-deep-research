@@ -167,7 +167,7 @@ function inspectReportQuality({ topicDir, runId }) {
   const reportPath = path.join(runDir, "report.md");
   const mapPath = path.join(runDir, "insight-map.md");
   if (!fs.existsSync(reportPath)) errors.push("缺少 report.md。");
-  if (errors.length) return { passed: false, errors, warnings, metrics: null };
+  if (errors.length) return { passed: false, structural_passed: false, quality_scope: "deterministic-structure-and-risk-signals", semantic_review_required: true, errors, warnings, metrics: null };
 
   const markdown = fs.readFileSync(reportPath, "utf8");
   const body = reportBody(markdown);
@@ -227,6 +227,9 @@ function inspectReportQuality({ topicDir, runId }) {
 
   return {
     passed: errors.length === 0,
+    structural_passed: errors.length === 0,
+    quality_scope: "deterministic-structure-and-risk-signals",
+    semantic_review_required: true,
     errors,
     warnings,
     metrics: {
@@ -258,10 +261,10 @@ function main() {
   const result = inspectReportQuality({ topicDir, runId });
   for (const warning of result.warnings || []) process.stdout.write("! " + warning + "\n");
   if (!result.passed) {
-    process.stderr.write("✗ 报告质量 Gate 未通过\n" + result.errors.map(item => "  - " + item).join("\n") + "\n");
+    process.stderr.write("✗ 报告结构检查未通过\n" + result.errors.map(item => "  - " + item).join("\n") + "\n");
     process.exitCode = 1;
   } else {
-    process.stdout.write("✓ 报告质量 Gate 通过：" + JSON.stringify(result.metrics) + "\n");
+    process.stdout.write("✓ 报告结构与风险信号检查通过（仅为确定性检查，不代表语义质量通过；交付前仍需 Final Review）：" + JSON.stringify(result.metrics) + "\n");
   }
 }
 
