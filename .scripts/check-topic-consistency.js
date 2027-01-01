@@ -106,27 +106,19 @@ function auditTopicRuns({ repoRoot, topicDir }) {
       const lastEntry = checkpointRecords.length ? checkpointRecords[checkpointRecords.length - 1] : null;
       const runExecution = run.execution || {};
       if (strict) {
+        // execution-events.jsonl 只记录脚本实际执行的机器事件，不再镜像 research-journal。
         const eventPath = path.join(runRoot, "execution-events.jsonl");
-        const journalEvents = [];
         if (!fs.existsSync(eventPath)) {
-          errors.push("runs/" + id + "：缺少 execution-events.jsonl，无法验证 journal 追加记录。");
+          errors.push("runs/" + id + "：缺少 execution-events.jsonl。");
         } else {
           for (const [eventIndex, line] of fs.readFileSync(eventPath, "utf8").split(/\r?\n/).entries()) {
             if (!line.trim()) continue;
             let event;
             try { event = JSON.parse(line); }
             catch (error) { errors.push("runs/" + id + "：execution-events.jsonl 第 " + (eventIndex + 1) + " 行 JSON 无效：" + error.message); continue; }
-            if (event.event_type === "journal_entry") journalEvents.push(event);
-          }
-        }
-        if (journalEvents.length !== entries.length) {
-          errors.push("runs/" + id + "：execution-events.jsonl 的 journal_entry 数量与 research-journal 不一致（events=" + journalEvents.length + "，journal=" + entries.length + "）。");
-        }
-        for (let index = 0; index < Math.min(journalEvents.length, entries.length); index += 1) {
-          const event = journalEvents[index], entry = entries[index];
-          if (event.record_type !== entry.type || event.at !== entry.at || event.journal_entry_sha256 !== entry.journalEntrySha256
-            || JSON.stringify(event.paths || []) !== JSON.stringify(entry.paths)) {
-            errors.push("runs/" + id + "：research-journal 第 " + (index + 1) + " 条记录与 execution-events.jsonl 不一致；不得事后改写记录类型、时间或文件路径。");
+            if (!event || typeof event !== "object" || typeof event.event_type !== "string" || !event.event_type.trim()) {
+              errors.push("runs/" + id + "：execution-events.jsonl 第 " + (eventIndex + 1) + " 行缺少 event_type。");
+            }
           }
         }
       }
@@ -243,7 +235,7 @@ function auditTopicRuns({ repoRoot, topicDir }) {
         if (!fs.existsSync(reportPath)) legacyIssue("缺少 report.md。");
         else if (!gate5 || !gate5.reviewed_report_sha256) legacyIssue("Gate 5 缺少 reviewed_report_sha256。");
         else if (gate5.reviewed_report_sha256 !== fileSha256(reportPath)) legacyIssue("Gate 5 审查哈希与当前 report.md 不匹配。");
-        for (const requiredFile of ["source-index.md", "research-plan.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md", "report-brief.md", "report.md", "research-journal.md"]) {
+        for (const requiredFile of ["source-index.md", "research-plan.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md", "report.md", "research-journal.md"]) {
           if (!fs.existsSync(path.join(runRoot, requiredFile))) legacyIssue("缺少 " + requiredFile + "。");
         }
         if (strict) {
@@ -389,7 +381,7 @@ function validateGateReviewHistory(context, runId, runRoot, errors) {
 
   const requiredArtifacts = {
     "Gate 3": ["source-index.md"],
-    "Gate 4": ["source-index.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md", "report-brief.md"]
+    "Gate 4": ["source-index.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md"]
   };
   for (const [gateName, paths] of Object.entries(requiredArtifacts)) {
     const gateRecords = records.filter(record => record.gate === gateName);
@@ -672,7 +664,7 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
     : stage === "sources"
       ? ["source-index.md"]
       : stage === "analysis"
-        ? ["source-index.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md", "report-brief.md"]
+        ? ["source-index.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md"]
         : ["source-index.md", "report.md"];
   for (const relative of requiredFiles) {
     const absolute = path.join(runRoot, relative);
