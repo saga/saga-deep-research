@@ -191,9 +191,16 @@ function recordCheckpoint({repoRoot,workdir,runId,type,summary,details="",source
   writeJsonAtomic(runFile,run);
   const contextFile=path.join(topicDir,"context.json"),context=readJson(contextFile,"context.json");
   context.execution=context.execution||{};
-  context.execution.latest_checkpoint={run_id:runId,at:timestamp,type,summary:summary.trim(),journal_path:"runs/"+runId+"/research-journal.md"};
+  context.execution.latest_journal_entry={run_id:runId,at:timestamp,type,summary:summary.trim(),journal_path:"runs/"+runId+"/research-journal.md"};
+  if(type!=="note")context.execution.latest_checkpoint={run_id:runId,at:timestamp,type,summary:summary.trim(),journal_path:"runs/"+runId+"/research-journal.md"};
   const runSummary=(context.execution.runs||[]).find(item=>item.run_id===runId);
-  if(runSummary){if(runSummary.status==="planned")runSummary.status="in_progress";runSummary.last_checkpoint_at=timestamp;runSummary.checkpoint_count=run.execution.checkpoint_count;runSummary.outputs=run.outputs||[];}
+  if(runSummary){
+    if(runSummary.status==="planned")runSummary.status="in_progress";
+    if(type!=="note")runSummary.last_checkpoint_at=timestamp;
+    runSummary.last_journal_entry_at=timestamp;
+    runSummary.checkpoint_count=run.execution.checkpoint_count||0;
+    runSummary.outputs=run.outputs||[];
+  }
   if(context.status==="draft")context.status="in_progress";
   context.handoff=context.handoff||{};context.handoff.current_run_id=runId;context.handoff.current_run_status=run.status;
   writeJsonAtomic(contextFile,context);
