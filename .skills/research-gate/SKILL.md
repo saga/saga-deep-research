@@ -141,7 +141,7 @@ Gate 不只要有放行决策，还必须发生在正确的阶段边界。review
 
 指出重要遗漏，并建议如何补充。研究方向需由用户确认，除非用户已明确授权自主开展或已给出完整方向。
 
-**Gate 1 的产物边界：**Gate 1 只审查研究简报与计划。若是续跑，可要求将前序运行的 `source-index.md`、`analysis.md`、`claim-evidence-matrix.md`、`insight-map.md`、`report-brief.md` 作为分析基线复制到新 run 并标为待更新草稿；不得要求在 Gate 4 放行前复制、生成或修改正式 `report.md` 或 `no-ai-slop-review.json`。这两项只属于 Gate 4 放行后的报告阶段。Gate 1 不得用“交付文件先落地”覆盖 Gate 4 的冻结条件。
+**Gate 1 的产物边界：**Gate 1 只审查研究简报与计划。若是续跑，可要求将前序运行的 `source-index.md`、`analysis.md`、`claim-evidence-matrix.md` 和 `insight-map.md` 作为分析基线复制到新 run 并标为待更新草稿；不得要求在 Gate 4 放行前复制、生成或修改正式 `report.md` 或 `no-ai-slop-review.json`。这两项只属于 Gate 4 放行后的报告阶段。Gate 1 不得用“交付文件先落地”覆盖 Gate 4 的冻结条件。
 
 ### Gate 2：资料搜集
 
