@@ -357,6 +357,8 @@ function gateResearchStage({repoRoot,workdir,stage,runId=null}){
       if(c.execution.latest_run_id!==run.id)errors.push("context.execution.latest_run_id 必须指向本轮已完成运行。");
       if(c.execution.active_run_id!==null&&c.execution.active_run_id!==undefined)errors.push("completed 运行不应继续占用 active_run_id。");
       requireReportReviewHash(c,run.id,path.join(run.root,"report.md"),errors);
+      const slop=verifyNoAiSlopReview({reportPath:path.join(run.root,"report.md"),recordPath:path.join(run.root,"no-ai-slop-review.json"),rescan:false});
+      errors.push(...slop.errors.map(item=>"no-ai-slop Gate："+item));
       errors.push(...validateDeliveryArtifacts({topicDir:dir,runRoot:run.root,run:run.run,context:c}));
       const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id,stage:"delivery",requireActiveRun:false});
       errors.push(...check.errors.map(item=>"交付检查："+item));
