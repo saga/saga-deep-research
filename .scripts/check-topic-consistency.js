@@ -94,7 +94,15 @@ function auditTopicRuns({ repoRoot, topicDir }) {
           const absolute=path.resolve(topicDir,output.path);
           if(!isWithin(topicDir,absolute)||!fs.existsSync(absolute)||!fs.statSync(absolute).isFile())errors.push("runs/"+id+"：输出路径无效或不存在："+output.path);
         }
-        if(run.status==="completed")errors.push(...validateDeliveryArtifacts({topicDir,runRoot,run,context}).map(message=>"runs/"+id+"："+message));
+        if(run.status==="completed"){
+          errors.push(...validateDeliveryArtifacts({topicDir,runRoot,run,context}).map(message=>"runs/"+id+"："+message));
+          const slop=verifyNoAiSlopReview({
+            reportPath:path.join(runRoot,"report.md"),
+            recordPath:path.join(runRoot,"no-ai-slop-review.json"),
+            rescan:false
+          });
+          errors.push(...slop.errors.map(message=>"runs/"+id+"：no-ai-slop 检查失败："+message));
+        }
         continue;
       }
       const strict = run.lifecycle_contract === "2.3.0";
