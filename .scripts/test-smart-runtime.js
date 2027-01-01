@@ -83,7 +83,8 @@ test('Executor 已使用 Power 默认模型时允许显式选择另一个 Provid
   assert.equal(config.available, true);
   assert.equal(config.provider, 'copilot');
   assert.equal(config.advisorModel, 'gpt-6.1-power');
-  assert.equal(config.independence, 'different-provider-different-model');
+  assert.equal(config.independence, 'fresh-session');
+  assert.equal(config.sessionIsolation, 'fresh-provider-instance-fresh-session');
 });
 
 test('启动检测先试 CodeBuddy，失败后检测 Copilot 并持久化所选客户端', async () => {
