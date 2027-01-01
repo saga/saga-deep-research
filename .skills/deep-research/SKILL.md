@@ -70,6 +70,8 @@ Smart Function 通过 `research:run:init` 自动执行的 `smart:preflight`、`s
 1. 持续性研究执行 `npm run research:run:init -- <研究目录> --run <run-id>` 时，CLI 会在创建 run.json 后自动执行客户端 preflight；正常流程不再手动重复调用 `smart:preflight`。检测只发起固定短模型请求，不发送主题或研究材料；默认先测 CodeBuddy CLI / WorkBuddy Agent SDK，再测 Microsoft Copilot SDK。能力结果写入用户目录全局记录、本轮 `smart-function-preflight.json`、`execution-events.jsonl` 和 `run.json.outputs`，有效期六小时。数据策略为 `local-only` 时，必须在 run:init 命令追加 `--local-only`。单次轻量查询无需检测。
 2. 在研究运行目录下创建每项任务独立的输入和输出文件，例如 `runs/<run-id>/analysis/smart-tasks/source-screening.input.json` 与对应的 output.json；不得写入 raw/original。输入 JSON 必须包含 version=1、task_id、task_type、execution_policy、data_policy、prompt、context 或 files，以及 output_contract.required_keys。task_type 支持 search-query-expansion、source-screening、metadata-extraction、structured-extraction、source-analysis、claim-evidence-triage、coverage-triage、research-question-challenge、research-direction-expansion、cross-source-synthesis 和 advisor-consultation。
 3. 默认模型档位按任务类型选择：Fast 处理搜索扩展、来源筛选和字段提取；Normal 处理单来源分析、证据关系初筛和覆盖缺口；Power 处理研究问题挑战、方向扩展、反方解释和跨来源综合草案。Advisor 咨询固定使用 Power，不允许任务输入降低档位。任务输出记录实际 Provider、模型、模型候选和路由来源。
+   - **实际执行规则：**当一个阶段确实包含批量重复工作时，优先把同批候选交给 Fast 做来源初筛/元数据提取或查询扩展；当 Claim、来源关系或方向覆盖需要成批梳理时，使用 Normal 生成待核对候选；当存在跨方向冲突、多个竞争解释或高影响结论时，再使用 Power 做反方挑战/跨来源综合。不要为单个简单来源、已能确定性解决的检查或纯粹填充模型使用率而调用。
+   - 以上任务调用默认使用 `execution_policy=preferred`：无可用客户端、外发策略不允许或结果不合格时，记录真实失败/跳过原因并由主 Agent 继续；不得把模型候选直接作为事实。必要时批量调用一次，不要按每条来源创建独立模型请求。
 4. execution_policy 采用三种值：
    - preferred：允许调用；调用失败时记录失败产物，主 Agent 回退到自身处理或交由适当子代理，不把失败伪装成成功。
    - required：用户明确要求必须使用 Smart Function；不可用、认证失败或输出不合格时，当前子任务标记 BLOCKED，不得静默改用其他模型。
@@ -98,13 +100,13 @@ Gate 0–5 仍独立执行；Gate 不要求 Advisor 调用、记录或 dispositi
 
 ## 运行状态与全项目审计
 
-每个新运行使用当前生命周期契约 `2.1.0`。第一次 checkpoint 时，`run.json` 与 `context.json.execution.runs[]` 的状态必须从 `planned` 同步转为 `in_progress`；此后每次 checkpoint 都同步最新时间、数量和输出路径。Gate 不只检查文件存在，还会检查运行清单与共享上下文的状态、完成时间、checkpoint 数量和输出路径是否一致。
+每个新运行使用当前生命周期契约 `2.2.0`。第一次 checkpoint 时，`run.json` 与 `context.json.execution.runs[]` 的状态必须从 `planned` 同步转为 `in_progress`；此后每次 checkpoint 都同步最新时间、数量和输出路径。Gate 不只检查文件存在，还会检查运行清单与共享上下文的状态、完成时间、checkpoint 数量和输出路径是否一致。
 
 `npm run gate:research -- all` 现在同时检查：
 - 研究目录初始化结构；
 - 所有 `runs/*/run.json` 是否与 `context.execution.runs[]` 一一登记、状态同步；
 - checkpoint 时间、文件路径和关键阶段产物是否真实存在；
-- 已完成运行是否具有 Gate 0–5 的放行记录、可选 Gate 6（如存在）、Gate 5 报告哈希、归档审计和执行说明；no-ai-slop 记录只证明确定性扫描通过且报告 SHA 匹配，语义审查由 Gate 5 负责。
+- 已完成运行是否具有 Gate 0–5 的逐次审查记录、复审链与 Gate 3/4 产物哈希、可选 Gate 6（如存在）、Gate 5 报告哈希、归档审计和执行说明；no-ai-slop 记录只证明确定性扫描通过且报告 SHA 匹配，语义审查由 Gate 5 负责。
 
 未完成或阻塞的运行本身不是错误；只有状态相互矛盾、登记路径不存在或新契约下的完成条件缺失才阻断。没有当前 `lifecycle_contract: "2.1.0"` 的历史运行按旧契约兼容审计，并标记为待复核；不会补造审查时间、Gate 决策或归档事实。
 
