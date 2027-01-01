@@ -815,10 +815,11 @@
     "latest_run_id_note": "当前最近完成运行；active_run_id 为空表示没有进行中的运行。"
   },
   "handoff": {
-    "current_summary": "r2 正式报告 runs/2027-01-01-r2/report.md（SHA-256 348aa6c433cb7a654de2ba019d23a0765b0539f9c465cabde5060ba3f0d102fb）已完成并交付：90 个来源、C01–C18、I01–I07、7 条核心结论；关闭 r1 Gate 6 的 3 Major 与 1 Minor，Gate 0–5 全部放行，确定性阶段 Gate 与 no-ai-slop/citations/report-quality/check:topic 通过。详细交接见 runs/2027-01-01-r2/handoff.md。 主题级 evidence、analysis、decisions 与 completed_steps 已由运行产物同步到 context.json。",
+    "current_summary": "r2 原始研究于 2027-01-01 完成；其后按当前 Deep Research 与 no-ai-slop Skill 对 report.md 做了读者导向重构。当前报告 SHA-256 为 c42f48c77be4c63e3fc650a61cb23a25b8c43d73e8d88aae7009395931631224，no-ai-slop-review.json 已绑定该哈希，脚注引用完整。新版本按业务任务、选型机制、LLM 生成小模型成熟度、生产架构、监管边界和落地顺序组织；研究过程仍存于 research-journal、source-index、decision-log、gate-reviews、handoff 与 run.json，不新建重复 process 文档。注意：旧 Gate 5 的 reviewed_report_sha256 只覆盖旧报告 SHA，不覆盖本次重构版；fresh-session Advisor 与新 Final Review 尚待执行。",
     "current_run_id": "2027-01-01-r2",
     "current_run_status": "completed",
     "next_actions": [
+      "对当前报告 SHA c42f48c77be4c63e3fc650a61cb23a25b8c43d73e8d88aae7009395931631224 执行 fresh-session overall-report-quality Advisor 审稿；可复用 Executor 的 Power 模型，但必须创建新 Agent Session。主 Agent 核实意见后完成新的 Final Review，并更新 gate-reviews.md 与 context.json.execution.gate_reviews。",
       "把检索转录数字用于决策材料前先回原文核验 S29、S55–S57、S50、S54、S19、S74–S90",
       "机构落地前按报告 §1 四段打点法实测端到端延迟与每决策成本，并做本机构摩擦成本与暴露匹配零假设复核",
       "核心破产预测需独立团队与独立数据集复现以解决 S02/S17/S58 单团队证据与 S17/S58 ROC-AUC 冲突",
@@ -829,7 +830,8 @@
       "S59/S61/S66 403、S29 反爬、S28 表 2–6 未渲染、S37/S42/S48 动态页空壳，相关数字未核验",
       "S37 与 S42 同 NFRA URL 不算独立来源；S48 为 FedNow FAQ 动态页空壳；FedNow 网络侧能力边界未知",
       "组织内部由谁对 LLM 生成的模型签字、如何向监管解释生成过程无公开统一答案",
-      "所有 Gate 独立性为 same-model-independent-context（独立性有限），不称模型独立 Gate"
+      "所有 Gate 独立性为 same-model-independent-context（独立性有限），不称模型独立 Gate",
+      "报告在原 r2 完成后发生实质重构；旧 Gate 5 记录仍有效但仅对应旧 SHA，新版本尚未完成独立整体审稿。"
     ]
   }
 }
