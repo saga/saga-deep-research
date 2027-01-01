@@ -56,7 +56,7 @@ function inspectAnalysisRisks(markdown) {
   let processLeakParagraphs = 0;
 
   paragraphs.forEach((token, index) => {
-    const raw = String(token.raw || "");
+    const raw = String(token.text || token.raw || "");
     const sourceIds = new Set((raw.match(/\bS\d{2,}\b/g) || []).map(value => value.toUpperCase()));
     const numberCount = (raw.match(/\b\d[\d,]*(?:\.\d+)?(?:%|毫秒|ms|秒|bps?|笔|家|次|年|月|天)?/g) || []).length;
     const paragraphNo = index + 1;
