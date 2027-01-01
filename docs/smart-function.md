@@ -178,7 +178,7 @@ requested_model 表示请求配置，不保证是实际完成调用的模型；W
 
 ## 正式报告生成
 
-当 Smart Task 已通过本轮 preflight 且数据策略允许外发时，正式报告初稿优先使用 `report-drafting`，默认 Power 档位。主 Agent 应提供研究问题、读者、分析文件、关键来源和报告范围，输出契约至少包含 `report_markdown`、`key_judgments`、`unresolved_issues`。Smart Task 生成完整 Markdown 初稿；主 Agent 仍负责原始来源核实、修改和最终定稿。Smart Task 不可用或不允许外发时，主 Agent 使用当前可用的最高能力模型完成，不静默降为低档模型。
+当数据策略允许外发时，报告生成前显式执行本轮 `smart:preflight`；通过后正式报告初稿优先使用 `report-drafting`，默认且固定为 Power 档位。主 Agent 应提供研究问题、读者、分析文件、关键来源和报告范围，输出契约至少包含 `report_markdown`、`key_judgments`、`unresolved_issues`。Smart Task 生成完整 Markdown 初稿；单个输入文件会截取前 20,000 字符，较长材料应按章节拆分或通过 context 提供完整、必要的文本。主 Agent 仍负责原始来源核实、修改和最终定稿。Smart Task 不可用或不允许外发时，主 Agent 使用当前可用的最高能力模型完成，不静默降为低档模型。
 
 ## Advisor 按需咨询
 
