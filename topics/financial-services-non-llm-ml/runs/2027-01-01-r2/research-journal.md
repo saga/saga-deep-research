@@ -77,3 +77,9 @@
 - 文件：runs/2027-01-01-r2/report.md、runs/2027-01-01-r2/no-ai-slop-review.json、runs/2027-01-01-r2/decision-log.md
 - 验证：报告脚注引用与定义静态核对无缺失、无未使用定义；确定性 AI-slop 规则复核无命中；no-ai-slop 记录已绑定当前报告 SHA-256。仓库 Research workflow gates 正在对提交运行验证。
 - 限制：当前会话没有可调用的 CodeBuddy/WorkBuddy Smart Task 通道，未执行 Power report-drafting 或 fresh-session Advisor；本次重构后的整体独立审稿和 Gate 5 尚未完成，旧 Gate 5 的 PASS_WITH_ACTIONS 只适用于旧报告 SHA。
+
+## 2027-01-01T04:53:03.648Z
+- 类型：validation
+- 摘要：GitHub Actions #499（run_id=53090884137）完成且 conclusion=success。Smart Function 任务策略、模型路由、r2 定量/引用/no-ai-slop 回归、Markdown 解析、研究指标、跨文件一致性、研究工作目录 Gate、报告质量 Gate、来源捕获、情景敏感性、no-ai-slop 检查与审查记录，以及 `gate:research -- all` 全部通过。
+- 文件：`.scripts/test-smart-task.js`、`topics/financial-services-non-llm-ml/runs/2027-01-01-r2/report.md`、`no-ai-slop-review.json`
+- 备注：修正了过期测试断言，将默认 Power 模型预期从 `minimax-m4` 更新为 `DeepSeek-v4-pro`；没有改变模型路由配置。重构版 fresh-session Advisor 和新 Final Review 仍待执行。
