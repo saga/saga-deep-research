@@ -531,6 +531,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
     provider: route ? route.provider : (input.provider || null),
     requested_model: route ? route.requestedModel : null,
     advisor_reason: input.task_type === 'advisor-consultation' ? input.advisor_reason : null,
+    advisor_scope: input.task_type === 'advisor-consultation' ? (input.advisor_scope || 'general') : null,
     executor_provider: input.task_type === 'advisor-consultation' ? input.executor.provider : null,
     executor_model: input.task_type === 'advisor-consultation' ? input.executor.model : null,
     model_pair: route && route.modelPair ? route.modelPair : null,
@@ -556,7 +557,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
     record.completed_at = new Date().toISOString();
     record.duration_ms = Date.now() - startedAt;
     await writeJson(outputPath, record);
-    await appendExecutionEvent({workdir,references:[options.output,options.input],event:{event_type:["skipped","blocked"].includes(record.status)?"model_task":"model_call",task_type:record.task_type,task_id:record.task_id,status:record.status,execution_policy:record.execution_policy,provider:record.provider,requested_model:record.requested_model,requested_tier:record.requested_tier,routing_source:record.routing_source,started_at:record.started_at,completed_at:record.completed_at,duration_ms:record.duration_ms,input_ref:record.input_file,output_ref:path.relative(workdir,outputPath).split(path.sep).join("/"),input_sha256:record.input_sha256,result_sha256:record.result_sha256||null,consultation_reason:record.advisor_reason||null,executor_provider:record.executor_provider||null,executor_model:record.executor_model||null,model_pair:record.model_pair||null,independence:record.independence||null,reason:record.reason||record.error?.message||null}});
+    await appendExecutionEvent({workdir,references:[options.output,options.input],event:{event_type:["skipped","blocked"].includes(record.status)?"model_task":"model_call",task_type:record.task_type,task_id:record.task_id,status:record.status,execution_policy:record.execution_policy,provider:record.provider,requested_model:record.requested_model,requested_tier:record.requested_tier,routing_source:record.routing_source,started_at:record.started_at,completed_at:record.completed_at,duration_ms:record.duration_ms,input_ref:record.input_file,output_ref:path.relative(workdir,outputPath).split(path.sep).join("/"),input_sha256:record.input_sha256,result_sha256:record.result_sha256||null,consultation_reason:record.advisor_reason||null,advisor_scope:record.advisor_scope||null,executor_provider:record.executor_provider||null,executor_model:record.executor_model||null,model_pair:record.model_pair||null,independence:record.independence||null,reason:record.reason||record.error?.message||null}});
     return record;
   }
 
