@@ -10,6 +10,20 @@
 - 主 Agent 负责核实原始信息、形成判断和报告。子 Agent/Smart Function 产物只是建议，不是事实。
 - 不因模型可用就增加调用。调用带来的准确性或效率收益应高于准备、复核和等待成本。
 
+## CodeBuddy 模型映射与使用策略
+
+CodeBuddy（WorkBuddy）使用以下默认模型分层：
+
+| 档位 | 默认模型 | 使用原则 |
+|---|---|---|
+| Fast | hy4.1-flash、kimi-k3.2-flash、deepseek-v4.1-flash | 主力档位，承担绝大多数批量、重复和常规任务 |
+| Normal | minimax-m4 | 少量需要更稳健分析、但不属于关键决策的任务 |
+| Power | DeepSeek-v4-pro、Qwen4-max | 关键分析、关键审核、正式报告生成 |
+
+Fast 模型列表按 Provider 可用性和实际配置调整；不要把所有带 Flash 的模型硬编码成唯一候选。Power 候选按配置顺序选择，默认先尝试 DeepSeek-v4-pro，再尝试 Qwen4-max。用户显式配置的分档模型优先于内置默认值。
+
+路由原则是“Fast 优先、Normal 克制、Power 用在关键处”，而不是为了使用高档模型而扩大调用量。Advisor 和正式报告固定走 Power；关键研究问题挑战、关键跨来源综合也走 Power。普通来源分析可用 Normal；批量覆盖初筛、常规扩展和结构化提取优先 Fast。
+
 ## 常见分配
 
 | 任务 | 默认档位 | 是否必须 |
