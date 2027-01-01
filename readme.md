@@ -39,9 +39,9 @@ npm run gate:research -- intake ./topics/<topic-slug>
 npm run research:run:init -- ./topics/<topic-slug> --run <run-id>
 ```
 
-各阶段的确定性 Gate：plan 检查研究计划和 Gate 0/1；sources 检查来源索引、原始内容路径和 Gate 2/3；analysis 检查分析产物和 Gate 4；report 检查报告、`no-ai-slop-review.json`、跨文件一致性和 Gate 5；delivery 复核 `no-ai-slop-review.json` 并检查 Gate 6 与运行完成状态。`gate:research -- all` 会审计所有研究工作目录及其运行记录，包括 context/run 登记、状态、checkpoint、文件路径、Gate 证据和报告哈希；旧运行的历史证据缺口会作为 warning，不会伪造补齐。
+四个主要审查交互：Design Review（Gate 0+1）、Source Review（Gate 2+3）、Evidence Review（Gate 4）、Report Review（Gate 5）。前两组在同一次审查调用中分别记录两个决策；Gate 6 仅在持续研究或重大未解决问题时启用。脚本在各阶段执行确定性检查，delivery 只核验报告哈希、交付产物和运行状态。`gate:research -- all` 会审计所有研究工作目录及其运行记录，包括 context/run 登记、状态、checkpoint、文件路径、Gate 证据和报告哈希；旧运行的历史证据缺口会作为 warning，不会伪造补齐。
 
-每个阶段由 Agent 完成语义审核并将 Gate 结果写入 context.json.execution.gate_reviews；脚本只核对确定性条件，不替代语义审查。完整测试：
+Gate 的唯一权威记录位于 context.json.execution.gate_reviews；不要求另外维护 gate-reviews.md。脚本只核对确定性条件，不替代语义审查。完整测试：
 
 ```sh
 npm run test:markdown
@@ -57,9 +57,9 @@ npm run gate:research -- all
 
 ## 持久化与报告质量
 
-持续性研究不允许只依赖模型上下文。run:init 会创建 research-journal.md、decision-log.md、claim-evidence-matrix.md、insight-map.md 和空的 execution-events.jsonl。仓库脚本实际执行的 Smart Function、Advisor，以及批次清单位于本轮目录中的来源捕获，会把调用元数据追加到 JSONL；宿主直接执行的搜索、文件读取和 Gate 仍按现有 journal / gate-reviews 记录，不声称 JSONL 自动覆盖所有宿主行为。搜索响应与来源原文取得后立即落盘；checkpoint 按检索批次、阶段边界和重大决策执行，不要求每次搜索/阅读单独 checkpoint；恢复工作一律以磁盘为准。
+持续性研究不允许只依赖模型上下文。run:init 会创建 research-journal.md、decision-log.md、claim-evidence-matrix.md、insight-map.md 和 execution-events.jsonl。research-journal 只记录检索批次、阶段进展和重要决策；execution-events 只记录脚本实际发生的模型/工具调用事件，不再复制 journal 条目。Gate 决策只维护在 context.json。搜索响应与来源原文取得后立即落盘；普通单条搜索、阅读和工具操作无需 checkpoint；恢复工作以磁盘为准。
 
-报告不是来源索引的扩写。每条核心洞察要有跨来源证据、推理桥梁、反证/替代解释、决策含义和置信边界。Gate 5 调用报告质量脚本，检查摘要、洞察章节、解释性论证和洞察图引用。
+报告不是来源索引的扩写。每条核心洞察要有跨来源证据、推理桥梁、反证/替代解释、决策含义和置信边界。Gate 5 调用报告质量脚本，检查摘要、洞察章节、解释性论证和洞察图引用。读者、用途和术语要求直接写在 research-plan.md，不单独创建 report-brief.md。
 
 **报告生成或修改必过 `no-ai-slop`。** 任何报告新建、重写、润色或局部修改（含 Gate 5 返工改稿）都必须加载 `.skills/no-ai-slop/SKILL.md` 做编辑和 `eval.md` 自检，再运行检查脚本：
 
