@@ -59,7 +59,7 @@
 - 根据当前任务按需加载 `web-research`、`source-evidence-review`、`research-gate`、`synthesis` 等专项 Skill；不要把所有技能机械地加载到每个任务。
 - 每次检索返回的完整原始响应，以及实际打开、抓取、下载或读取的全部来源原始内容，都必须完整保存到研究工作目录；不得只留链接、摘要或必要摘录，也不得因低相关、重复、排除或未引用而删除已获取的原始内容。原始内容只读保存，清洗、提取、摘要和分析另存为派生文件。具体规则见 ADR-0006 和 .skills/deep-research/references/research-artifacts.md。
 - 重要结论应回到已保存的原始内容核验；区分已核实事实、来源陈述、计算结果、推断、争议和未知。不要以来源数量代替证据质量。
-- 主要阶段执行 Gate 0–5：确定性检查优先交给代码，语义和证据质量审查使用 `research-gate`，研究范围和重大决策由用户确认。Gate 6 仅在持续多轮研究或重大未解决问题时条件启用。Gate 0/1、2/3 可以一次调用，但必须分别决策并分别记录。宿主不支持项目子代理时可使用独立审查上下文降级，若与 Creator 同底层模型必须标记独立性有限，不能称为模型独立 Gate。
+- 主要阶段采用四次主要审查交互：Design Review（Gate 0+1）、Source Review（Gate 2+3）、Evidence Review（Gate 4）、Report Review（Gate 5）；前两组在同一次调用内分别决策并分别记录。只有实质争议或新证据影响结论时才增加聚焦复审。确定性检查交给代码，语义和证据审查使用 `research-gate`。Gate 6 仅在持续研究或重大未解决问题时启用。宿主不支持项目子代理时可使用独立审查上下文降级，若与 Creator 同底层模型必须标记独立性有限，不能称为模型独立 Gate。
 - 默认由当前 Agent 负责研究设计、协调、证据综合和报告维护；只有方向可以独立调查且并行确有收益时才使用多 Agent。
 - 模型按任务复杂度动态分配，具体规则见 `.skills/deep-research/references/model-routing.md`。持续性研究在 run:init 后执行 Smart Function 启动检测；检测可用时，允许 smart-task 按 Fast / Normal / Power 档位路由受限子任务。Smart Function 路由不改变宿主 Agent 的主流程职责，也不取代独立 Gate。
 - 能用确定性代码完成的计算和检查，不交给模型猜测；代码检查、模型 Gate 和人工判断各有边界，不能互相替代。
