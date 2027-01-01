@@ -815,15 +815,15 @@
     "latest_run_id_note": "当前最近完成运行；active_run_id 为空表示没有进行中的运行。"
   },
   "handoff": {
-    "current_summary": "r2 原始研究于 2027-01-01 完成；其后按当前 Deep Research 与 no-ai-slop Skill 对 report.md 做了读者导向重构。当前报告 SHA-256 为 c42f48c77be4c63e3fc650a61cb23a25b8c43d73e8d88aae7009395931631224，no-ai-slop-review.json 已绑定该哈希，脚注引用完整。新版本按业务任务、选型机制、LLM 生成小模型成熟度、生产架构、监管边界和落地顺序组织；研究过程仍存于 research-journal、source-index、decision-log、gate-reviews、handoff 与 run.json，不新建重复 process 文档。注意：旧 Gate 5 的 reviewed_report_sha256 只覆盖旧报告 SHA，不覆盖本次重构版；fresh-session Advisor 与新 Final Review 尚待执行。 GitHub Actions #499（run_id 53090884137）已成功，报告质量、no-ai-slop 与 `gate:research -- all` 全部通过；重构版 fresh-session Advisor 与新 Final Review 仍待执行。",
+    "current_summary": "r2 原始研究于 2027-01-01 完成；其后根据用户指出的四类报告问题，对报告和上游写作约束进行了纠正。当前 report.md SHA-256 为 a9e7488ae6a80a14f3ed9b26665e71c2855919436c5622115e6aecc86db0b025，no-ai-slop-review.json 已绑定该哈希。回查发现旧 report-brief.md 强制 I01–I07 必须形成七条结论，导致将内部分析导航硬转成读者结论；同时把单项交易策略 Agent 审计外推成行业共性风险，并把支付、保险、异常检测、执行和组合优化强行合并。现已取消固定结论数量，按具体业务任务拆开讨论，并在报告、report-brief、insight-map、analysis 和 decision-log 中明确区分来源发现、分析推断和工程建议。确定性引用和 no-ai-slop 规则扫描已通过；新版本 fresh-session Advisor / 整体 Final Review 尚未执行，旧 Gate 5 不覆盖当前 SHA。",
     "current_run_id": "2027-01-01-r2",
     "current_run_status": "completed",
     "next_actions": [
-      "对当前报告 SHA c42f48c77be4c63e3fc650a61cb23a25b8c43d73e8d88aae7009395931631224 执行 fresh-session overall-report-quality Advisor 审稿；可复用 Executor 的 Power 模型，但必须创建新 Agent Session。主 Agent 核实意见后完成新的 Final Review，并更新 gate-reviews.md 与 context.json.execution.gate_reviews。",
-      "把检索转录数字用于决策材料前先回原文核验 S29、S55–S57、S50、S54、S19、S74–S90",
-      "机构落地前按报告 §1 四段打点法实测端到端延迟与每决策成本，并做本机构摩擦成本与暴露匹配零假设复核",
-      "核心破产预测需独立团队与独立数据集复现以解决 S02/S17/S58 单团队证据与 S17/S58 ROC-AUC 冲突",
-      "组合优化 DRL 不作自主决策依据；图与 AML 独立基准、受监管自动生成留痕案例另起 run 展开"
+      "对当前报告 SHA a9e7488ae6a80a14f3ed9b26665e71c2855919436c5622115e6aecc86db0b025 执行 fresh-session overall-report-quality Advisor 审稿；可复用 Power 模型但必须新建 Agent Session。随后完成新的整体 Final Review 并更新 gate-reviews/context.json。当前会话没有可调用的 CodeBuddy/WorkBuddy Smart Task 通道，故未声称已执行。",
+      "对剩余只保存检索转录或访问受限的来源，在将数字用于决策材料前先回原文核验。",
+      "机构落地前按报告的四段打点方法实测端到端延迟与每决策成本。",
+      "核心企业破产预测结果仍需独立团队和独立数据集复现；S17/S58 TabPFN ROC-AUC 口径冲突未解决。",
+      "组合优化 DRL 的公开正反结果受回测口径、市场和成本影响，不作为自主配置建议。"
     ],
     "open_questions": [
       "27 批 WebSearch 原始响应无逐字节落盘通道，仅存 derived/search-transcriptions/SR-01–SR-27.md 并标 not_captured / model_transcription",
@@ -831,7 +831,7 @@
       "S37 与 S42 同 NFRA URL 不算独立来源；S48 为 FedNow FAQ 动态页空壳；FedNow 网络侧能力边界未知",
       "组织内部由谁对 LLM 生成的模型签字、如何向监管解释生成过程无公开统一答案",
       "所有 Gate 独立性为 same-model-independent-context（独立性有限），不称模型独立 Gate",
-      "报告在原 r2 完成后发生实质重构；旧 Gate 5 记录仍有效但仅对应旧 SHA，新版本尚未完成独立整体审稿。"
+      "新版报告已按用户反馈纠正 strawman、个案外推和跨域拼接；整体语义 Advisor / Final Review 尚未完成。"
     ]
   }
 }
