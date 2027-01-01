@@ -202,7 +202,6 @@ EPIC 等研究探索用 LLM 生成类别平衡的表格样本，并在部分公�
 [^S27]: *Credit Risk Estimation with Non-Financial Features: Evidence from a Synthetic Istanbul Dataset*, arXiv:2512.12783, 2025-12. https://arxiv.org/pdf/2512.12783v1
 [^S28]: Gladson Oliver S et al., *LightFraud: a lightweight hybrid deep learning model for real time fraud detection on edge devices*, Discover Internet of Things, 2026-06-09. https://link.springer.com/article/10.1007/s43926-026-00346-2
 [^S30]: *SYSTRADEBENCH: An Iterative Build-Test-Patch Benchmark for Strategy-to-Code Trading Systems*, arXiv:2604.04812, 2026-04. https://asi.cs.cityu.edu.hk/paper/ARXIV_arXiv.2604.04812.pdf
-[^S31]: \`coder-red/live-fraud-detection-agent\`, GitHub, 2025. https://github.com/coder-red/live-fraud-detection-agent/
 [^S43]: Chevalier & Côté, *From point to probabilistic gradient boosting for claim frequency and severity prediction*, 2025-06-16. https://pmc.ncbi.nlm.nih.gov/articles/PMC12575580/
 [^S44]: Zhu & Wang, *Structured Neural Networks for Actuarial Pricing*, Risks, 2026-12-03. https://www.mdpi.com/2227-9091/14/12/291
 [^S45]: Holvoet, Antonio & Henckaerts, *Neural networks for insurance pricing with frequency and severity data*, arXiv:2310.12671 v4, 2025-01-17. https://arxiv.org/abs/2310.12671
