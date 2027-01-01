@@ -70,3 +70,10 @@
 - 摘要：Gate 6 收敛放行后建立交接记录：登记最终报告 SHA、90 来源/C01–C18/I01–I07、环境限制与后续研究问题、source-index 偏离与阶段顺序纠正；无 pending_steps 与 blocked_items
 - 文件：runs/2027-01-01-r2/handoff.md、runs/2027-01-01-r2/gate-reviews.md
 - 记录方式：research:checkpoint
+
+## 2027-01-01T04:51:05.428Z
+- 类型：report
+- 摘要：按当前 Deep Research 与 no-ai-slop Skill 重构 r2 报告。正文改为按业务任务、模型选型机制、LLM 生成小模型成熟度、生产架构、监管边界和落地顺序组织；移除检索轮次、来源抓取和 Gate 返工等过程叙述，保留会影响结论的同源研究、样本偏差、评测限制和监管适用边界。未新增 process 文档，文档职责决定已写入 decision-log。
+- 文件：runs/2027-01-01-r2/report.md、runs/2027-01-01-r2/no-ai-slop-review.json、runs/2027-01-01-r2/decision-log.md
+- 验证：报告脚注引用与定义静态核对无缺失、无未使用定义；确定性 AI-slop 规则复核无命中；no-ai-slop 记录已绑定当前报告 SHA-256。仓库 Research workflow gates 正在对提交运行验证。
+- 限制：当前会话没有可调用的 CodeBuddy/WorkBuddy Smart Task 通道，未执行 Power report-drafting 或 fresh-session Advisor；本次重构后的整体独立审稿和 Gate 5 尚未完成，旧 Gate 5 的 PASS_WITH_ACTIONS 只适用于旧报告 SHA。
