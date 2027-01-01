@@ -765,7 +765,7 @@
           }
         ],
         "last_checkpoint_at": "2027-01-01T01:13:02.511Z",
-        "checkpoint_count": 13,
+        "checkpoint_count": 11,
         "completed_at": "2027-01-01T01:13:09.475Z",
         "completed_steps": [
           {
@@ -798,7 +798,8 @@
             "step": "handoff",
             "completed_at": "2027-01-01T01:13:02.511Z"
           }
-        ]
+        ],
+        "checkpoint_count_note": "正式 checkpoint 11 条；另有 2 条 note 审计补记，不计入 checkpoint。"
       }
     ],
     "latest_checkpoint": {
