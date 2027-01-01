@@ -11,6 +11,8 @@ Smart Function 是 Deep Research 使用的受限子 Agent 能力，底层复用�
 3. 输出可以约束为 JSON，并定义必需字段。
 4. 结果可以由脚本、原文抽查或主 Agent 复核。
 
+CodeBuddy 默认模型映射为：Fast 使用 hy4.1-flash、kimi-k3.2-flash、deepseek-v4.1-flash 等 Flash 模型；Normal 使用 minimax-m4；Power 使用 DeepSeek-v4-pro、Qwen4-max。默认以 Fast 为主，Normal 仅用于少量需要更稳健判断的任务，Power 留给关键分析、关键审核和正式报告。显式环境变量配置优先于内置默认值。
+
 推荐任务按 Fast / Normal / Power 分层：
 
 - Fast：搜索词扩展、来源初筛、元数据提取、结构化字段提取。
