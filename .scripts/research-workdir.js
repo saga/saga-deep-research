@@ -449,6 +449,8 @@ function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   }
   const lastCheckpointAt=Date.parse((run.execution||{}).last_checkpoint_at||"");
   if(Number.isFinite(lastCheckpointAt)&&now.getTime()<lastCheckpointAt)errors.push("complete 时间早于最后一个 checkpoint。");
+  const historyAudit=auditTopicRuns({repoRoot:path.resolve(repoRoot),topicDir:dir});
+  errors.push(...historyAudit.errors);
   if(errors.length)throw new Error("运行不能 complete：\\n"+errors.join("\\n"));
   run.execution.model_tiers=summarizeModelTiers(root);
   const at=now.toISOString();run.status="completed";run.completed_at=at;run.execution.completed_at=at;run.execution.persistence=run.execution.persistence||{};run.execution.persistence.status="completed";run.execution.persistence.completed_at=at;writeJsonAtomic(file,run);
