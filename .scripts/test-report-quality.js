@@ -116,7 +116,7 @@ test("长段落中的来源编号和数字清单会提示分析堆砌风险，�
  const f=fixture();
  const ids=Array.from({length:10},(_,i)=>"S"+String(i+1).padStart(2,"0")).join("、");
  const inventory=("r2 已补齐本轮检索。来源 "+ids+" 分别报告 96.6%、99.83%、0.86、0.93 ms、118 ms、500 万笔、27%、15% 等结果；"+
-   "这些数字分属不同数据集和任务，另有逐字节核对、检索转录与 Gate 复审记录。").repeat(3);
+   "这些数字分属不同数据集和任务，另有逐字节核对、检索转录与 Gate 复审记录。").repeat(5);
  const report=[
   "# 报告",
   "## 核心结论",
