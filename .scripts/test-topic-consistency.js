@@ -248,7 +248,6 @@ test("旧完成契约的 Gate、归档、checkpoint 和完成时间保持兼容"
     { type: "analysis", path: "runs/run-strict/analysis.md" },
     { type: "claim-evidence-matrix", path: "runs/run-strict/claim-evidence-matrix.md" },
     { type: "insight-map", path: "runs/run-strict/insight-map.md" },
-    { type: "report-brief", path: "runs/run-strict/report-brief.md" },
     { type: "no-ai-slop-review", path: "runs/run-strict/no-ai-slop-review.json" }
   ];
   const run = {
@@ -437,7 +436,7 @@ test("新生命周期运行必须明确评估每个来源的同源关系", () =>
   const runRoot = path.join(d.topicDir, "runs", runId);
   fs.mkdirSync(runRoot, { recursive: true });
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify({
-    lifecycle_contract: "2.2.0",
+    lifecycle_contract: "2.3.0",
     run_id: runId,
     status: "planned",
     started_at: "2027-01-01T00:00:00.000Z",
@@ -489,7 +488,7 @@ test("Gate 审查复审必须追加到主记录并绑定 followup_of 与产物�
   const runRoot = path.join(d.topicDir, "runs", runId);
   fs.mkdirSync(runRoot, { recursive: true });
   const run = {
-    lifecycle_contract: "2.2.0", run_id: runId, status: "in_progress",
+    lifecycle_contract: "2.3.0", run_id: runId, status: "in_progress",
     started_at: "2027-01-01T00:00:00.000Z", execution: {}, outputs: []
   };
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run));
