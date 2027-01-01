@@ -432,6 +432,58 @@ function sameSourceFixture() {
   return d;
 }
 
+test("新生命周期运行必须明确评估每个来源的同源关系", () => {
+  const d = fixture();
+  const runId = "strict-source-groups";
+  const runRoot = path.join(d.topicDir, "runs", runId);
+  fs.mkdirSync(runRoot, { recursive: true });
+  fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify({
+    lifecycle_contract: "2.2.0",
+    run_id: runId,
+    status: "planned",
+    started_at: "2027-01-01T00:00:00.000Z",
+    outputs: [],
+    execution: {}
+  }));
+  const contextPath = path.join(d.topicDir, "context.json");
+  const context = JSON.parse(fs.readFileSync(contextPath, "utf8"));
+  context.execution.active_run_id = runId;
+  context.execution.runs = [{ run_id: runId, status: "planned" }];
+  fs.writeFileSync(contextPath, JSON.stringify(context));
+  fs.writeFileSync(path.join(d.topicDir, "raw", "sources", "source.html"), "<html>原文</html>");
+  const base = [
+    "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 |",
+    "|---|---|---|---|---|---|---|---|",
+    "| S01 | 来源 | 已获取 | raw/sources/source.html | HTTP 原始响应 | complete | http_raw_bytes | — |"
+  ];
+  fs.writeFileSync(path.join(runRoot, "source-index.md"), base.join("\n"));
+  let result = validateTopic({ ...d, runId, stage: "sources" });
+  assert.ok(result.errors.some(message => message.includes("缺少必需列：同源组")));
+
+  const reviewed = [
+    "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 | 同源组 |",
+    "|---|---|---|---|---|---|---|---|---|",
+    "| S01 | 来源 | 已获取 | raw/sources/source.html | HTTP 原始响应 | complete | http_raw_bytes | — | — |"
+  ];
+  fs.writeFileSync(path.join(runRoot, "source-index.md"), reviewed.join("\n"));
+  result = validateTopic({ ...d, runId, stage: "sources" });
+  assert.deepEqual(result.errors, []);
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+test("空壳或未核验原文的来源不得标记为已核对且 complete", () => {
+  const d = fixture();
+  fs.writeFileSync(path.join(d.topicDir, "raw", "sources", "shell.html"), "动态页面空壳");
+  fs.writeFileSync(path.join(d.topicDir, "source-index.md"), [
+    "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 | 用途与限制 |",
+    "|---|---|---|---|---|---|---|---|---|",
+    "| S42 | 动态页面 | 已核对 | raw/sources/shell.html | 1445 B | complete | http_raw_bytes | — | 动态渲染页面空壳；未核对原文 |"
+  ].join("\n"));
+  const result = validateTopic({ ...d, stage: "sources" });
+  assert.ok(result.errors.some(message => message.includes("空壳/未核验原文")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
 test("同源组取值不是 G 加数字时失败", () => {
   const d = sameSourceFixture();
   fs.writeFileSync(path.join(d.topicDir, "source-index.md"), [
