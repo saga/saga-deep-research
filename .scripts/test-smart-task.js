@@ -410,6 +410,7 @@ test('正式报告初稿使用 Power 档位并要求输出完整报告', async (
   assert.equal(record.status, 'completed');
   assert.equal(record.requested_tier, 'power');
   assert.equal(TASK_DEFAULT_TIERS['report-drafting'], 'power');
+  assert.throws(() => validateInput({ ...input, tier: 'normal' }), /固定使用 Power 档位/);
 });
 
 test('Advisor 整体报告审稿聚焦综合质量，不做逐条引用审计', () => {
