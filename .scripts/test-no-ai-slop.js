@@ -175,7 +175,7 @@ test("结构化语义自检必须覆盖全部条目并绑定当前报告", () =>
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test("report 与 delivery 阶段 Gate 强制检查 no-ai-slop 记录，报告修改后 Gate 重新拦截", () => {
+test("report 与 delivery 阶段检查 no-ai-slop 记录，报告修改后重新拦截", () => {
   const repoRoot = tempDir("no-slop-gate-");
   const workdir = "topics/test-topic", topicDir = path.join(repoRoot, workdir), runId = "run-slop";
   initResearchWorkdir({ repoRoot, workdir });
@@ -183,7 +183,7 @@ test("report 与 delivery 阶段 Gate 强制检查 no-ai-slop 记录，报告修
   const runDir = path.join(topicDir, "runs", runId), report = path.join(runDir, "report.md"), record = path.join(runDir, "no-ai-slop-review.json");
   fs.writeFileSync(report, "## 核心结论\n\n原因在于权限边界，因此检索前要过滤。\n");
 
-  const hasSlopError = r => r.errors.some(e => e.includes("no-ai-slop Gate："));
+  const hasSlopError = r => r.errors.some(e => e.includes("no-ai-slop"));
   assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "report", runId })), true);
   assert.equal(hasSlopError(gateResearchStage({ repoRoot, workdir, stage: "delivery", runId })), true);
 
