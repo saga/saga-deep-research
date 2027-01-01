@@ -100,7 +100,7 @@ Gate 0–5 仍独立执行；Gate 不要求 Advisor 调用、记录或 dispositi
 
 ## 运行状态与全项目审计
 
-每个新运行使用当前生命周期契约 `2.3.0`。第一次 checkpoint 时，`run.json` 与 `context.json.execution.runs[]` 的状态必须从 `planned` 同步转为 `in_progress`；此后每次 checkpoint 都同步最新时间、数量和输出路径。Gate 不只检查文件存在，还会检查运行清单与共享上下文的状态、完成时间、checkpoint 数量和输出路径是否一致。
+每个新运行使用当前生命周期契约 `2.3.0`。第一次 checkpoint 时，`run.json` 与 `context.json.execution.runs[]` 的状态必须从 `planned` 同步转为 `in_progress`；此后每次 checkpoint 都同步最新时间和数量；完整 outputs 清单只保存在 run.json。Gate 检查运行状态、完成时间和 checkpoint 数量一致，不在 context 中重复保存同一份 outputs。
 
 `npm run gate:research -- all` 现在同时检查：
 - 研究目录初始化结构；
