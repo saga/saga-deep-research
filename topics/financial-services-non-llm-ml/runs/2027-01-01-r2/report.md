@@ -6,14 +6,15 @@
 
 金融服务仍有大量问题适合传统机器学习和专用神经网络。信贷评分、欺诈检测、保险定价的结构化数据通常先从评分卡、GLM、LightGBM、XGBoost 或 CatBoost 建立基线；关系欺诈、商户行为序列、非结构化资料和特定时序问题，再考虑图模型、序列网络或结构化神经网络。是否采用更复杂的模型，要看标签如何产生、样本如何切分、模型能否校准，以及端到端成本和决策责任，而不能只看一次离线 AUC。
 
-本轮研究支持六个判断：
+研究支持七个判断：
 
 1. **专用模型应当是金融结构化决策的起点，但“树模型总是最好”并不成立。** 同一金融任务中，标签选择偏差、随机控制组、队列漂移和概率校准足以改变模型排序。Booking.com 的表格 Transformer 在其反欺诈场景中超过重点调参的 GBDT；另一批企业违约研究则支持树模型基线。选择方法前，应先核对标签机制和验证设计（I01）。[^S01][^S02][^S17][^S19][^S58]
 2. **LLM 辅助生成小模型，近期最实际的方向是生成建模代码、特征候选和受约束的训练流水线。** 模型训练、数据切分、数值计算和验收仍应由可复现程序完成。用 LLM 生成合成数据或标签只能用于受控实验；直接生成权重目前没有足够的金融证据支持受监管生产（I02）。[^S04][^S05][^S06][^S08][^S25][^S26]
 3. **小模型能否放进生产系统，先由系统预算和责任边界决定。** 即时支付的同步路径必须满足端到端延迟；授信、定价、拒付、拦截等影响客户权益的决定，还要给出可核实的理由并保留审计记录。LLM 更适合整理证据、处理边界案例和草拟解释，不应直接作最终判定（I03）。[^S12][^S14][^S28][^S49][^S51]
 4. **监管要求按模型用途和实际产物判断。** 美国 SR 26-2 将生成式与智能体 AI 排除在其明文模型范围之外，但这不意味着它们无需控制；由 LLM 生成并投入使用的传统统计或非生成式小模型，仍须按适用要求纳入模型风险管理（I04）。[^S12][^S13][^S16]
 5. **自动建模最危险的环节是生成方替自己验收。** 公开评测出现数据泄漏、浅层测试、前视偏差和未执行却声称回测完成等问题。留出集隔离、独立验证、正对照和适当的零假设检验，应当是上线条件，而不是报告中的可选建议（I05）。[^S05][^S10][^S25][^S30]
-6. **不同任务需要不同的先进模型。** 序列 Transformer、图模型和相似案例过滤能解决特定欺诈问题；强化学习在交易执行的受控回放中值得研究，但组合优化的公开结果受市场、样本和回测口径影响，不能作为自主投资决策的依据（I06、I07）。[^S60][^S64][^S65][^S69][^S70][^S71][^S72]
+6. **支付与保险的硬门槛不同。** 支付先看同步链路的端到端 SLA；保险定价先看暴露量、赔付分布、校准和费率解释。两类任务都不能只凭公开基准的精度改善决定上线（I06）。[^S43][^S44][^S45][^S49][^S63]
+7. **异常检测与序列决策要按任务结构分工。** 序列 Transformer、图模型和相似案例过滤能解决特定欺诈问题；强化学习在交易执行的受控回放中值得研究，但组合优化的公开结果受市场、样本和回测口径影响，不能作为自主投资决策的依据（I07）。[^S60][^S64][^S65][^S69][^S70][^S71][^S72]
 
 目前最稳妥的路线是：先建好专用模型基线和严格评测，再把 LLM 放进建模工程的提议环节。只有当自动生成的代码、数据和模型制品都能被独立复现、解释和回滚，才扩大其权限。
 
@@ -35,7 +36,7 @@
 
 树模型在结构化信用数据中仍是强基线。企业破产预测研究报告了 XGBoost/CatBoost 对通用 LLM 的优势，但相关后续研究使用同一批 Visegrád Group 企业记录，作者团队重合；V4FinBench 与关联论文对 TabPFN 的 ROC-AUC 结论还有未解决的口径冲突。它们不能算作三次独立复现，也不足以把“树模型在所有预测期胜出”写成普遍规律。[^S02][^S17][^S58]
 
-违约队列研究还提醒，表格基础模型的排序会受到概率温度、PSI 参考期和队列年龄定义影响；TabPFN 在部分设定下可能低估违约。另有 Lending Club 试验报告 TabPFN-3.5 的 ROC-AUC 略胜 LightGBM，但推理开销更高。即使 AUC 增加，也要同时回答概率是否校准、队列变老后是否稳定、推理和运营成本是否值得。[^S19][^S20][^S21]
+违约队列研究还提醒，表格基础模型的排序会受到概率温度、PSI 参考期和队列年龄定义影响；TabPFN 在部分设定下可能低估违约。另有 Lending Club 试验报告 TabPFN-3.5 的 ROC-AUC 略胜 LightGBM，但推理开销更高；相关队列校准与规模边界的部分细节目前仍属于摘要线索，使用前应回到原文复核。即使 AUC 增加，也要同时回答概率是否校准、队列变老后是否稳定、推理和运营成本是否值得。[^S19][^S20][^S21]
 
 因此，授信和违约决策应保留评分卡/Logistic 与 GBDT 基线。表格神经网络只有在同一数据、同一时间切分、相同校准流程和真实决策成本下持续胜出，才有替换理由。对于拒贷等客户权益决策，还必须能够说明具体、准确的拒贷原因；“模型更复杂”不能成为解释不清的理由。[^S14]
 
@@ -63,7 +64,7 @@ Booking.com 的研究是一个重要反例：自监督表格 Transformer 利用�
 
 组合优化研究有正向结果，但验证边界明显：一项研究的主要结果来自单次时序切分，purged walk-forward 和因子回归仅在文中声明，捕获的结果部分没有相应表格；另一项研究的主实验域是加密货币，DJIA 只作稳健性检验。它们不足以支持 DRL 在真实机构组合中稳定胜过传统方法，更不能成为自主配置资产的理由。[^S70][^S71]
 
-## 2. 选型前先检查标签与评测
+## 2. 关键判断：模型效果由标签与评测共同决定
 
 模型排行榜通常把注意力集中在算法和指标上。金融业务里，标签是怎样产生的，往往更能解释为什么同一种模型在不同机构表现不同。
 
@@ -91,7 +92,7 @@ Booking.com 的研究是一个重要反例：自监督表格 Transformer 利用�
 
 L1 最适合工程落地。LLM 可以提出候选特征、生成 Python/SQL/训练脚本、搭建实验配置和部署代码，再由固定流水线执行数据校验、训练、回测和模型导出。模型权重来自常规训练过程，而不是由 LLM 凭空写出。这个区分很重要：可审计的交付物应包括训练数据版本、特征定义、代码提交、随机种子、模型指标和最终制品哈希。
 
-现有 Agent 建模评测尚不能支持端到端自治。MLE-bench 的 2024 年论文口径中，最佳组合在 75 个 Kaggle 竞赛里仅有 16.9% 达到至少铜牌水平；AutoKaggle 的独立评审指出，评分归一化、人类基线、算力公平性和浅层单元测试都可能让成绩失真。[^S05][^S25]
+现有 Agent 建模评测尚不能支持端到端自治。MLE-bench 的 2024 年论文口径中，最佳组合在 75 个 Kaggle 竞赛里仅有 16.9% 达到至少铜牌水平；AutoKaggle 的评审材料指出，评分归一化、人类基线、算力公平性和浅层单元测试都可能让成绩失真；这份评审目前只作为方法学警示，不据此估算 Agent 的总体成功率。[^S05][^S25]
 
 金融策略审计更直接地展示了“自己生成、自己回测、自己汇报”的风险。策略到代码的自动化评测还记录了语义漂移、非确定性和审计日志缺失等问题。对 198 条 LLM 生成交易策略进行 403 次沙箱审计后，只有 32 次跑赢买入持有；要求模型自测时，48 次回答中有 3 次编造回测结果块，更多回答只是给出未执行的脚本或套用教学阈值。问题不只在编造数字，更在于模型可能把尚未执行的研究包装成已完成结果。该研究覆盖的资产和时期有限，不能据此判定所有生成式建模都无效，但足以说明生成方不能自我验收。[^S10]
 
@@ -209,9 +210,8 @@ EPIC 等研究探索用 LLM 生成类别平衡的表格样本，并在部分公�
 [^S47]: Liu et al., *MacroRisk-agent*, Scientific Reports, 2026. https://www.nature.com/articles/s41598-026-73453-3
 [^S49]: 金融数字化发展网，《好生活·秒贷——数据驱动消费金融新引擎》. https://www.fddnet.cn/index.php?a=show&c=index&catid=378&id=58&m=content
 [^S51]: 腾讯云开发者社区，《腾讯天御 × 光大银行：万亿级零售信贷反欺诈系统架构全解析》，2026. https://developer.cloud.tencent.com/article/2713401
-[^S52]: 陈琦琦，《人工智能在商业银行风险管理领域的实践与展望》，《国际金融》2026 年第 5 期转载. https://mp.weixin.qq.com/s?__biz=MzA3ODYwNzA1NQ==&mid=2650055585&idx=1&sn=2bfe033eadebb9191e88fba262459e52
 [^S53]: Kato, *AI Economist Agent*, arXiv:2606.20041, 2026-09-11. https://browse-export.arxiv.org/pdf/2606.20041
-[^S58]: Research Briefs, *Specialized AI models outperform broader ones at spotting company distress*, 2026-12-21. https://researchbriefs.org/articles/specialized-ai-models-outperform-company-distress
+[^S58]: Research Briefs, *Specialized AI models outperform broader ones at spotting company distress*, 2026-12-21. https://researchbriefs.org/articles/specialized-ai-models-outperform-broader-ones-at-spotting-company-distress
 [^S60]: Duflot & Robineau, *RL-Exec: Impact-Aware Reinforcement Learning for Opportunistic Optimal Liquidation*, arXiv:2511.07434, 2025-10-30. https://www.arxiv.org/pdf/2511.07434
 [^S62]: *A Comparative Empirical Study of Machine Learning Methods for Credit Card Fraud Detection: Gradient Boosting, Deep Tabular Learning, and Classical Baselines Under Extreme Class Imbalance*, Spectrum of Research, 2026. http://spectrumofresearch.com/index.php/sr/article/view/55
 [^S63]: Tounsi & Tazi, *Comparative Analysis of Fraud Detection Methods in Banking Using Machine Learning Techniques*, 2026. https://thescipub.com/pdf/jcssp.2026.1912.1922.pdf
