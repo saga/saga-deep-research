@@ -399,6 +399,8 @@ function completeResearchRunV24({repoRoot,workdir,runId,now=new Date()}){
   if(!summary)errors.push("context.execution.runs 未登记当前 run。");
   else if(summary.status!==run.status)errors.push("context 与 run.json 的运行状态不一致。");
   if(context.execution.active_run_id!==runId)errors.push("context.execution.active_run_id 必须指向当前 run。");
+  const historyAudit=auditTopicRuns({repoRoot:path.resolve(repoRoot),topicDir:dir});
+  errors.push(...historyAudit.errors);
   if(errors.length)throw new Error("运行不能 complete：\n"+errors.join("\n"));
 
   const at=now.toISOString();
@@ -522,7 +524,7 @@ function verifyAllTopics(repoRoot){
   }
   return{passed:errors.length===0,errors,warnings};
 }
-function parseArgs(args){const positional=[],options={};for(let i=0;i<args.length;i++){const v=args[i];if(["--title","--question","--run","--kind","--scope-mode","--type","--summary","--details","--source-id","--path","--reason","--data-policy"].includes(v)){if(!args[i+1])throw new Error(v+" 必须有值。");const key=v.slice(2),value=args[++i];if(["source-id","path"].includes(key)){options[key]=options[key]||[];options[key].push(value);}else options[key]=value;}else if(v==="--help"||v==="-h")options.help=true;else positional.push(v);}return{positional,options};}
+function parseArgs(args){const positional=[],options={};for(let i=0;i<args.length;i++){const v=args[i];if(["--title","--question","--run","--kind","--scope-mode","--type","--summary","--details","--source-id","--path","--reason"].includes(v)){if(!args[i+1])throw new Error(v+" 必须有值。");const key=v.slice(2),value=args[++i];if(["source-id","path"].includes(key)){options[key]=options[key]||[];options[key].push(value);}else options[key]=value;}else if(v==="--help"||v==="-h")options.help=true;else positional.push(v);}return{positional,options};}
 async function main(argv = process.argv.slice(2), runtime = {}) {
   const args = argv;
   const repoRoot = runtime.repoRoot || path.resolve(__dirname, "..");
@@ -576,13 +578,6 @@ async function main(argv = process.argv.slice(2), runtime = {}) {
   }
 
   if (result.warnings && result.warnings.length) process.stdout.write(result.warnings.map(item => "! " + item).join("\n") + "\n");
-  if (result.smart_preflight) {
-    const item = result.smart_preflight;
-    process.stdout.write("Smart Function Preflight: " + item.status
-      + (item.selected_provider ? "（" + item.selected_provider + "）" : "")
-      + (item.reused ? "，复用有效检测记录" : "")
-      + (item.reason ? "；" + item.reason : "") + "\n");
-  }
   if (!result.passed && result.errors) {
     process.stderr.write("✗ Gate 未通过\n" + result.errors.map(item => "  - " + item).join("\n") + "\n");
     process.exitCode = 1;
