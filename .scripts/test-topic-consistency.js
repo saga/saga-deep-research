@@ -484,6 +484,51 @@ test("空壳或未核验原文的来源不得标记为已核对且 complete", ()
   fs.rmSync(d.repoRoot, { recursive: true, force: true });
 });
 
+test("Gate 审查复审必须追加到主记录并绑定 followup_of 与产物哈希", () => {
+  const d = fixture();
+  const runId = "strict-gate-history";
+  const runRoot = path.join(d.topicDir, "runs", runId);
+  fs.mkdirSync(runRoot, { recursive: true });
+  const run = {
+    lifecycle_contract: "2.2.0", run_id: runId, status: "in_progress",
+    started_at: "2027-01-01T00:00:00.000Z", execution: {}, outputs: []
+  };
+  fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run));
+  const artifacts = ["source-index.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md", "report-brief.md"];
+  const hashes = {};
+  for (const name of artifacts) {
+    const content = "审查版本：" + name;
+    fs.writeFileSync(path.join(runRoot, name), content);
+    hashes[name] = require("node:crypto").createHash("sha256").update(content, "utf8").digest("hex");
+  }
+  const contextPath = path.join(d.topicDir, "context.json");
+  const context = JSON.parse(fs.readFileSync(contextPath, "utf8"));
+  context.execution.active_run_id = runId;
+  context.execution.runs = [{ run_id: runId, status: "in_progress" }];
+  context.execution.gate_reviews = [
+    { run_id: runId, gate: "Gate 0", review_id: "g0-1", decision: "PASS", reviewed_at: "2027-01-01T00:01:00.000Z" },
+    { run_id: runId, gate: "Gate 0", review_id: "g0-2", decision: "PASS", reviewed_at: "2027-01-01T00:02:00.000Z" },
+    { run_id: runId, gate: "Gate 4", review_id: "g4-1", decision: "PASS", reviewed_at: "2027-01-01T00:03:00.000Z", reviewed_artifact_hashes: hashes }
+  ];
+  context.execution.gate_reviews_followup = [{ run_id: runId, gate: "Gate 4", decision: "PASS", reviewed_at: "2027-01-01T00:04:00.000Z" }];
+  fs.writeFileSync(contextPath, JSON.stringify(context));
+  let result = auditTopicRuns(d);
+  assert.ok(result.errors.some(message => message.includes("followup_of")));
+  assert.ok(result.errors.some(message => message.includes("gate_reviews_followup")));
+
+  context.execution.gate_reviews[1].followup_of = "g0-1";
+  delete context.execution.gate_reviews_followup;
+  fs.writeFileSync(contextPath, JSON.stringify(context));
+  result = auditTopicRuns(d);
+  assert.ok(!result.errors.some(message => message.includes("followup_of")));
+  assert.ok(!result.errors.some(message => message.includes("gate_reviews_followup")));
+
+  fs.writeFileSync(path.join(runRoot, "analysis.md"), "审查后被修改");
+  result = auditTopicRuns(d);
+  assert.ok(result.errors.some(message => message.includes("Gate 4 审查后文件发生变化：analysis.md")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
 test("同源组取值不是 G 加数字时失败", () => {
   const d = sameSourceFixture();
   fs.writeFileSync(path.join(d.topicDir, "source-index.md"), [
