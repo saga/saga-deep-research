@@ -83,5 +83,34 @@
     "deterministic_no_ai_slop": "passed; zero findings",
     "semantic_review_status": "pending",
     "semantic_review_note": "未执行 fresh-session Advisor 或新 Final Review；当前会话没有可调用的 CodeBuddy/WorkBuddy Smart Task 通道。"
-  }
+  },
+  "post_completion_revision_followups": [
+    {
+      "revised_at": "2027-01-01T09:09:01.996Z",
+      "report_sha256": "d71ea94bd30ccac4f5303fe2f618ce9de4c09c5f74a20f014c066dd601ae8d5d",
+      "reason": "按用户指出的读者可读性与分析深度问题重写报告：正文移除 Sxx/Ixx/Cxx 内部编号并采用数字脚注；逐项解释 F1、AUPRC、ROC-AUC、Accuracy；拆解 ULB 真实交易数据与大规模合成数据的差别及 CatBoost 指标分歧；补充 LightFraud 的实验边界；删除仅陈述事实和空泛建议的段落。",
+      "changed_files": [
+        "report.md",
+        "report-brief.md",
+        ".scripts/smart-task.js",
+        ".scripts/test-smart-task.js",
+        ".scripts/check-report-quality.js",
+        ".scripts/test-report-quality.js",
+        ".skills/synthesis/SKILL.md",
+        ".skills/deep-research/SKILL.md",
+        ".skills/research-gate/SKILL.md",
+        ".skills/no-ai-slop/SKILL.md",
+        ".skills/no-ai-slop/eval.md",
+        "docs/adr/0038-report-quality-and-advisor-independence.md",
+        "no-ai-slop-review.json",
+        "handoff.md",
+        "gate-reviews.md",
+        "context.json"
+      ],
+      "citation_check": "43 个数字脚注定义与正文引用一一对应；无缺失、未使用或重复定义。",
+      "deterministic_no_ai_slop": "根据当前语言规则复核无 error 或 warning；记录绑定当前报告 SHA。",
+      "semantic_review_status": "pending",
+      "semantic_review_note": "本次修改后的报告尚未经过新的 fresh-session Advisor / Final Review；旧 Gate 5 的审查哈希不覆盖本次报告。"
+    }
+  ]
 }

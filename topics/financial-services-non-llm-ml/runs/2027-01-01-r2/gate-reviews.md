@@ -111,3 +111,10 @@
   1. `context.json` handoff.open_questions 误写"S48 与 S42 同 NFRA URL" → 已改为"S37 与 S42 同 NFRA URL；S48 为 FedNow FAQ 动态页空壳"。
   2. `source-index.md` 于 01:03:22Z 修改晚于 Gate 2/3 与 Gate 4 的"不得再改索引"条件，改动为 S63/S73 口径修正，已由 Gate 4 定向复审 2 与 Gate 5 最终复审核验 → 已在 `handoff.md` 登记该偏离，不重跑 Gate 2/3。
   3. `context.json` 的 `research_plan.deliverables` 仍指向 r1 报告且 pending → 已改为 r2 报告并标 completed。
+
+
+## 报告可读性与分析深度复修（2027-01-01）
+
+- 当前报告 SHA-256：`d71ea94bd30ccac4f5303fe2f618ce9de4c09c5f74a20f014c066dd601ae8d5d`。历史 Gate 5 的 reviewed hash 只适用于此前报告版本，不覆盖本次正文重写。
+- 本次复修将读者正文中的内部编号改为连续数字脚注；解释关键指标的业务含义和阈值边界；拆开真实 ULB 数据与合成数据；说明 CatBoost 在合成集上 F1 与 ROC-AUC 分歧的可解释范围；LightFraud 只证明边缘设备压缩可运行，不证明银行生产精度或授权 SLA。
+- Prompt、Synthesis、Research Gate、no-ai-slop Skill 和确定性报告检查同步修改。当前新版本尚未执行 fresh-session Advisor / Final Review，状态为 **PENDING**；旧 Gate 5 不可沿用。

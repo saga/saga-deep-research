@@ -429,6 +429,12 @@ test('正式报告初稿使用 Power 档位并要求输出完整报告', async (
     assert.match(request.prompt, /不预设结论、洞察、章节或表格的固定数量/);
     assert.match(request.prompt, /单篇研究、单个数据集、单家公司或一个案例不能自动写成行业规律/);
     assert.match(request.prompt, /工程建议不得伪装成行业事实或强制要求/);
+    assert.match(request.prompt, /不得在叙述中出现 Sxx、Ixx、Cxx 编号/);
+    assert.match(request.prompt, /正文脚注使用连续数字编号/);
+    assert.match(request.prompt, /F1 是特定阈值下精确率与召回率的调和平均/);
+    assert.match(request.prompt, /ROC-AUC 衡量排序能力/);
+    assert.match(request.prompt, /不能只复述“论文报告了某数值”/);
+    assert.match(request.prompt, /说明每组数据是真实、合成还是模拟/);
     return {
       report_markdown: '# 报告\\n\\n这是基于分析材料形成的完整报告正文。'.repeat(8),
       key_judgments: ['图模型适合补充关系线索，不应未经验证替代树模型。'],

@@ -57,8 +57,16 @@ function inspectAnalysisRisks(markdown) {
   let sourceDenseParagraphs = 0;
   let numericDenseParagraphs = 0;
   let processLeakParagraphs = 0;
+  let internalIdParagraphs = 0;
+  let unexplainedMetricParagraphs = 0;
 
   paragraphs.forEach((raw, index) => {
+    const readerText = raw.replace(/\[\^S[0-9]{2,}\]/g, " ").replace(/\[\^[0-9]+\]/g, " ");
+    const internalIds = [...new Set(readerText.match(/\b(?:S|I|C)[0-9]{2,}\b/g) || [])];
+    if (internalIds.length) {
+      internalIdParagraphs += 1;
+      warnings.push("正文第 " + (index + 1) + " 段暴露内部编号 " + internalIds.join("、") + "；改用研究名称或作者，并将编号留在研究工作文件中。");
+    }
     const sourceIds = new Set((raw.match(/S[0-9]{2,}/g) || []).map(value => value.toUpperCase()));
     const withoutSourceIds = raw.replace(/S[0-9]{2,}/g, " ");
     const numberCount = (withoutSourceIds.match(/[0-9][0-9,]*([.][0-9]+)?(%|毫秒|ms|秒|bps?|笔|家|次|年|月|天)?/g) || []).length;
@@ -74,6 +82,14 @@ function inspectAnalysisRisks(markdown) {
       numericDenseParagraphs += 1;
       warnings.push("正文第 " + paragraphNo + " 段同时包含较多来源编号和数字（来源 " + sourceIds.size +
         " 个、数字表达 " + numberCount + " 处）；确认这些数据口径可比，并且每个数字都在支持一个明确判断。");
+    }
+
+    const hasMetric = /\b(?:F1(?:[- ]?score)?|PR[- ]?AUC|AUPRC|ROC[- ]?AUC|AUC|accuracy|precision|recall|latency)\b|准确率|精确率|召回率|误报|漏报|推理延迟/i.test(readerText);
+    const hasMetricValue = /(?:=|为|达(?:到)?|约|低于|高于|从|至|降至|升至)\s*[<>≤≥]?\s*\d/i.test(readerText);
+    const explainsMeaning = /(精确率|召回率|误报|漏报|阈值|排序|基线|业务|决策|不能说明|不代表|无法判断|意味着|说明了|说明|代表|衡量|反映|原因在于|由于|因为|数据集|样本|切分|类别不平衡|合成|真实交易)/i.test(readerText);
+    if (hasMetric && hasMetricValue && !explainsMeaning) {
+      unexplainedMetricParagraphs += 1;
+      warnings.push("正文第 " + (index + 1) + " 段列出了模型指标，但没有解释指标含义、比较基线或业务影响；补充解释，或把单纯结果移到脚注/附录。");
     }
 
     const lower = raw.toLowerCase();
@@ -97,7 +113,7 @@ function inspectAnalysisRisks(markdown) {
 
   return {
     warnings,
-    metrics: { sourceDenseParagraphs, numericDenseParagraphs, processLeakParagraphs }
+    metrics: { sourceDenseParagraphs, numericDenseParagraphs, processLeakParagraphs, internalIdParagraphs, unexplainedMetricParagraphs }
   };
 }
 

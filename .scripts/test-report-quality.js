@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const os=require("node:os");
 const path=require("node:path");
-const{inspectReportQuality,parseInsightMap}=require("./check-report-quality");
+const{inspectReportQuality,inspectAnalysisRisks,parseInsightMap}=require("./check-report-quality");
 function fixture(){
  const topicDir=fs.mkdtempSync(path.join(os.tmpdir(),"report-quality-")),runId="run-test",runDir=path.join(topicDir,"runs",runId);
  fs.mkdirSync(runDir,{recursive:true});
@@ -138,4 +138,26 @@ test("长段落中的来源编号和数字清单会提示分析堆砌风险，�
  assert.ok(result.warnings.some(item=>item.includes("罗列材料")));
  assert.ok(result.warnings.some(item=>item.includes("研究执行过程")));
  fs.rmSync(f.topicDir,{recursive:true,force:true});
+});
+
+test("正文中的内部来源编号和没有解释的指标会提示，但不误报脚注编号",()=>{
+ const report=[
+  "# 报告",
+  "",
+  "## 主要发现",
+  "",
+  "企业破产研究 S02 报告 CatBoost F1=0.39。[^S02]",
+  "",
+  "另一项研究的 F1 为 0.39，ROC-AUC 为 0.96；F1 是特定阈值下精确率与召回率的调和平均，这个低值说明阈值下的综合分类表现较差，但没有分项指标不能判断误报还是漏报更多。[^1]",
+  "",
+  "## 参考来源",
+  "",
+  "[^S02]: 来源一。",
+  "[^1]: 来源二。"
+ ].join("\n");
+ const result=inspectAnalysisRisks(report);
+ assert.equal(result.metrics.internalIdParagraphs,1,JSON.stringify(result));
+ assert.equal(result.metrics.unexplainedMetricParagraphs,1,JSON.stringify(result));
+ assert.ok(result.warnings.some(x=>x.includes("S02")&&x.includes("内部编号")));
+ assert.ok(result.warnings.some(x=>x.includes("指标")&&x.includes("业务影响")));
 });
