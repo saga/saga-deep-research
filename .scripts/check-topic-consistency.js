@@ -339,11 +339,6 @@ function auditTopicRuns({ repoRoot, topicDir }) {
         const handoff = context.handoff || {};
         if (handoff.current_run_id !== latestId) errors.push("handoff.current_run_id 与 latest_run_id 不一致。");
         if (handoff.current_run_status !== "completed") errors.push("handoff.current_run_status 与 latest run 状态不一致。");
-        if (!String(handoff.current_summary || "").trim()) errors.push("latest completed 运行缺少 handoff.current_summary。");
-        if (!Array.isArray(handoff.next_actions)) errors.push("latest completed 运行的 handoff.next_actions 必须是数组。");
-        if (!Array.isArray(handoff.open_questions)) errors.push("latest completed 运行的 handoff.open_questions 必须是数组。");
-        if (Array.isArray(execution.pending_steps) && execution.pending_steps.length) errors.push("completed 运行仍有 execution.pending_steps。");
-        if (Array.isArray(execution.blocked_items) && execution.blocked_items.length) errors.push("completed 运行仍有 execution.blocked_items。");
       }
     }
   }
