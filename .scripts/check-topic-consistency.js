@@ -310,7 +310,32 @@ function auditTopicRuns({ repoRoot, topicDir }) {
       }
     }
   } else if (summaries.length) {
-    errors.push("context.execution.runs 非空，但 active_run_id 缺失。");
+    const latestId = execution.latest_run_id || null;
+    const latest = latestId ? summaryById.get(latestId) : null;
+    if (!latest || !diskIds.has(latestId)) {
+      errors.push("active_run_id 为空时必须提供有效的 latest_run_id，且该运行目录必须存在。");
+    } else {
+      let latestManifest = null;
+      try { latestManifest = JSON.parse(fs.readFileSync(path.join(runsRoot, latestId, "run.json"), "utf8")); }
+      catch { /* run.json 错误已在目录扫描时报告 */ }
+      if (!latestManifest || latest.status !== latestManifest.status) {
+        errors.push("latest_run_id 的 context 状态与 run.json 不一致。");
+      }
+      const terminal = ["completed", "cancelled", "failed"].includes(latest.status);
+      if (!terminal) errors.push("active_run_id 为空时 latest_run_id 必须指向已结束运行。");
+      if (context.status === "completed" && latest.status !== "completed") errors.push("context.status 为 completed，但 latest run 未完成。");
+      if (context.status === "cancelled" && latest.status !== "cancelled") errors.push("context.status 为 cancelled，但 latest run 状态不是 cancelled。");
+      if (latestManifest && latestManifest.lifecycle_contract === LIFECYCLE_CONTRACT_VERSION && latest.status === "completed") {
+        const handoff = context.handoff || {};
+        if (handoff.current_run_id !== latestId) errors.push("handoff.current_run_id 与 latest_run_id 不一致。");
+        if (handoff.current_run_status !== "completed") errors.push("handoff.current_run_status 与 latest run 状态不一致。");
+        if (!String(handoff.current_summary || "").trim()) errors.push("latest completed 运行缺少 handoff.current_summary。");
+        if (!Array.isArray(handoff.next_actions)) errors.push("latest completed 运行的 handoff.next_actions 必须是数组。");
+        if (!Array.isArray(handoff.open_questions)) errors.push("latest completed 运行的 handoff.open_questions 必须是数组。");
+        if (Array.isArray(execution.pending_steps) && execution.pending_steps.length) errors.push("completed 运行仍有 execution.pending_steps。");
+        if (Array.isArray(execution.blocked_items) && execution.blocked_items.length) errors.push("completed 运行仍有 execution.blocked_items。");
+      }
+    }
   }
 
   return { errors, warnings, runCount: diskIds.size };
