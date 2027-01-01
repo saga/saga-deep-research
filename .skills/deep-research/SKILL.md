@@ -72,13 +72,17 @@ npm run research:run:init -- ./topics/<topic-slug> --run <run-id>
 
 报告按问题和判断组织，解释关键观点为什么成立、不同结果为何出现、对业务或技术决策有什么影响以及哪些条件会改变结论。先形成判断，再选择支持、反驳或限定判断的代表性材料；不要按搜索顺序、来源数量或 Agent 工作顺序拼接材料。来源、数字和限制堆得很多但读者说不出结论，属于分析未完成，不是报告写得详尽。研究过程记录通常放在日志或交接文件，不进入正式报告。
 
+正式报告初稿生成时，若 Smart Task 已通过本轮 preflight 且数据策略允许外发，优先调用 `report-drafting`，使用 Power 档位生成完整初稿；调用失败或不可用时由主 Agent 使用当前可用的最高能力模型完成，不静默降低质量要求。主 Agent 负责核实来源、修订并定稿。
+
 报告生成或修改必须执行 `.skills/no-ai-slop/SKILL.md`，并运行：
 
 ```sh
 npm run check:no-ai-slop -- ./topics/<topic-slug>/runs/<run-id>/report.md --record ./topics/<topic-slug>/runs/<run-id>/no-ai-slop-review.json
 ```
 
-正式报告完成后进行一次独立 **Final Review**，这是持续性完整研究的必要语义审查。Reviewer 一次性检查关键来源可回溯性、核心观点的信息支持、重要推理/计算/反证/限制，以及报告表达。Final Review 不是逐条审判所有来源，也不要求所有背景信息提供两份独立证据。
+正式报告初稿完成、主 Agent 完成初步编辑后，若 Smart Task 可用且数据策略允许外发，优先调用 Advisor 的 `overall-report-quality` 模式，以不同的 Power 模型通读整份报告，进行一次整体质量审稿。重点检查核心判断、跨来源综合、论证连贯性、结果冲突解释、重点分配、分析 slop 和决策价值；不要把任务变成逐条引用、逐个数字或来源元数据审计。将完整报告正文放在输入 `context.report_markdown` 中，避免通过 `files` 输入触发 20,000 字符截断。Advisor 不签发 Gate，也不直接改写报告；主 Agent 对重大意见回到分析和原始来源核实，完成必要修改。
+
+随后进行一次独立 **Final Review**，这是持续性完整研究的必要语义审查。若 Advisor 已执行，Final Review 应吸收并判断其整体审稿意见，不重复做一轮琐碎检查；若 Advisor 不可用，则由主 Agent/Reviewer 直接完成同样的整体语义审查。Final Review 一次性检查关键来源可回溯性、核心观点的信息支持、重要推理/计算/反证/限制，以及报告表达。Final Review 不是逐条审判所有来源，也不要求所有背景信息提供两份独立证据。
 
 在 `context.json.execution.gate_reviews` 中追加一条记录，至少包含：`gate: "Final Review"`、`run_id`、`review_id`、`decision`、UTC `reviewed_at` 和当时的 `reviewed_report_sha256`。
 
@@ -99,8 +103,8 @@ Smart Function 是按需使用的辅助能力，不是研究必经阶段。
 
 - Fast：批量查询词扩展、来源初筛、元数据提取。
 - Normal：单来源分析、重要主张的支持/反对候选、覆盖缺口梳理。
-- Power：复杂方向挑战、竞争解释、跨来源综合草案。
-- Advisor：当前模型能力不足、关键证据冲突无法解释或高影响结论需要独立第二意见时调用。Advisor 提供建议，主 Agent 负责核实；它不是 Gate。
+- Power：复杂方向挑战、竞争解释、跨来源综合草案和正式报告初稿。
+- Advisor：报告初稿完成后，Smart Task 可用且数据策略允许时，优先用于整份报告的整体质量审稿；其他复杂争议也可按需调用。Advisor 提供建议，主 Agent 负责核实和最终审查；它不是 Gate。
 
 只有实际需要 Smart Function 时才运行 preflight。失败时按任务策略回退或阻断，不得伪称调用成功。详细契约见 [Smart Function 说明](../../docs/smart-function.md) 与 `references/model-routing.md`。
 
