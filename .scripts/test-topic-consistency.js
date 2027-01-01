@@ -127,7 +127,7 @@ test("进行中的严格运行尚未交接时不要求 handoff checkpoint", () =
 test("分析阶段检查不要求报告提前存在", () => {
   const d = fixture();
   fs.rmSync(path.join(d.topicDir, "report.md"));
-  for (const name of ["analysis.md", "claim-evidence-matrix.md", "insight-map.md", "report-brief.md"]) {
+  for (const name of ["analysis.md", "claim-evidence-matrix.md", "insight-map.md"]) {
     fs.writeFileSync(path.join(d.topicDir, name), "已落盘的阶段分析");
   }
   const result = validateTopic({ ...d, stage: "analysis" });
@@ -140,7 +140,7 @@ test("运行清单与 context 中的状态不一致时审计失败", () => {
   const runRoot = path.join(d.topicDir, "runs", "run-a");
   fs.mkdirSync(runRoot, { recursive: true });
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify({
-    lifecycle_contract: "2.2.0",
+    lifecycle_contract: "2.3.0",
     run_id: "run-a", status: "completed", started_at: "2026-12-30T09:00:00.000Z",
     completed_at: "2026-12-30T11:00:00.000Z", execution: {}
   }));
@@ -221,7 +221,6 @@ test("旧完成契约的 Gate、归档、checkpoint 和完成时间保持兼容"
   write("runs/run-strict/analysis.md", "分析");
   write("runs/run-strict/claim-evidence-matrix.md", "证据矩阵");
   write("runs/run-strict/insight-map.md", "| ID | 洞察 |\n|---|---|\n| I01 | 洞察一 |\n| I02 | 洞察二 |\n| I03 | 洞察三 |");
-  write("runs/run-strict/report-brief.md", "读者：研究负责人；用途：决策支持。");
   write("runs/run-strict/report.md", "# 最终报告\n\n结论来自已归档证据。");
   const reportPath = path.join(runRoot, "report.md");
   const report = fs.readFileSync(reportPath);
@@ -233,7 +232,7 @@ test("旧完成契约的 Gate、归档、checkpoint 和完成时间保持兼容"
     ["2026-12-30T08:30:00.000Z", "plan", "runs/run-strict/research-plan.md"],
     ["2026-12-30T08:45:00.000Z", "search", "raw/search-responses/search.md"],
     ["2026-12-30T09:00:00.000Z", "source", "runs/run-strict/source-index.md"],
-    ["2026-12-30T09:30:00.000Z", "analysis", "runs/run-strict/analysis.md、runs/run-strict/claim-evidence-matrix.md、runs/run-strict/insight-map.md、runs/run-strict/report-brief.md"],
+    ["2026-12-30T09:30:00.000Z", "analysis", "runs/run-strict/analysis.md、runs/run-strict/claim-evidence-matrix.md、runs/run-strict/insight-map.md"],
     ["2026-12-30T10:00:00.000Z", "report", "runs/run-strict/report.md、runs/run-strict/no-ai-slop-review.json"],
     ["2026-12-30T10:20:00.000Z", "handoff", "context.json"]
   ];
@@ -494,7 +493,7 @@ test("Gate 审查复审必须追加到主记录并绑定 followup_of 与产物�
     started_at: "2027-01-01T00:00:00.000Z", execution: {}, outputs: []
   };
   fs.writeFileSync(path.join(runRoot, "run.json"), JSON.stringify(run));
-  const artifacts = ["source-index.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md", "report-brief.md"];
+  const artifacts = ["source-index.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md"];
   const hashes = {};
   for (const name of artifacts) {
     const content = "审查版本：" + name;
