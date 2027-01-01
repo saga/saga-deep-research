@@ -1,0 +1,667 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en-US" xml:lang="en-US">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>
+		A Comparative Empirical Study of Machine Learning Methods for Credit Card Fraud Detection: Gradient Boosting, Deep Tabular Learning, and Classical Baselines Under Extreme Class Imbalance
+							| Spectrum of Research
+			</title>
+
+	
+<link rel="icon" href="http://spectrumofresearch.com/public/journals/1/favicon_en_US.png">
+<meta name="generator" content="Open Journal Systems 3.3.0.19">
+<meta name="gs_meta_revision" content="1.1"/>
+<meta name="citation_journal_title" content="Spectrum of Research"/>
+<meta name="citation_journal_abbrev" content="SR"/>
+<meta name="citation_author" content="Jianuo Wang"/>
+<meta name="citation_author_institution" content="Electrical and Computer Engineering, University of Michigan, Ann Arbor, MI, USA"/>
+<meta name="citation_author" content="Yixin Zheng"/>
+<meta name="citation_author_institution" content="Information Science, University of Michigan, Ann Arbor, MI, USA"/>
+<meta name="citation_author" content="Xinyu Zhang"/>
+<meta name="citation_author_institution" content="Applied Computing, University of Toronto, Toronto, ON, Canada"/>
+<meta name="citation_title" content="A Comparative Empirical Study of Machine Learning Methods for Credit Card Fraud Detection: Gradient Boosting, Deep Tabular Learning, and Classical Baselines Under Extreme Class Imbalance"/>
+<meta name="citation_language" content="en"/>
+<meta name="citation_date" content="2026/06/18"/>
+<meta name="citation_volume" content="6"/>
+<meta name="citation_issue" content="1"/>
+<meta name="citation_abstract_html_url" content="http://spectrumofresearch.com/index.php/sr/article/view/55"/>
+<meta name="citation_keywords" xml:lang="en" content="fraud detection"/>
+<meta name="citation_keywords" xml:lang="en" content="class imbalance"/>
+<meta name="citation_keywords" xml:lang="en" content="gradient boosting"/>
+<meta name="citation_keywords" xml:lang="en" content="precision-recall evaluation"/>
+<meta name="citation_pdf_url" content="http://spectrumofresearch.com/index.php/sr/article/download/55/55"/>
+<meta name="citation_reference" content="Li, Y., &amp; Zhang, S. (2025). Machine Learning-Based Credit Risk Early Warning System for Small and Medium-Sized Financial Institutions: An Ensemble Learning Approach with Interpretable Risk Indicators. Journal of Science, Innovation &amp; Social Impact, 1(1), 372-383."/>
+<meta name="citation_reference" content="Cao, H. (2024). Detecting Fraudulent Click Patterns in Mobile In-App Browsers: A Multi-dimensional Behavioral Analysis Approach. Artificial Intelligence and Machine Learning Review, 5(2), 130-142."/>
+<meta name="citation_reference" content="Dal Pozzolo, A., Caelen, O., Johnson, R. A., &amp; Bontempi, G. (2015). Calibrating probability with undersampling for unbalanced classification. In 2015 IEEE Symposium Series on Computational Intelligence (SSCI) (pp. 159–166). IEEE."/>
+<meta name="citation_reference" content="He, H., &amp; Garcia, E. A. (2009). Learning from imbalanced data. IEEE Transactions on Knowledge and Data Engineering, 21(9), 1263–1284."/>
+<meta name="citation_reference" content="Chen, Y. (2026). Multi-Dimensional Training Data Bias Detection and Fairness-Aware Augmentation for Equitable AI-Assisted Medical Imaging Diagnosis. Journal of Sustainability, Policy, and Practice, 2(4), 1-15."/>
+<meta name="citation_reference" content="Chen, Y., &amp; Lai, J. (2026). Multi-Metric Trustworthiness Evaluation of AI-Assisted Medical Imaging Diagnosis: Integrating Confidence Calibration and Distribution Shift Detection. Journal of Global Engineering Review, 4(1), 113-126."/>
+<meta name="citation_reference" content="Shwartz-Ziv, R., &amp; Armon, A. (2022). Tabular data: Deep learning is not all you need. Information Fusion, 81, 84–90."/>
+<meta name="citation_reference" content="Peng, Y., &amp; Gao, S. (2026). An Empirical Comparison of XGBoost and LightGBM for Capital Expenditure Deviation Prediction in US FERC-Regulated Rate-Base Transmission Projects. Journal of Sustainability, Policy, and Practice, 2(4), 90-102."/>
+<meta name="citation_reference" content="Li, Y., &amp; Ling, Z. (2026). Real-Time Multi-Risk Early Warning for Community Banks: An Application of Ensemble Anomaly Detection and Explainable Artificial Intelligence. Journal of Advanced Computing Systems, 6(2), 15-27."/>
+<meta name="citation_reference" content="Li, Y. (2026). Enhancing Financial Compliance Transparency through Automated Data Governance and Intelligent Risk Reporting. Journal of Science, Innovation &amp; Social Impact, 2(1), 299-313."/>
+<meta name="citation_reference" content="Hu, J., Wang, X., &amp; Lai, J. (2026). Benchmarking Learned Cardinality Estimation Techniques for Analytical Query Processing in Data Warehouses. Journal of Computer Technology and Applied Mathematics, 3(3), 1-8."/>
+<meta name="citation_reference" content="Shang, W., Zhao, F., &amp; Liu, M. (2026). A Comparative Study of Spatiotemporal Clustering and Classification Approaches for Security Incident Risk Assessment in UN Peacekeeping Operations. Journal of Sustainability, Policy, and Practice, 2(3), 1-11."/>
+<meta name="citation_reference" content="Wu, C., Guan, H., &amp; Weng, H. (2024). Forecasting Hospital Resource Demand Using Gradient Boosting: An Operational Analytics Approach for Bed Allocation and Patient Flow Management. Journal of Computing Innovations and Applications, 2(1), 74-85."/>
+<meta name="citation_reference" content="Shang, W., Xu, W., &amp; Zhou, Y. (2026). Feature Weight Optimization in Machine Learning Classifiers for Conflict Escalation Early Warning: Evidence from Diplomatic Signals and News Text. Journal of Sustainability, Policy, and Practice, 2(3), 26-37."/>
+<meta name="citation_reference" content="Cao, H., Hu, J., &amp; Luo, C. (2025). Behavioural Feature Analysis for Anomalous Click Detection in Mobile Advertising Environments: Toward In-App Browser-Specific Detection. Journal of Computing Innovations and Applications, 3(2), 96-105."/>
+<meta name="citation_reference" content="Cao, H. (2026). An Empirical Analysis of Click Temporal Features for Automated Ad Fraud Detection in Mobile In-App Browser Environments. Journal of Sustainability, Policy, and Practice, 2(4), 142-153."/>
+<meta name="citation_reference" content="Chen, T., &amp; Guestrin, C. (2016). XGBoost: A scalable tree boosting system. In Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (pp. 785–794). ACM."/>
+<meta name="citation_reference" content="Cao, H. (2024). Privacy-Preserving Click Pattern Anomaly Detection for Mobile In-App Browser Advertising Fraud. Journal of Computing Innovations and Applications, 2(2), 151-161."/>
+<meta name="citation_reference" content="Breiman, L. (2001). Random forests. Machine Learning, 45(1), 5–32."/>
+<meta name="citation_reference" content="Wei, C., &amp; Wu, C. (2024). Credit Risk Transmission Mechanism and Prevention Strategies in Supply Chain Finance: A Core Enterprise Perspective. Artificial Intelligence and Machine Learning Review, 5(2), 101-115."/>
+<meta name="citation_reference" content="Wu, C., &amp; Pan, Z. (2024). An Integrated Graph Neural Network and Reinforcement Learning Framework for Intelligent Drug Discovery. Journal of Advanced Computing Systems, 4(6), 19-29."/>
+<meta name="citation_reference" content="Chen, Y., &amp; Hu, J. (2026). Graph Neural Network-Based Cascading Disruption Path Identification in Multi-Tier Rare Earth Processing Networks. Journal of Global Engineering Review, 4(1), 99-112."/>
+<meta name="citation_reference" content="Arik, S. Ö., &amp; Pfister, T. (2021). TabNet: Attentive interpretable tabular learning. Proceedings of the AAAI Conference on Artificial Intelligence, 35(8), 6679–6687."/>
+<meta name="citation_reference" content="Li, Y., Zhao, F., &amp; Hu, J. (2026). Identifying Cross-Market Risk Contagion Amplifiers via Graph Attention Networks: Empirical Evidence from US Financial Stress Periods. Journal of Computing Innovations and Applications, 4(1), 164-175."/>
+<meta name="citation_reference" content="Chen, Y. (2024). Explainable Attack Path Reasoning for Industrial Control Network Security Based on Knowledge Graphs. Journal of Computing Innovations and Applications, 2(1), 128-139."/>
+<meta name="citation_reference" content="]Gorishniy, Y., Rubachev, I., Khrulkov, V., &amp; Babenko, A. (2021). Revisiting deep learning models for tabular data. In Advances in Neural Information Processing Systems 34 (NeurIPS 2021) (pp. 18932–18943)."/>
+<meta name="citation_reference" content="Li, Y., &amp; Fu, X. (2026). Comparative Evaluation of Graph Neural Networks for Cross-Market Risk Contagion Path Identification in Multi-Layer Financial Networks. Journal of Sustainability, Policy, and Practice, 2(3), 1-14."/>
+<meta name="citation_reference" content="Chen, Y., &amp; Tang, T. (2026). Evaluating Prompt Engineering Strategies for Few-Shot Cyber Threat Intelligence Entity and Relation Extraction from Multi-Source Reports. Journal of Science, Innovation &amp; Social Impact, 2(2), 153-164."/>
+<meta name="citation_reference" content="Borisov, V., Leemann, T., Seßler, K., Haug, J., Pawelczyk, M., &amp; Kasneci, G. (2024). Deep neural networks and tabular data: A survey. IEEE Transactions on Neural Networks and Learning Systems, 35(6), 7499–7519."/>
+<meta name="citation_reference" content="Li, Y., Zhang, X., &amp; Hao, C. (2026). Graph Neural Network-Based Cross-Market Risk Contagion Analysis between US Equity Sectors and Treasury Yields during the 2023 Regional Banking Stress. Journal of Sustainability, Policy, and Practice, 2(4), 154-168."/>
+<meta name="citation_reference" content="Wen, S., &amp; Tang, T. (2025). A Comparative Evaluation of URL-Sharing, Content Similarity, and Temporal Synchronicity Signals for Detecting Coordinated Inauthentic Behavior in Multilingual Political Discourse. Journal of Global Engineering Review, 3(2), 69-78."/>
+<meta name="citation_reference" content="Hu, J., &amp; Long, X. (2024). Graph Learning-Based Behavioral Detection for Software Supply Chain Attacks. Journal of Advanced Computing Systems, 4(4), 49-60."/>
+<meta name="citation_reference" content="Cao, H., &amp; Liu, M. (2026). Empirical Evaluation of Constraint Discovery Techniques for Business Logic Consistency Verification in Payroll Data Migration. Journal of Sustainability, Policy, and Practice, 2(3), 92-103."/>
+<meta name="citation_reference" content="Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., &amp; Liu, T.-Y. (2017). LightGBM: A highly efficient gradient boosting decision tree. In Advances in Neural Information Processing Systems 30 (NeurIPS 2017) (pp. 3146–3154)."/>
+<meta name="citation_reference" content="Prokhorenkova, L., Gusev, G., Vorobev, A., Dorogush, A. V., &amp; Gulin, A. (2018). CatBoost: Unbiased boosting with categorical features. In Advances in Neural Information Processing Systems 31 (NeurIPS 2018) (pp. 6638–6648)."/>
+<meta name="citation_reference" content="Grinsztajn, L., Oyallon, E., &amp; Varoquaux, G. (2022). Why do tree-based models still outperform deep learning on typical tabular data? In Advances in Neural Information Processing Systems 35 (NeurIPS 2022), Datasets and Benchmarks Track."/>
+<meta name="citation_reference" content="Long, L., &amp; Hu, J. (2026). Multi-Objective Particle Swarm Optimization for Site Selection and Policy Subsidy Maximization of Foreign Renewable Energy Enterprises in the United States. Artificial Intelligence and Machine Learning Review, 7(2), 54-69."/>
+<meta name="citation_reference" content="Liu, F. T., Ting, K. M., &amp; Zhou, Z.-H. (2008). Isolation forest. In 2008 Eighth IEEE International Conference on Data Mining (pp. 413–422). IEEE."/>
+<meta name="citation_reference" content="Cao, H., &amp; Shi, W. (2026). Statistical Anomaly Detection Approach for Field Mapping Validation in Enterprise Payroll Data Migration. Journal of Computing Innovations and Applications, 4(1), 137-153."/>
+<meta name="citation_reference" content="Long, X., Hu, J., &amp; Ling, Z. (2026). A Comparative Analysis of Telemetry-Driven Anomaly Detection Approaches for Dual-Purpose Operational and Security Optimization in Edge Computing Infrastructure. Journal of Computing Innovations and Applications, 4(1), 79-88."/>
+<meta name="citation_reference" content="Cao, H., &amp; Long, L. (2026). Empirical Evaluation of Multi-Source Monitoring Signal Effectiveness and Lead Time for Performance Degradation Prediction in Kubernetes-Based Microservices. Journal of Advanced Computing Systems, 6(4), 15-26."/>
+<meta name="citation_reference" content="Li, Y., &amp; Long, L. (2026). Lightweight AI-Driven Stress Testing for Small and Medium Financial Institutions: A Variational Autoencoder Approach with Extreme Value Theory for Macroeconomic Scenario Generation. Artificial Intelligence and Machine Learning Review, 7(1), 108-119."/>
+<meta name="citation_reference" content="] Chawla, N. V., Bowyer, K. W., Hall, L. O., &amp; Kegelmeyer, W. P. (2002). SMOTE: Synthetic minority over-sampling technique. Journal of Artificial Intelligence Research, 16, 321–357."/>
+<meta name="citation_reference" content="Davis, J., &amp; Goadrich, M. (2006). The relationship between precision-recall and ROC curves. In Proceedings of the 23rd International Conference on Machine Learning (pp. 233–240). ACM."/>
+<meta name="citation_reference" content="Chen, Y., &amp; Chen, Z. (2025). Multi-Objective Deep Reinforcement Learning for Carbon-Aware Spatiotemporal Workload Scheduling in Geo-Distributed Data Centers. Journal of Advanced Computing Systems, 5(10), 18-30."/>
+<meta name="citation_reference" content="Chen, Y., Chen, Z., &amp; Zou, D. (2025). CarbonShift: Harnessing Grid Carbon Variability for Geo-Distributed Workload Scheduling. Artificial Intelligence and Machine Learning Review, 6(4), 18-31."/>
+<meta name="citation_reference" content="Lundberg, S. M., &amp; Lee, S.-I. (2017). A unified approach to interpreting model predictions. In Advances in Neural Information Processing Systems 30 (NeurIPS 2017) (pp. 4765–4774)."/>
+<meta name="citation_reference" content="Pang, G., Shen, C., Cao, L., &amp; van den Hengel, A. (2021). Deep learning for anomaly detection: A review. ACM Computing Surveys, 54(2), Article 38."/>
+<meta name="citation_reference" content="[49] Kang, A., Li, Z., &amp; Meng, S. (2023). AI-Enhanced Risk Identification and Intelligence Sharing Framework for Anti-Money Laundering in Cross-Border Income Swap Transactions. Journal of Advanced Computing Systems 3 (5), 34-47."/>
+<meta name="citation_reference" content="[50] Kang, A., Zhang, K., &amp; Chen, Y. (2025). AI-Assisted Analysis of Policy Communication during Economic Crises: Correlations with Market Confidence and Recovery Outcomes. Pinnacle Academic Press Proceedings Series 3, 159-173."/>
+<meta name="citation_reference" content="[51] Kang, A., Xin, J., &amp; Ma, X. (2024). Anomalous cross-border capital flow patterns and their implications for national economic security: An empirical analysis. Journal of Advanced Computing Systems 4 (5), 42-54."/>
+<meta name="citation_reference" content="[52] Kang, A., &amp; Ma, X. (2025). AI-Based Pattern Recognition and Characteristic Analysis of Cross-Border Money Laundering Behaviors in Digital Currency Transactions. Pinnacle Academic Press Proceedings Series 5, 1-19."/>
+<meta name="citation_reference" content="[53] Kang, A., &amp; Yu, K. (2025). The Impact of Financial Data Visualization Techniques on Enhancing Budget Transparency in Local Government Decision-Making. Spectrum of Research 5 (2)."/>
+<meta name="citation_reference" content="[54] Wang, Z., &amp; Kang, A. (2025). FTAFO: A Federated Transparent Adaptive Financial Optimizer for Reducing Third-Party Dependencies in Workflow Management. Journal of Science, Innovation &amp; Social Impact 1 (1), 329-339."/>
+<meta name="citation_reference" content="[55] Kang, A., Li, C., &amp; Meng, S. (2025). The Impact of Government Budget Data Visualization on Public Financial Literacy and Civic Engagement. Journal of Economic Theory and Business Management 2 (4), 1-16."/>
+<meta name="citation_reference" content="[56] Kang, A., Min, S., &amp; Yuan, D. (2024). Comparative Analysis of Foreign Exchange Market Shock Transmission and Recovery Resilience Among Major Economies Under Geopolitical Conflicts: Evidence from the Russia-Ukraine…. Journal of Computing Innovations and Applications 2 (1), 46-61."/>
+<meta name="citation_reference" content="[57] Trinh, T. K., &amp; Zhang, D. (2024). Algorithmic fairness in financial decision-making: Detection and mitigation of bias in credit scoring applications. Journal of Advanced Computing Systems 4 (2), 36-49."/>
+<meta name="citation_reference" content="[58] Zhang, D., &amp; Ma, X. (2025). Machine Learning-Based Credit Risk Assessment for Green Bonds: Climate Factor Integration and Default Prediction Analysis. Journal of Sustainability, Policy, and Practice 1 (2), 121-135."/>
+<meta name="citation_reference" content="[59] Yuan, D., &amp; Zhang, D. (2025). APAC-sensitive anomaly detection: Culturally-aware AI models for enhanced AML in US securities trading. 2025 International Conference on Computer, AI, Systems and Automation, 108-121."/>
+<meta name="citation_reference" content="[60] Dong, B., Zhang, D., &amp; Xin, J. (2024). Deep reinforcement learning for optimizing order book imbalance-based high-frequency trading strategies. Journal of Computing Innovations and Applications 2 (2), 33-43."/>
+<meta name="citation_reference" content="[61] Zhang, D., &amp; Feng, E. (2024). Quantitative Assessment of Regional Carbon Neutrality Policy Synergies Based on Deep Learning. Journal of Advanced Computing Systems 4 (10), 38-54."/>
+<meta name="citation_reference" content="[62] Zhang, D., &amp; Zhang, F. (2025). AI-Assisted Identification and Equity Assessment of Vulnerable Population Impacts in US Energy Transition. Journal of Advanced Computing Systems 5 (7), 1-17."/>
+<meta name="citation_reference" content="[63] Zhang, D., &amp; Zheng, Q. (2025). Machine Learning-Based Building Energy Consumption Prediction and Carbon Reduction Potential Assessment in US Metropolitan Areas. Journal of Industrial Engineering and Applied Science 3 (5), 27-40."/>
+<meta name="citation_reference" content="[64] Zhang, D., &amp; Wang, Y. (2025). AI-driven quality assessment and investment risk identification for carbon credit projects in developing countries. 2025 International Forum on Computing and Intelligent Systems, 76-92."/>
+<meta name="citation_reference" content="[65] Rao, G. L., Trinh, T. K., Chen, Y., Shu, M., &amp; Zheng, S. (2024). Jump Prediction in Systemically Important Financial Institutions' CDS Prices. Spectrum of Research 4 (2)."/>
+<meta name="citation_reference" content="[66] Rao, G. L., Lu, T., Yan, L., &amp; Liu, Y. (2024). A Hybrid LSTM-KNN Framework for Detecting Market Microstructure Anomalies:: Evidence from High-Frequency Jump Behaviors in Credit Default Swap Markets. Journal of Knowledge Learning and Science Technology ISSN: 2959-6386 (online …."/>
+<meta name="citation_reference" content="[67] Rao, G. L., Wang, Z., &amp; Liang, J. (2025). Reinforcement Learning for Pattern Recognition in Cross-Border Financial Transaction Anomalies: A Behavioral Economics Approach to AML. Applied and Computational Engineering 142, 116-127."/>
+<meta name="citation_reference" content="[68] Rao, G., Ju, C., &amp; Feng, Z. (2024). AI-Driven Identification of Critical Dependencies in US-China Technology Supply Chains: Implications for Economic Security Policy. Journal of Advanced Computing Systems 4 (12), 43-57."/>
+<meta name="citation_reference" content="[69] Ge, L., &amp; Rao, G. (2025). MultiStream-FinBERT: A Hybrid Deep Learning Framework for Corporate Financial Distress Prediction Integrating Accounting Metrics, Market Signals, and Textual Disclosures. Pinnacle Academic Press Proceedings Series 3, 107-122."/>
+<meta name="citation_reference" content="[70] Rao, G., Zheng, S., &amp; Guo, L. (2025). Dynamic Reinforcement Learning for Suspicious Fund Flow Detection: A Multi-layer Transaction Network Approach with Adaptive Strategy Optimization. Applied and Computational Engineering 145, 1-11."/>
+<meta name="citation_reference" content="[71] Ju, C., &amp; Rao, G. (2025). Analyzing Foreign Investment Patterns in the US Semiconductor Value Chain Using AI-Enabled Analytics: A Framework for Economic Security. Pinnacle Academic Press Proceedings Series 2, 60-74."/>
+<meta name="citation_reference" content="[72] Liu, W., Rao, G., &amp; Lian, H. (2023). Anomaly Pattern Recognition and Risk Control in High-Frequency Trading Using Reinforcement Learning. Journal of Computing Innovations and Applications 1 (2), 47-58."/>
+<meta name="citation_reference" content="[73] Wu, Z., Wang, S., Ni, C., &amp; Wu, J. (2024). Adaptive traffic signal timing optimization using deep reinforcement learning in urban networks. Artificial Intelligence and Machine Learning Review 5 (4), 55-68."/>
+<meta name="citation_reference" content="[74] Xiong, K., Wu, Z., &amp; Jia, X. (2025). Deepcontainer: a deep learning-based framework for real-time anomaly detection in cloud-native container environments. Journal of Advanced Computing Systems 5 (1), 1-17."/>
+<meta name="citation_reference" content="[75] Wu, Z., Feng, E., &amp; Zhang, Z. (2024). Temporal-Contextual Behavioral Analytics for Proactive Cloud Security Threat Detection. Academia Nexus Journal 3 (2)."/>
+<meta name="citation_reference" content="[76] Lei, Y., &amp; Wu, Z. (2025). A Real-Time Detection Framework for High-Risk Content on Short Video Platforms Based on Heterogeneous Feature Fusion. 2025 International Forum on Computing and Intelligent Systems, 93-106."/>
+<meta name="citation_reference" content="[77] Wu, Z., Zhang, Z., Zhao, Q., &amp; Yan, L. (2025). Privacy-preserving financial transaction pattern recognition: A differential privacy approach. Preprints."/>
+<meta name="citation_reference" content="[78] Zhang, Z., &amp; Wu, Z. (2023). Context-aware feature selection for user behavior analytics in zero-trust environments. Journal of Advanced Computing Systems 3 (5), 21-33."/>
+<meta name="citation_reference" content="[79] Wu, Z., Feng, Z., &amp; Dong, B. (2024). Optimal feature selection for market risk assessment: A dimensional reduction approach in quantitative finance. Journal of Computing Innovations and Applications 2 (1), 20-31."/>
+<meta name="citation_reference" content="[80] Wu, Z., Cheng, C., &amp; Zhang, C. (2025). Cloud-Enabled AI Analytics for Urban Green Space Optimization: Enhancing Microclimate Benefits in High-Density Urban Areas. 2025 International Forum on Computing and Intelligent Systems, 123-133."/>
+<meta name="citation_reference" content="[81] Li, Y., Wu, C., Li, L., Liu, Y., &amp; Zhu, J. (2021). Caption generation from road images for traffic scene modeling. IEEE Transactions on intelligent transportation systems 23 (7), 7805-7816."/>
+<meta name="citation_reference" content="[82] Li, L., Li, Y., Wu, C., Dong, H., Jiang, P., &amp; Wang, F. (2021). Detail fusion GAN: High-quality translation for unpaired images with GAN-based data augmentation. 2020 25th International Conference on Pattern Recognition (ICPR), 1731-1736."/>
+<meta name="citation_reference" content="[83] Huo, H., Li, Y., Wu, C., Wu, X., Tian, Z., &amp; Liu, Y. (2019). Semantic segmentation and scene reconstruction for traffic simulation using CNN. 2019 2nd China Symposium on Cognitive Computing and Hybrid Intelligence …."/>
+<meta name="citation_reference" content="[84] Wu, X., Li, Y., Hao, Z., Wu, C., Wang, X., &amp; Liu, Y. (2019). Image style transformation based on structure GAN. 2019 Chinese Automation Congress (CAC), 2002-2007."/>
+<meta name="citation_reference" content="[85] Wu, C., Li, Y., Li, L., Wang, L., &amp; Liu, Y. (2020). Caption Generation from Road Images for Traffic Scene Construction. 2020 IEEE Intelligent Vehicles Symposium (IV), 1271-1276."/>
+<meta name="citation_reference" content="[86] Wu, X., Li, Y., Liu, Y., Pang, S., Wang, L., Wu, C., &amp; Huo, H. (2019). Jointly detecting and retrieving vehicles from road image sequences based on CNN. 2019 IEEE Intelligent Vehicles Symposium (IV), 2530-2535."/>
+<link rel="schema.DC" href="http://purl.org/dc/elements/1.1/" />
+<meta name="DC.Creator.PersonalName" content="Jianuo Wang"/>
+<meta name="DC.Creator.PersonalName" content="Yixin Zheng"/>
+<meta name="DC.Creator.PersonalName" content="Xinyu Zhang"/>
+<meta name="DC.Date.created" scheme="ISO8601" content="2026-06-18"/>
+<meta name="DC.Date.dateSubmitted" scheme="ISO8601" content="2026-08-12"/>
+<meta name="DC.Date.issued" scheme="ISO8601" content="2026-01-01"/>
+<meta name="DC.Date.modified" scheme="ISO8601" content="2026-08-12"/>
+<meta name="DC.Description" xml:lang="en" content="Credit card fraud detection poses a canonical extreme class-imbalance problem, in which fraudulent transactions account for well under one percent of all activity. Although gradient-boosted decision trees are widely regarded as the default choice for tabular prediction, recent deep tabular architectures have been advanced as competitive alternatives, and the question of which family offers the better operational trade-off on highly imbalanced financial data remains open. This study presents a controlled empirical comparison of nine methods spanning three families—gradient boosting, deep tabular learning, and classical supervised and unsupervised baselines—on the widely used ULB credit card transaction dataset of 284,807 records with a 0.172% fraud rate. All methods are tuned under an identical search budget and assessed with metrics suited to imbalance, taking the area under the precision-recall curve as the primary criterion. Gradient-boosting methods occupy the top of the ranking, with CatBoost reaching an AUPRC of 0.8631, while the strongest deep tabular method trails by a moderate margin of 0.0284. Resampling yields limited and model-dependent benefit, aiding linear models substantially yet leaving strong learners largely unaffected. A histogram-based boosting method matches near-best detection at a fraction of the training cost of the neural alternatives. The findings give practical guidance on method and metric selection for imbalanced fraud detection."/>
+<meta name="DC.Format" scheme="IMT" content="application/pdf"/>
+<meta name="DC.Identifier" content="55"/>
+<meta name="DC.Identifier.URI" content="http://spectrumofresearch.com/index.php/sr/article/view/55"/>
+<meta name="DC.Language" scheme="ISO639-1" content="en"/>
+<meta name="DC.Rights" content="Copyright (c) 2026 Spectrum of Research"/>
+<meta name="DC.Rights" content="https://creativecommons.org/licenses/by/4.0"/>
+<meta name="DC.Source" content="Spectrum of Research"/>
+<meta name="DC.Source.Issue" content="1"/>
+<meta name="DC.Source.Volume" content="6"/>
+<meta name="DC.Source.URI" content="http://spectrumofresearch.com/index.php/sr"/>
+<meta name="DC.Subject" xml:lang="en" content="fraud detection"/>
+<meta name="DC.Subject" xml:lang="en" content="class imbalance"/>
+<meta name="DC.Subject" xml:lang="en" content="gradient boosting"/>
+<meta name="DC.Subject" xml:lang="en" content="precision-recall evaluation"/>
+<meta name="DC.Title" content="A Comparative Empirical Study of Machine Learning Methods for Credit Card Fraud Detection: Gradient Boosting, Deep Tabular Learning, and Classical Baselines Under Extreme Class Imbalance"/>
+<meta name="DC.Type" content="Text.Serial.Journal"/>
+<meta name="DC.Type.articleType" content="Articles"/>
+	<link rel="stylesheet" href="http://spectrumofresearch.com/plugins/themes/classic/resources/app.min.css?v=3.3.0.19" type="text/css" /><link rel="stylesheet" href="http://spectrumofresearch.com/index.php/sr/$$$call$$$/page/page/css?name=stylesheet" type="text/css" />
+</head>
+<body>
+<header>
+	<div class="header container-fluid">
+		<div class="upper-header row">
+			<h1 class="logo-wrapper col-md-7">
+				<a href="http://spectrumofresearch.com/index.php/sr/index" class="home-link">
+								<img class="journal-logo" src="http://spectrumofresearch.com/public/journals/1/pageHeaderLogoImage_en_US.png"
+		     alt="Logo"
+		     >
+	
+				</a>
+			</h1>
+			<div id="user-nav-wraper" class="col-md-5">
+								
+	<ul id="navigationUser" class="pkp_navigation_user nav nav-tabs">
+												<li class=" nav-item">
+					<a class="nav-link"
+					   href="http://spectrumofresearch.com/index.php/sr/user/register">Register</a>
+				</li>
+															<li class=" nav-item">
+					<a class="nav-link"
+					   href="http://spectrumofresearch.com/index.php/sr/login">Login</a>
+				</li>
+													</ul>
+
+								
+			</div>
+		</div>
+
+		
+							<div class="lower-header">
+				<ul id="nav-small" class="nav nav-tabs">
+					<li class="nav-item">
+						<a id="show-modal" class="nav-link">
+							<ion-icon name="menu"></ion-icon>
+							<span class="ion-icon-text">Menu</span>
+						</a>
+					</li>
+				</ul>
+								<div id="modal-on-small" class="nav-modal hide">
+					<div id="primary-nav-wraper">
+		                    <span id="close-small-modal">
+		                        <ion-icon name="close"></ion-icon>
+		                    </span>
+									
+	<ul id="navigationPrimary" class="pkp_navigation_primary nav nav-tabs">
+												<li class=" nav-item">
+					<a class="nav-link"
+					   href="https://spectrumofresearch.com">Home</a>
+				</li>
+																			<li class=" nav-item dropdown">
+					<a							class="nav-link dropdown-toggle locales-toogle-off"
+							href="http://spectrumofresearch.com/index.php/sr/about" role="button"
+							data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+						About
+					</a>
+					<div class="navigation-dropdown dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown">
+																					<a class=" dropdown-item"
+								   href="http://spectrumofresearch.com/index.php/sr/about">
+									About the Journal
+								</a>
+																												<a class=" dropdown-item"
+								   href="http://spectrumofresearch.com/index.php/sr/about/privacy">
+									Privacy Statement
+								</a>
+																		</div>
+				</li>
+															<li class=" nav-item">
+					<a class="nav-link"
+					   href="http://spectrumofresearch.com/index.php/sr/about/editorialTeam">Editorial Team</a>
+				</li>
+															<li class=" nav-item">
+					<a class="nav-link"
+					   href="http://spectrumofresearch.com/index.php/sr/issue/current">Current</a>
+				</li>
+															<li class=" nav-item">
+					<a class="nav-link"
+					   href="http://spectrumofresearch.com/index.php/sr/issue/archive">Archives</a>
+				</li>
+															<li class=" nav-item">
+					<a class="nav-link"
+					   href="http://spectrumofresearch.com/index.php/sr/indexing">Indexing & Archiving</a>
+				</li>
+															<li class=" nav-item">
+					<a class="nav-link"
+					   href="http://spectrumofresearch.com/index.php/sr/apc">Article Processing Charges</a>
+				</li>
+																						<li class=" nav-item">
+					<a class="nav-link"
+					   href="http://spectrumofresearch.com/index.php/sr/about/contact">Contact</a>
+				</li>
+						</ul>
+
+		
+					</div>
+				</div>
+			</div>
+			</div>
+</header>
+
+<main class="page page_article">
+	<div class="container-fluid container-page">
+
+				 
+<article class="obj_article_details">
+	<div class="article_header_wrapper">
+				
+		<div class="article_issue_credentials">
+			<a href="http://spectrumofresearch.com/index.php/sr/issue/view/19">Vol. 6 No. 1 (2026): January−June 2026</a>
+		</div>
+		<div class="article_section_title">
+			Articles
+		</div>
+		<div class="row">
+			<div class="col-md-8">
+
+								<h1 class="page_title article-full-title">
+					A Comparative Empirical Study of Machine Learning Methods for Credit Card Fraud Detection: Gradient Boosting, Deep Tabular Learning, and Classical Baselines Under Extreme Class Imbalance
+				</h1>
+
+
+			</div>
+
+			<div class="col-md-4">
+
+													<div class="item galleys">
+													
+	
+							
+
+<a class="btn galley-link obj_galley_link pdf" href="http://spectrumofresearch.com/index.php/sr/article/view/55/55" >
+
+		
+	View PDF
+
+	</a>
+											</div>
+								
+			</div>
+
+			<div class="col-md-12">
+
+													<div class="authors_info">
+						<ul class="entry_authors_list">
+							<li class="entry_author_block"><span class="name_wrapper">Jianuo Wang</span><span class="author-delimiter">, </span></li><li class="entry_author_block"><span class="name_wrapper">Yixin Zheng</span><span class="author-delimiter">, </span></li><li class="entry_author_block"><span class="name_wrapper">Xinyu Zhang</span></li>						</ul>
+					</div>
+					<div class="additional-authors-info">
+													<a class="more-authors-info-button" id="collapseButton" data-toggle="collapse" href="#authorInfoCollapse" role="button" aria-expanded="false" aria-controls="authorInfoCollapse">
+								<ion-icon name="add" class="ion_icon" id="more-authors-data-symbol"></ion-icon>
+								<ion-icon name="remove" class="ion_icon hide" id="less-authors-data-symbol"></ion-icon>
+								<span class="ion-icon-text">more info</span>
+							</a>
+												<div class="collapse" id="authorInfoCollapse">
+															<div class="additional-author-block">
+																			<span class="additional-author-name">Jianuo Wang</span>
+																												<br/>
+										<span class="additional-author-affiliation">Electrical and Computer Engineering, University of Michigan, Ann Arbor, MI, USA</span>
+																										</div>
+															<div class="additional-author-block">
+																			<span class="additional-author-name">Yixin Zheng</span>
+																												<br/>
+										<span class="additional-author-affiliation">Information Science, University of Michigan, Ann Arbor, MI, USA</span>
+																										</div>
+															<div class="additional-author-block">
+																			<span class="additional-author-name">Xinyu Zhang</span>
+																												<br/>
+										<span class="additional-author-affiliation">Applied Computing, University of Toronto, Toronto, ON, Canada</span>
+																										</div>
+													</div>
+					</div>
+							</div>
+		</div>
+	</div>
+
+	<div class="row article_main_data" id="articleMainData">
+		<div class="main_entry col-md-4" id="mainEntry" >
+
+						
+																					
+			
+						        		<p>
+          			Published
+          			          			            			2026-06-18
+					          			        		</p>
+
+        		      		
+												<div class="item keywords">
+				<h3>Keywords</h3><ul class="keywords_value"><li class="keyword_item"><span>fraud detection</span><span class="keyword-delimeter">,</span></li><li class="keyword_item"><span>class imbalance</span><span class="keyword-delimeter">,</span></li><li class="keyword_item"><span>gradient boosting</span><span class="keyword-delimeter">,</span></li><li class="keyword_item"><span>precision-recall evaluation</span></li></ul>
+			</div>
+			
+
+										<div class="item citation">
+					<div class="sub_item citation_display">
+						<h3>
+							How to Cite
+						</h3>
+						<div class="citation_format_value">
+							<div id="citationOutput" role="region" aria-live="polite">
+								<div class="csl-bib-body">
+  <div class="csl-entry">Wang, J., Zheng, Y., &#38; Zhang, X. (2026). A Comparative Empirical Study of Machine Learning Methods for Credit Card Fraud Detection: Gradient Boosting, Deep Tabular Learning, and Classical Baselines Under Extreme Class Imbalance. <i>Spectrum of Research</i>, <i>6</i>(1). Retrieved from http://spectrumofresearch.com/index.php/sr/article/view/55</div>
+</div>
+							</div>
+							<div class="citation_formats dropdown">
+								<button class="btn btn-primary" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true"
+								        aria-expanded="false">
+									More Citation Formats
+								</button>
+								<div class="dropdown-menu" aria-labelledby="dropdownMenuButton" id="dropdown-cit">
+																			<a
+												class="dropdown-cite-link dropdown-item"
+												aria-controls="citationOutput"
+												href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/acm-sig-proceedings?submissionId=55&amp;publicationId=55"
+												data-load-citation
+												data-json-href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/acm-sig-proceedings?submissionId=55&amp;publicationId=55&amp;return=json"
+										>
+											ACM
+										</a>
+																			<a
+												class="dropdown-cite-link dropdown-item"
+												aria-controls="citationOutput"
+												href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/acs-nano?submissionId=55&amp;publicationId=55"
+												data-load-citation
+												data-json-href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/acs-nano?submissionId=55&amp;publicationId=55&amp;return=json"
+										>
+											ACS
+										</a>
+																			<a
+												class="dropdown-cite-link dropdown-item"
+												aria-controls="citationOutput"
+												href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/apa?submissionId=55&amp;publicationId=55"
+												data-load-citation
+												data-json-href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/apa?submissionId=55&amp;publicationId=55&amp;return=json"
+										>
+											APA
+										</a>
+																			<a
+												class="dropdown-cite-link dropdown-item"
+												aria-controls="citationOutput"
+												href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/associacao-brasileira-de-normas-tecnicas?submissionId=55&amp;publicationId=55"
+												data-load-citation
+												data-json-href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/associacao-brasileira-de-normas-tecnicas?submissionId=55&amp;publicationId=55&amp;return=json"
+										>
+											ABNT
+										</a>
+																			<a
+												class="dropdown-cite-link dropdown-item"
+												aria-controls="citationOutput"
+												href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/chicago-author-date?submissionId=55&amp;publicationId=55"
+												data-load-citation
+												data-json-href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/chicago-author-date?submissionId=55&amp;publicationId=55&amp;return=json"
+										>
+											Chicago
+										</a>
+																			<a
+												class="dropdown-cite-link dropdown-item"
+												aria-controls="citationOutput"
+												href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/harvard-cite-them-right?submissionId=55&amp;publicationId=55"
+												data-load-citation
+												data-json-href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/harvard-cite-them-right?submissionId=55&amp;publicationId=55&amp;return=json"
+										>
+											Harvard
+										</a>
+																			<a
+												class="dropdown-cite-link dropdown-item"
+												aria-controls="citationOutput"
+												href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/ieee?submissionId=55&amp;publicationId=55"
+												data-load-citation
+												data-json-href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/ieee?submissionId=55&amp;publicationId=55&amp;return=json"
+										>
+											IEEE
+										</a>
+																			<a
+												class="dropdown-cite-link dropdown-item"
+												aria-controls="citationOutput"
+												href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/modern-language-association?submissionId=55&amp;publicationId=55"
+												data-load-citation
+												data-json-href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/modern-language-association?submissionId=55&amp;publicationId=55&amp;return=json"
+										>
+											MLA
+										</a>
+																			<a
+												class="dropdown-cite-link dropdown-item"
+												aria-controls="citationOutput"
+												href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/turabian-fullnote-bibliography?submissionId=55&amp;publicationId=55"
+												data-load-citation
+												data-json-href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/turabian-fullnote-bibliography?submissionId=55&amp;publicationId=55&amp;return=json"
+										>
+											Turabian
+										</a>
+																			<a
+												class="dropdown-cite-link dropdown-item"
+												aria-controls="citationOutput"
+												href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/vancouver?submissionId=55&amp;publicationId=55"
+												data-load-citation
+												data-json-href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/get/vancouver?submissionId=55&amp;publicationId=55&amp;return=json"
+										>
+											Vancouver
+										</a>
+																												<div class="dropdown-divider"></div>
+										<h4 class="download-cite">
+											Download Citation
+										</h4>
+																					<a class="dropdown-item"
+											   href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/download/ris?submissionId=55&amp;publicationId=55">
+												<span class="fa fa-download"></span>
+												Endnote/Zotero/Mendeley (RIS)
+											</a>
+																					<a class="dropdown-item"
+											   href="http://spectrumofresearch.com/index.php/sr/citationstylelanguage/download/bibtex?submissionId=55&amp;publicationId=55">
+												<span class="fa fa-download"></span>
+												BibTeX
+											</a>
+																											</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			
+																		
+							<div class="item copyright">
+																										<p>Copyright (c) 2026 Spectrum of Research</p>
+														<a rel="license" href="https://creativecommons.org/licenses/by/4.0/"><img alt="Creative Commons License" src="//i.creativecommons.org/l/by/4.0/88x31.png" /></a><p>This work is licensed under a <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International License</a>.</p>
+																									</div>
+			
+			
+
+		</div><!-- .main_entry -->
+
+		<div class="article_abstract_block col-md-8" id="articleAbstractBlock">
+
+										<div class="abstract">
+					<h2>Abstract</h2>
+					<p>Credit card fraud detection poses a canonical extreme class-imbalance problem, in which fraudulent transactions account for well under one percent of all activity. Although gradient-boosted decision trees are widely regarded as the default choice for tabular prediction, recent deep tabular architectures have been advanced as competitive alternatives, and the question of which family offers the better operational trade-off on highly imbalanced financial data remains open. This study presents a controlled empirical comparison of nine methods spanning three families—gradient boosting, deep tabular learning, and classical supervised and unsupervised baselines—on the widely used ULB credit card transaction dataset of 284,807 records with a 0.172% fraud rate. All methods are tuned under an identical search budget and assessed with metrics suited to imbalance, taking the area under the precision-recall curve as the primary criterion. Gradient-boosting methods occupy the top of the ranking, with CatBoost reaching an AUPRC of 0.8631, while the strongest deep tabular method trails by a moderate margin of 0.0284. Resampling yields limited and model-dependent benefit, aiding linear models substantially yet leaving strong learners largely unaffected. A histogram-based boosting method matches near-best detection at a fraction of the training cost of the neural alternatives. The findings give practical guidance on method and metric selection for imbalanced fraud detection.</p>
+				</div>
+			
+						<div class="for-mobile-view">
+									<div class="item galleys">
+													
+	
+							
+
+<a class="btn galley-link obj_galley_link pdf" href="http://spectrumofresearch.com/index.php/sr/article/view/55/55" >
+
+		
+	View PDF
+
+	</a>
+											</div>
+											</div>
+
+			
+
+										<div class="item references">
+					<h3 class="label">
+						References
+					</h3>
+											<ol class="references-list">
+															<li>Li, Y., &amp; Zhang, S. (2025). Machine Learning-Based Credit Risk Early Warning System for Small and Medium-Sized Financial Institutions: An Ensemble Learning Approach with Interpretable Risk Indicators. Journal of Science, Innovation &amp; Social Impact, 1(1), 372-383. </li>
+															<li>Cao, H. (2024). Detecting Fraudulent Click Patterns in Mobile In-App Browsers: A Multi-dimensional Behavioral Analysis Approach. Artificial Intelligence and Machine Learning Review, 5(2), 130-142. </li>
+															<li>Dal Pozzolo, A., Caelen, O., Johnson, R. A., &amp; Bontempi, G. (2015). Calibrating probability with undersampling for unbalanced classification. In 2015 IEEE Symposium Series on Computational Intelligence (SSCI) (pp. 159–166). IEEE. </li>
+															<li>He, H., &amp; Garcia, E. A. (2009). Learning from imbalanced data. IEEE Transactions on Knowledge and Data Engineering, 21(9), 1263–1284. </li>
+															<li>Chen, Y. (2026). Multi-Dimensional Training Data Bias Detection and Fairness-Aware Augmentation for Equitable AI-Assisted Medical Imaging Diagnosis. Journal of Sustainability, Policy, and Practice, 2(4), 1-15. </li>
+															<li>Chen, Y., &amp; Lai, J. (2026). Multi-Metric Trustworthiness Evaluation of AI-Assisted Medical Imaging Diagnosis: Integrating Confidence Calibration and Distribution Shift Detection. Journal of Global Engineering Review, 4(1), 113-126. </li>
+															<li>Shwartz-Ziv, R., &amp; Armon, A. (2022). Tabular data: Deep learning is not all you need. Information Fusion, 81, 84–90. </li>
+															<li>Peng, Y., &amp; Gao, S. (2026). An Empirical Comparison of XGBoost and LightGBM for Capital Expenditure Deviation Prediction in US FERC-Regulated Rate-Base Transmission Projects. Journal of Sustainability, Policy, and Practice, 2(4), 90-102. </li>
+															<li>Li, Y., &amp; Ling, Z. (2026). Real-Time Multi-Risk Early Warning for Community Banks: An Application of Ensemble Anomaly Detection and Explainable Artificial Intelligence. Journal of Advanced Computing Systems, 6(2), 15-27. </li>
+															<li>Li, Y. (2026). Enhancing Financial Compliance Transparency through Automated Data Governance and Intelligent Risk Reporting. Journal of Science, Innovation &amp; Social Impact, 2(1), 299-313. </li>
+															<li>Hu, J., Wang, X., &amp; Lai, J. (2026). Benchmarking Learned Cardinality Estimation Techniques for Analytical Query Processing in Data Warehouses. Journal of Computer Technology and Applied Mathematics, 3(3), 1-8. </li>
+															<li>Shang, W., Zhao, F., &amp; Liu, M. (2026). A Comparative Study of Spatiotemporal Clustering and Classification Approaches for Security Incident Risk Assessment in UN Peacekeeping Operations. Journal of Sustainability, Policy, and Practice, 2(3), 1-11. </li>
+															<li>Wu, C., Guan, H., &amp; Weng, H. (2024). Forecasting Hospital Resource Demand Using Gradient Boosting: An Operational Analytics Approach for Bed Allocation and Patient Flow Management. Journal of Computing Innovations and Applications, 2(1), 74-85. </li>
+															<li>Shang, W., Xu, W., &amp; Zhou, Y. (2026). Feature Weight Optimization in Machine Learning Classifiers for Conflict Escalation Early Warning: Evidence from Diplomatic Signals and News Text. Journal of Sustainability, Policy, and Practice, 2(3), 26-37. </li>
+															<li>Cao, H., Hu, J., &amp; Luo, C. (2025). Behavioural Feature Analysis for Anomalous Click Detection in Mobile Advertising Environments: Toward In-App Browser-Specific Detection. Journal of Computing Innovations and Applications, 3(2), 96-105. </li>
+															<li>Cao, H. (2026). An Empirical Analysis of Click Temporal Features for Automated Ad Fraud Detection in Mobile In-App Browser Environments. Journal of Sustainability, Policy, and Practice, 2(4), 142-153. </li>
+															<li>Chen, T., &amp; Guestrin, C. (2016). XGBoost: A scalable tree boosting system. In Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (pp. 785–794). ACM. </li>
+															<li>Cao, H. (2024). Privacy-Preserving Click Pattern Anomaly Detection for Mobile In-App Browser Advertising Fraud. Journal of Computing Innovations and Applications, 2(2), 151-161. </li>
+															<li>Breiman, L. (2001). Random forests. Machine Learning, 45(1), 5–32. </li>
+															<li>Wei, C., &amp; Wu, C. (2024). Credit Risk Transmission Mechanism and Prevention Strategies in Supply Chain Finance: A Core Enterprise Perspective. Artificial Intelligence and Machine Learning Review, 5(2), 101-115. </li>
+															<li>Wu, C., &amp; Pan, Z. (2024). An Integrated Graph Neural Network and Reinforcement Learning Framework for Intelligent Drug Discovery. Journal of Advanced Computing Systems, 4(6), 19-29. </li>
+															<li>Chen, Y., &amp; Hu, J. (2026). Graph Neural Network-Based Cascading Disruption Path Identification in Multi-Tier Rare Earth Processing Networks. Journal of Global Engineering Review, 4(1), 99-112. </li>
+															<li>Arik, S. Ö., &amp; Pfister, T. (2021). TabNet: Attentive interpretable tabular learning. Proceedings of the AAAI Conference on Artificial Intelligence, 35(8), 6679–6687. </li>
+															<li>Li, Y., Zhao, F., &amp; Hu, J. (2026). Identifying Cross-Market Risk Contagion Amplifiers via Graph Attention Networks: Empirical Evidence from US Financial Stress Periods. Journal of Computing Innovations and Applications, 4(1), 164-175. </li>
+															<li>Chen, Y. (2024). Explainable Attack Path Reasoning for Industrial Control Network Security Based on Knowledge Graphs. Journal of Computing Innovations and Applications, 2(1), 128-139. </li>
+															<li>]Gorishniy, Y., Rubachev, I., Khrulkov, V., &amp; Babenko, A. (2021). Revisiting deep learning models for tabular data. In Advances in Neural Information Processing Systems 34 (NeurIPS 2021) (pp. 18932–18943). </li>
+															<li>Li, Y., &amp; Fu, X. (2026). Comparative Evaluation of Graph Neural Networks for Cross-Market Risk Contagion Path Identification in Multi-Layer Financial Networks. Journal of Sustainability, Policy, and Practice, 2(3), 1-14. </li>
+															<li>Chen, Y., &amp; Tang, T. (2026). Evaluating Prompt Engineering Strategies for Few-Shot Cyber Threat Intelligence Entity and Relation Extraction from Multi-Source Reports. Journal of Science, Innovation &amp; Social Impact, 2(2), 153-164. </li>
+															<li>Borisov, V., Leemann, T., Seßler, K., Haug, J., Pawelczyk, M., &amp; Kasneci, G. (2024). Deep neural networks and tabular data: A survey. IEEE Transactions on Neural Networks and Learning Systems, 35(6), 7499–7519. </li>
+															<li>Li, Y., Zhang, X., &amp; Hao, C. (2026). Graph Neural Network-Based Cross-Market Risk Contagion Analysis between US Equity Sectors and Treasury Yields during the 2023 Regional Banking Stress. Journal of Sustainability, Policy, and Practice, 2(4), 154-168. </li>
+															<li>Wen, S., &amp; Tang, T. (2025). A Comparative Evaluation of URL-Sharing, Content Similarity, and Temporal Synchronicity Signals for Detecting Coordinated Inauthentic Behavior in Multilingual Political Discourse. Journal of Global Engineering Review, 3(2), 69-78. </li>
+															<li>Hu, J., &amp; Long, X. (2024). Graph Learning-Based Behavioral Detection for Software Supply Chain Attacks. Journal of Advanced Computing Systems, 4(4), 49-60. </li>
+															<li>Cao, H., &amp; Liu, M. (2026). Empirical Evaluation of Constraint Discovery Techniques for Business Logic Consistency Verification in Payroll Data Migration. Journal of Sustainability, Policy, and Practice, 2(3), 92-103. </li>
+															<li>Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., &amp; Liu, T.-Y. (2017). LightGBM: A highly efficient gradient boosting decision tree. In Advances in Neural Information Processing Systems 30 (NeurIPS 2017) (pp. 3146–3154). </li>
+															<li>Prokhorenkova, L., Gusev, G., Vorobev, A., Dorogush, A. V., &amp; Gulin, A. (2018). CatBoost: Unbiased boosting with categorical features. In Advances in Neural Information Processing Systems 31 (NeurIPS 2018) (pp. 6638–6648). </li>
+															<li>Grinsztajn, L., Oyallon, E., &amp; Varoquaux, G. (2022). Why do tree-based models still outperform deep learning on typical tabular data? In Advances in Neural Information Processing Systems 35 (NeurIPS 2022), Datasets and Benchmarks Track. </li>
+															<li>Long, L., &amp; Hu, J. (2026). Multi-Objective Particle Swarm Optimization for Site Selection and Policy Subsidy Maximization of Foreign Renewable Energy Enterprises in the United States. Artificial Intelligence and Machine Learning Review, 7(2), 54-69. </li>
+															<li>Liu, F. T., Ting, K. M., &amp; Zhou, Z.-H. (2008). Isolation forest. In 2008 Eighth IEEE International Conference on Data Mining (pp. 413–422). IEEE. </li>
+															<li>Cao, H., &amp; Shi, W. (2026). Statistical Anomaly Detection Approach for Field Mapping Validation in Enterprise Payroll Data Migration. Journal of Computing Innovations and Applications, 4(1), 137-153. </li>
+															<li>Long, X., Hu, J., &amp; Ling, Z. (2026). A Comparative Analysis of Telemetry-Driven Anomaly Detection Approaches for Dual-Purpose Operational and Security Optimization in Edge Computing Infrastructure. Journal of Computing Innovations and Applications, 4(1), 79-88. </li>
+															<li>Cao, H., &amp; Long, L. (2026). Empirical Evaluation of Multi-Source Monitoring Signal Effectiveness and Lead Time for Performance Degradation Prediction in Kubernetes-Based Microservices. Journal of Advanced Computing Systems, 6(4), 15-26. </li>
+															<li>Li, Y., &amp; Long, L. (2026). Lightweight AI-Driven Stress Testing for Small and Medium Financial Institutions: A Variational Autoencoder Approach with Extreme Value Theory for Macroeconomic Scenario Generation. Artificial Intelligence and Machine Learning Review, 7(1), 108-119. </li>
+															<li>] Chawla, N. V., Bowyer, K. W., Hall, L. O., &amp; Kegelmeyer, W. P. (2002). SMOTE: Synthetic minority over-sampling technique. Journal of Artificial Intelligence Research, 16, 321–357. </li>
+															<li>Davis, J., &amp; Goadrich, M. (2006). The relationship between precision-recall and ROC curves. In Proceedings of the 23rd International Conference on Machine Learning (pp. 233–240). ACM. </li>
+															<li>Chen, Y., &amp; Chen, Z. (2025). Multi-Objective Deep Reinforcement Learning for Carbon-Aware Spatiotemporal Workload Scheduling in Geo-Distributed Data Centers. Journal of Advanced Computing Systems, 5(10), 18-30. </li>
+															<li>Chen, Y., Chen, Z., &amp; Zou, D. (2025). CarbonShift: Harnessing Grid Carbon Variability for Geo-Distributed Workload Scheduling. Artificial Intelligence and Machine Learning Review, 6(4), 18-31. </li>
+															<li>Lundberg, S. M., &amp; Lee, S.-I. (2017). A unified approach to interpreting model predictions. In Advances in Neural Information Processing Systems 30 (NeurIPS 2017) (pp. 4765–4774). </li>
+															<li>Pang, G., Shen, C., Cao, L., &amp; van den Hengel, A. (2021). Deep learning for anomaly detection: A review. ACM Computing Surveys, 54(2), Article 38. </li>
+															<li>[49] Kang, A., Li, Z., &amp; Meng, S. (2023). AI-Enhanced Risk Identification and Intelligence Sharing Framework for Anti-Money Laundering in Cross-Border Income Swap Transactions. Journal of Advanced Computing Systems 3 (5), 34-47. </li>
+															<li>[50] Kang, A., Zhang, K., &amp; Chen, Y. (2025). AI-Assisted Analysis of Policy Communication during Economic Crises: Correlations with Market Confidence and Recovery Outcomes. Pinnacle Academic Press Proceedings Series 3, 159-173. </li>
+															<li>[51] Kang, A., Xin, J., &amp; Ma, X. (2024). Anomalous cross-border capital flow patterns and their implications for national economic security: An empirical analysis. Journal of Advanced Computing Systems 4 (5), 42-54. </li>
+															<li>[52] Kang, A., &amp; Ma, X. (2025). AI-Based Pattern Recognition and Characteristic Analysis of Cross-Border Money Laundering Behaviors in Digital Currency Transactions. Pinnacle Academic Press Proceedings Series 5, 1-19. </li>
+															<li>[53] Kang, A., &amp; Yu, K. (2025). The Impact of Financial Data Visualization Techniques on Enhancing Budget Transparency in Local Government Decision-Making. Spectrum of Research 5 (2). </li>
+															<li>[54] Wang, Z., &amp; Kang, A. (2025). FTAFO: A Federated Transparent Adaptive Financial Optimizer for Reducing Third-Party Dependencies in Workflow Management. Journal of Science, Innovation &amp; Social Impact 1 (1), 329-339. </li>
+															<li>[55] Kang, A., Li, C., &amp; Meng, S. (2025). The Impact of Government Budget Data Visualization on Public Financial Literacy and Civic Engagement. Journal of Economic Theory and Business Management 2 (4), 1-16. </li>
+															<li>[56] Kang, A., Min, S., &amp; Yuan, D. (2024). Comparative Analysis of Foreign Exchange Market Shock Transmission and Recovery Resilience Among Major Economies Under Geopolitical Conflicts: Evidence from the Russia-Ukraine…. Journal of Computing Innovations and Applications 2 (1), 46-61. </li>
+															<li>[57] Trinh, T. K., &amp; Zhang, D. (2024). Algorithmic fairness in financial decision-making: Detection and mitigation of bias in credit scoring applications. Journal of Advanced Computing Systems 4 (2), 36-49. </li>
+															<li>[58] Zhang, D., &amp; Ma, X. (2025). Machine Learning-Based Credit Risk Assessment for Green Bonds: Climate Factor Integration and Default Prediction Analysis. Journal of Sustainability, Policy, and Practice 1 (2), 121-135. </li>
+															<li>[59] Yuan, D., &amp; Zhang, D. (2025). APAC-sensitive anomaly detection: Culturally-aware AI models for enhanced AML in US securities trading. 2025 International Conference on Computer, AI, Systems and Automation, 108-121. </li>
+															<li>[60] Dong, B., Zhang, D., &amp; Xin, J. (2024). Deep reinforcement learning for optimizing order book imbalance-based high-frequency trading strategies. Journal of Computing Innovations and Applications 2 (2), 33-43. </li>
+															<li>[61] Zhang, D., &amp; Feng, E. (2024). Quantitative Assessment of Regional Carbon Neutrality Policy Synergies Based on Deep Learning. Journal of Advanced Computing Systems 4 (10), 38-54. </li>
+															<li>[62] Zhang, D., &amp; Zhang, F. (2025). AI-Assisted Identification and Equity Assessment of Vulnerable Population Impacts in US Energy Transition. Journal of Advanced Computing Systems 5 (7), 1-17. </li>
+															<li>[63] Zhang, D., &amp; Zheng, Q. (2025). Machine Learning-Based Building Energy Consumption Prediction and Carbon Reduction Potential Assessment in US Metropolitan Areas. Journal of Industrial Engineering and Applied Science 3 (5), 27-40. </li>
+															<li>[64] Zhang, D., &amp; Wang, Y. (2025). AI-driven quality assessment and investment risk identification for carbon credit projects in developing countries. 2025 International Forum on Computing and Intelligent Systems, 76-92. </li>
+															<li>[65] Rao, G. L., Trinh, T. K., Chen, Y., Shu, M., &amp; Zheng, S. (2024). Jump Prediction in Systemically Important Financial Institutions' CDS Prices. Spectrum of Research 4 (2). </li>
+															<li>[66] Rao, G. L., Lu, T., Yan, L., &amp; Liu, Y. (2024). A Hybrid LSTM-KNN Framework for Detecting Market Microstructure Anomalies:: Evidence from High-Frequency Jump Behaviors in Credit Default Swap Markets. Journal of Knowledge Learning and Science Technology ISSN: 2959-6386 (online …. </li>
+															<li>[67] Rao, G. L., Wang, Z., &amp; Liang, J. (2025). Reinforcement Learning for Pattern Recognition in Cross-Border Financial Transaction Anomalies: A Behavioral Economics Approach to AML. Applied and Computational Engineering 142, 116-127. </li>
+															<li>[68] Rao, G., Ju, C., &amp; Feng, Z. (2024). AI-Driven Identification of Critical Dependencies in US-China Technology Supply Chains: Implications for Economic Security Policy. Journal of Advanced Computing Systems 4 (12), 43-57. </li>
+															<li>[69] Ge, L., &amp; Rao, G. (2025). MultiStream-FinBERT: A Hybrid Deep Learning Framework for Corporate Financial Distress Prediction Integrating Accounting Metrics, Market Signals, and Textual Disclosures. Pinnacle Academic Press Proceedings Series 3, 107-122. </li>
+															<li>[70] Rao, G., Zheng, S., &amp; Guo, L. (2025). Dynamic Reinforcement Learning for Suspicious Fund Flow Detection: A Multi-layer Transaction Network Approach with Adaptive Strategy Optimization. Applied and Computational Engineering 145, 1-11. </li>
+															<li>[71] Ju, C., &amp; Rao, G. (2025). Analyzing Foreign Investment Patterns in the US Semiconductor Value Chain Using AI-Enabled Analytics: A Framework for Economic Security. Pinnacle Academic Press Proceedings Series 2, 60-74. </li>
+															<li>[72] Liu, W., Rao, G., &amp; Lian, H. (2023). Anomaly Pattern Recognition and Risk Control in High-Frequency Trading Using Reinforcement Learning. Journal of Computing Innovations and Applications 1 (2), 47-58. </li>
+															<li>[73] Wu, Z., Wang, S., Ni, C., &amp; Wu, J. (2024). Adaptive traffic signal timing optimization using deep reinforcement learning in urban networks. Artificial Intelligence and Machine Learning Review 5 (4), 55-68. </li>
+															<li>[74] Xiong, K., Wu, Z., &amp; Jia, X. (2025). Deepcontainer: a deep learning-based framework for real-time anomaly detection in cloud-native container environments. Journal of Advanced Computing Systems 5 (1), 1-17. </li>
+															<li>[75] Wu, Z., Feng, E., &amp; Zhang, Z. (2024). Temporal-Contextual Behavioral Analytics for Proactive Cloud Security Threat Detection. Academia Nexus Journal 3 (2). </li>
+															<li>[76] Lei, Y., &amp; Wu, Z. (2025). A Real-Time Detection Framework for High-Risk Content on Short Video Platforms Based on Heterogeneous Feature Fusion. 2025 International Forum on Computing and Intelligent Systems, 93-106. </li>
+															<li>[77] Wu, Z., Zhang, Z., Zhao, Q., &amp; Yan, L. (2025). Privacy-preserving financial transaction pattern recognition: A differential privacy approach. Preprints. </li>
+															<li>[78] Zhang, Z., &amp; Wu, Z. (2023). Context-aware feature selection for user behavior analytics in zero-trust environments. Journal of Advanced Computing Systems 3 (5), 21-33. </li>
+															<li>[79] Wu, Z., Feng, Z., &amp; Dong, B. (2024). Optimal feature selection for market risk assessment: A dimensional reduction approach in quantitative finance. Journal of Computing Innovations and Applications 2 (1), 20-31. </li>
+															<li>[80] Wu, Z., Cheng, C., &amp; Zhang, C. (2025). Cloud-Enabled AI Analytics for Urban Green Space Optimization: Enhancing Microclimate Benefits in High-Density Urban Areas. 2025 International Forum on Computing and Intelligent Systems, 123-133. </li>
+															<li>[81] Li, Y., Wu, C., Li, L., Liu, Y., &amp; Zhu, J. (2021). Caption generation from road images for traffic scene modeling. IEEE Transactions on intelligent transportation systems 23 (7), 7805-7816. </li>
+															<li>[82] Li, L., Li, Y., Wu, C., Dong, H., Jiang, P., &amp; Wang, F. (2021). Detail fusion GAN: High-quality translation for unpaired images with GAN-based data augmentation. 2020 25th International Conference on Pattern Recognition (ICPR), 1731-1736. </li>
+															<li>[83] Huo, H., Li, Y., Wu, C., Wu, X., Tian, Z., &amp; Liu, Y. (2019). Semantic segmentation and scene reconstruction for traffic simulation using CNN. 2019 2nd China Symposium on Cognitive Computing and Hybrid Intelligence …. </li>
+															<li>[84] Wu, X., Li, Y., Hao, Z., Wu, C., Wang, X., &amp; Liu, Y. (2019). Image style transformation based on structure GAN. 2019 Chinese Automation Congress (CAC), 2002-2007. </li>
+															<li>[85] Wu, C., Li, Y., Li, L., Wang, L., &amp; Liu, Y. (2020). Caption Generation from Road Images for Traffic Scene Construction. 2020 IEEE Intelligent Vehicles Symposium (IV), 1271-1276. </li>
+															<li>[86] Wu, X., Li, Y., Liu, Y., Pang, S., Wang, L., Wu, C., &amp; Huo, H. (2019). Jointly detecting and retrieving vehicles from road image sequences based on CNN. 2019 IEEE Intelligent Vehicles Symposium (IV), 2530-2535. </li>
+													</ol>
+									</div>
+			
+		</div><!-- .article_abstract_block -->
+	</div><!-- .row -->
+
+</article>
+
+		<div class="footer-hook-block">
+			
+		</div>
+	</div>
+
+</main><!-- .page -->
+
+<footer class="site-footer">
+	<div class="container-fluid container-footer">
+					<div class="sidebar_wrapper" role="complementary">
+				<div class="pkp_block block_make_submission">
+	<h2 class="pkp_screen_reader">
+		Make a Submission
+	</h2>
+
+	<div class="content">
+		<a class="block_make_submission_link" href="http://spectrumofresearch.com/index.php/sr/about/submissions">
+			Make a Submission
+		</a>
+	</div>
+</div>
+	<div class="pkp_block block_information">
+		<span class="title">Information</span>
+		<div class="content">
+			<ul>
+									<li>
+						<a href="http://spectrumofresearch.com/index.php/sr/information/readers">
+							For Readers
+						</a>
+					</li>
+													<li>
+						<a href="http://spectrumofresearch.com/index.php/sr/information/authors">
+							For Authors
+						</a>
+					</li>
+													<li>
+						<a href="http://spectrumofresearch.com/index.php/sr/information/librarians">
+							For Librarians
+						</a>
+					</li>
+							</ul>
+		</div>
+	</div>
+
+			</div>
+				<div class="additional-footer-info">
+							<div class="user-page-footer">
+					<p>Spectrum of Research © All rights reserved</p>
+<p>All content is under CC BY 4.0 DEED - Attribution 4.0 International</p>
+<p><img src="https://ijstindex.com/public/site/images/ijst_admin/downloadsmall-4f59d2c87be1d276a68d1d703dea5a86.png" alt="" width="86" height="30" /></p>
+				</div>
+						<div class="pkpbrand-wrapper" role="complementary">
+				<a href="http://spectrumofresearch.com/index.php/sr/about/aboutThisPublishingSystem">
+					<img class="footer-brand-image" alt="More information about the publishing system, Platform and Workflow by OJS/PKP." src="http://spectrumofresearch.com/templates/images/ojs_brand.png">
+				</a>
+			</div>
+		</div>
+	</div>
+</footer>
+
+<script src="http://spectrumofresearch.com/plugins/themes/classic/resources/app.min.js?v=3.3.0.19" type="text/javascript"></script><script src="http://spectrumofresearch.com/plugins/themes/classic/resources/ionicons.js?v=3.3.0.19" type="text/javascript"></script><script src="http://spectrumofresearch.com/plugins/generic/citationStyleLanguage/js/articleCitation.js?v=3.3.0.19" type="text/javascript"></script>
+
+
+
+</body>
+</html>

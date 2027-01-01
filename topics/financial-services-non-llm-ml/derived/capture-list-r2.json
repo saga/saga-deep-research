@@ -1,0 +1,14 @@
+[
+  {"url": "https://arxiv.org/abs/2605.10896", "output": "raw/sources/S17-V4FinBench.abs.html"},
+  {"url": "https://researchbriefs.org/articles/specialized-ai-models-outperform-broader-ones-at-spotting-company-distress", "output": "raw/sources/S58-SpecializedAIDistress.html"},
+  {"url": "https://link.springer.com/article/10.1007/s43926-026-00346-2", "output": "raw/sources/S28-LightFraud.html"},
+  {"url": "https://www.sciencedirect.com/science/article/pii/S0927538X25002136", "output": "raw/sources/S59-TonkinDRLExecution.html"},
+  {"url": "https://www.arxiv.org/pdf/2511.07434", "output": "raw/sources/S60-RLExec.pdf"},
+  {"url": "https://aaltodoc.aalto.fi/bitstreams/a452b13d-30d1-4b2c-9600-d9ff80255040/download", "output": "raw/sources/S61-AaltoDDQN.pdf"},
+  {"url": "http://spectrumofresearch.com/index.php/sr/article/view/55", "output": "raw/sources/S62-FraudComparative.html"},
+  {"url": "https://thescipub.com/pdf/jcssp.2026.1912.1922.pdf", "output": "raw/sources/S63-BankingFraudComparative.pdf"},
+  {"url": "https://icml.cc/virtual/2026/71470", "output": "raw/sources/S64-SimGuard.html"},
+  {"url": "https://arxiv.org/abs/2205.15508", "output": "raw/sources/S65-BWGNN.abs.html"},
+  {"url": "https://unitesi.unive.it/handle/20.500.14247/28294", "output": "raw/sources/S66-UniveDRLPortfolio.html"},
+  {"url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj", "output": "raw/sources/S67-EUAIAct-EURLex.html"}
+]

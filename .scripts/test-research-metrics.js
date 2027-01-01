@@ -120,3 +120,33 @@ test("来源与 Claim 指标区分原始捕获、摘要/摘录、模型转录和
   assert.equal(claimResult.evidenceDepth.claimsWithMultiplePublishers, 1);
   assert.equal(claimResult.evidenceDepth.claimDetails.find(item => item.claimId === "C01").distinctPublisherOrDomainCount, 2);
 });
+
+test("同源组按组去重计算独立来源数", () => {
+  const index = [
+    "| ID | 标题 | 发布者 | 日期 | 类型 | 方向 | 状态 | 归档状态 | 内容表示 | 原始内容路径 | URL | 同源组 |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    "| S01 | 论文甲 | 机构甲 | 2026-12-01 | 论文 | C1 | 已核对 | complete | http_raw_bytes | raw/s01.html | https://a.example/paper | G1 |",
+    "| S02 | 论文乙 | 机构甲 | 2026-12-02 | 论文 | C1 | 已核对 | complete | http_raw_bytes | raw/s02.html | https://a.example/paper2 | G1 |",
+    "| S03 | 独立论文 | 机构乙 | 2026-12-03 | 论文 | C1 | 已核对 | complete | http_raw_bytes | raw/s03.html | https://b.example/paper | — |"
+  ].join("\n");
+  const sourceResult = analyzeSources(index, "2026-12-31");
+  assert.equal(sourceResult.independenceGroups.columnPresent, true);
+  assert.equal(sourceResult.independenceGroups.groupCount, 1);
+  assert.equal(sourceResult.independenceGroups.groupedSourceCount, 2);
+  assert.equal(sourceResult.sourceDepthById.S01.independenceGroup, "G1");
+  assert.equal(sourceResult.sourceDepthById.S03.independenceGroup, null);
+  const matrix = [
+    "| Claim ID | 主张 | 支持来源 | 反证/替代解释 | 推理连接 | 决策含义 | 置信边界/缺口 |",
+    "|---|---|---|---|---|---|---|",
+    "| C01 | 同组多来源 | S01、S02 | — | — | — | — |",
+    "| C02 | 跨组多来源 | S01、S03 | — | — | — | — |"
+  ].join("\n");
+  const claimResult = analyzeClaims(matrix, sourceResult.sourceDepthById);
+  assert.equal(claimResult.evidenceDepth.claimsWithMultipleIndependentSources, 1);
+  assert.equal(claimResult.evidenceDepth.claimsWithSingleIndependentGroup, 1);
+  const c01 = claimResult.evidenceDepth.claimDetails.find(item => item.claimId === "C01");
+  assert.equal(c01.independentSourceCount, 1);
+  assert.deepEqual(c01.sameSourceGroupIds, ["G1"]);
+  const c02 = claimResult.evidenceDepth.claimDetails.find(item => item.claimId === "C02");
+  assert.equal(c02.independentSourceCount, 2);
+});

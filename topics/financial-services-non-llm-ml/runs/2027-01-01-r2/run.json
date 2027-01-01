@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "lifecycle_contract": "2.1.0",
+  "run_id": "2027-01-01-r2",
+  "kind": "rerun",
+  "status": "completed",
+  "started_at": "2026-12-31T23:56:35.510Z",
+  "completed_at": "2027-01-01T01:13:09.475Z",
+  "previous_run": {
+    "run_id": "2026-12-31-r1",
+    "path": "runs/2026-12-31-r1/",
+    "preserved_as": "前序运行；不覆盖原始资料和交付物"
+  },
+  "scope": {
+    "mode": "reuse_existing",
+    "confirmed_by_user": false,
+    "rationale": "沿用既有已确认范围作为执行假设；不是本轮重新确认。实质范围变化必须重新确认。"
+  },
+  "execution": {
+    "model_tiers": {
+      "flash": null,
+      "normal": null,
+      "power": null
+    },
+    "model_tiers_note": "宿主未暴露 Fast/Normal/Power 模型档位选择接口，本轮未按档位路由；Creator 与 research-gate 审查子代理无法核实为不同底层模型，Gate 独立性统一按 same-model-independent-context（独立性有限）记录，不称为模型独立 Gate。",
+    "actual_execution": "由主 Agent 执行范围承接、检索转录、URL 逐字节抓取（save-url.js）、PDF 提取（extract-pdf.js）、确定性检查与报告维护；独立只读审查由 research-gate 子代理完成（Gate 0/1、Gate 2/3 三轮、Gate 4 两轮、Gate 5、Gate 6）；WebSearch 原始响应仅经模型上下文读取，落盘为 derived/search-transcriptions/SR-01–SR-27.md 并标 not_captured / model_transcription。",
+    "limits": [],
+    "runtime_environment": {
+      "node": "v26.15.1",
+      "platform": "darwin",
+      "arch": "arm64"
+    },
+    "persistence": {
+      "status": "completed",
+      "journal_path": "runs/2027-01-01-r2/research-journal.md",
+      "completed_at": "2027-01-01T01:13:09.475Z"
+    },
+    "checkpoint_count": 13,
+    "last_checkpoint_at": "2027-01-01T01:13:02.511Z",
+    "last_checkpoint_type": "handoff",
+    "last_checkpoint_summary": "Gate 6 收敛放行后建立交接记录：登记最终报告 SHA、90 来源/C01–C18/I01–I07、环境限制与后续研究问题、source-index 偏离与阶段顺序纠正；无 pending_steps 与 blocked_items",
+    "completed_at": "2027-01-01T01:13:09.475Z"
+  },
+  "outputs": [
+    {
+      "type": "report",
+      "path": "runs/2027-01-01-r2/report.md"
+    },
+    {
+      "type": "no-ai-slop-review",
+      "path": "runs/2027-01-01-r2/no-ai-slop-review.json"
+    },
+    {
+      "type": "source-index",
+      "path": "runs/2027-01-01-r2/source-index.md"
+    },
+    {
+      "type": "smart-function-preflight",
+      "path": "runs/2027-01-01-r2/smart-function-preflight.json"
+    }
+  ],
+  "archive_audit": {
+    "status": "partial",
+    "note": "90 条来源中，监管原文、核心论文摘要与 S17/S28/S58/S60/S62/S63/S64/S65/S67/S68/S69–S73 已逐字节抓取至 raw/sources/ 并核对 sha256 与字节数；27 批 WebSearch 原始响应无逐字节落盘通道，统一以 derived/search-transcriptions/SR-01–SR-27.md 标 not_captured / model_transcription 保存；S59/S61/S66 抓取 403、S29 返回反爬页、S28 表 2–6 数值行未渲染、S37/S42/S48 为动态页空壳，均保持受限或未核验标注。"
+  }
+}

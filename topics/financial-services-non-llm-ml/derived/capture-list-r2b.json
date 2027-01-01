@@ -1,0 +1,7 @@
+[
+  {"url": "https://arxiv.org/pdf/2510.06466", "output": "raw/sources/S70-AttentionDirichletRL.pdf"},
+  {"url": "https://arxiv.org/pdf/2411.06389", "output": "raw/sources/S72-OptimalExecutionRL.pdf"},
+  {"url": "https://arxiv.org/abs/2612.06476", "output": "raw/sources/S69-Chopper.abs.html"},
+  {"url": "https://www.nature.com/articles/s41598-026-35902-x_reference.pdf", "output": "raw/sources/S71-BehavioralDRL.pdf"},
+  {"url": "https://www.nature.com/articles/s41598-026-55224-2_reference.pdf", "output": "raw/sources/S73-AdvancedFraudComparative.pdf"}
+]

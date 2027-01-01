@@ -86,6 +86,18 @@
   - Report Advisor 说明：最近一次为 `skipped`（未配置 `REPORT_ADVISOR_WORKER_PROVIDER`，`model_call_attempted=false`）；此前两次配置 minimax-m4 的尝试分别因返回非有效 JSON 与 300s 超时失败，均按 `preferred` 策略记录，不作 Gate 证据。
   - 遗留 Minor（不阻塞）：N5 下一轮同步 `insight-map.md`（I01/I03）与 `claim-evidence-matrix.md`（C01 中 S17 的位置）；S17/S58/S28/S29 是否回到原文核验由用户决定。
 
+## Gate 6（继续、收敛或结束）
+
+- 独立性：`same-model-independent-context`；由 research-gate 子代理（配置 MiniMax-M4）独立只读审查，自报无法核实与 Creator 底层模型不同，按"独立性有限"记录，不称为模型独立 Gate。
+- 审查：`2026-12-31T23:52:59Z` — `REVISE`（报告哈希 `dc1128e70597a48264edc811558d4d1054c016ac8e97a0564bdbfc5af608cb89`，与 Gate 5、no-ai-slop 记录一致）。
+- 独立回原文核验：SR 26-2 脚注 4、"over $30 billion"、取代 SR 11-7/21-8 与 `derived/extracted/SR26-2.md` 一致；S10 的 −0.087、32/403=7.9%、13.3%、表 4 的 56%/33%/2/48/3/48 与 `derived/extracted/IndistinguishableFromChance.md` 一致；S17/S58/S28/S29 的表述与 SR-02、SR-12 转录一致；未见无依据量化。
+- Major 1：`claim-evidence-matrix.md` C01 支持来源列把 S17 当支持（其方向与 C01 相反）；`insight-map.md` I01 缺 S17/S58、I03 缺 S28/S29（Gate 5 遗留 N5）。影响：分析层与报告矛盾，后续从矩阵重建会把反证当支持。本轮不改 analysis 文件以保 `check:topic` 顺序，须在新一轮同步并在交接中明示。
+- Major 2：`scope.include` 与 C2 覆盖的异常检测与序列决策（交易执行、组合优化、深度强化学习）未做专门检索，只在 §5 记为"未知"。用户第一问是枚举型，披露不等于回答；建议续一轮专门检索。
+- Major 3：`raw/search-responses/` 仅 `.gitkeep`，22 份检索响应只有模型转录；`raw/sources/` 无 S17/S58/S28/S29 原始字节。影响："未核验原文"来源连原始响应也不可回放；source-index 已如实标 `not_captured`，索引层无问题。建议能重放则补存，否则在 §5/handoff 披露。
+- Minor：成功标准中的"证据强度三列表"与"特征管道/外部依赖瓶颈判定方法"未在交付物完全兑现（§1 末列是来源 ID、§5 只写需实测）；改报告须重跑 no-ai-slop 并重审 Gate 5，否则在交接中登记为未兑现项交用户决定。
+- 覆盖：C1 充分；C2 部分（异常检测与序列决策未覆盖）；C3 三层均有代表工作与失效记录，L3 金融代表工作缺已标未知；S1 充分；S2 缺可核验延迟/成本已标待采集。六条核心结论均可追到已保存材料。
+- 决定：不建议结束本轮，继续一轮补上述缺口；目标为 (a) C2 异常检测/序列决策/DRL 专门检索，(b) 抓 S17/S58/S28/S29 原文，(c) 补 EUR-Lex 官方文本，(d) 同步 N5，(e) 尽量补存原始检索响应。
+
 ## 下一步
 
-进入 Gate 6 收敛/结束审查；Gate 6 记录须晚于 Gate 5 并早于 handoff checkpoint。
+依 Gate 6 `REVISE`，保留本轮 `2026-12-31-r1` 作为已定稿但未收敛的历史运行，另起 `2027-01-01-r2` 做定向补充并将交接与最终交付放在新一轮。

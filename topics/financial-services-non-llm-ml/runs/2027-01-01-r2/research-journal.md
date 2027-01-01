@@ -1,0 +1,72 @@
+# 研究运行日志
+
+本文件是本轮研究事实、工具调用、计算、分析、Gate、报告修订和交接的持久化日志。模型上下文只作为临时缓存；所有可复用信息必须在阶段结束前写入本文件或对应产物。
+
+
+> 本文件由 run:init 建立。每次检索、来源阅读、计算、判断、Gate 和报告修订后立即写入，不得只留在模型上下文。
+
+## 2026-12-31T23:57:02.211Z
+- 类型：plan
+- 摘要：按 Gate 6 REVISE 建立定向续跑计划：C2 异常检测与序列决策检索、S17/S58/S28/S29 原文核验、分析层 N5 同步、证据强度列与瓶颈判定方法
+- 文件：runs/2027-01-01-r2/research-plan.md、runs/2027-01-01-r2/smart-function-preflight.json
+- 记录方式：research:checkpoint
+## 2027-01-01T00:03:47.690Z
+- 类型：plan
+- 摘要：Gate 0/1 复审后修订：补 r1→r2 承接方式、执行假设声明、完成判据与停止条件、raw 检索响应落盘限制，并补齐 decision-log
+- 文件：runs/2027-01-01-r2/research-plan.md、runs/2027-01-01-r2/decision-log.md、runs/2027-01-01-r2/gate-reviews.md
+- 记录方式：research:checkpoint
+## 2027-01-01T00:04:52.857Z
+- 类型：search
+- 摘要：r2 定向检索 SR-23–SR-27：C2 异常检测、交易执行与组合优化 DRL、欺诈对照评测、EUR-Lex 2026/1744；检索响应以模型转录落盘并标 not_captured
+- 文件：derived/search-transcriptions/SR-23.md、derived/search-transcriptions/SR-24.md、derived/search-transcriptions/SR-25.md、derived/search-transcriptions/SR-26.md、derived/search-transcriptions/SR-27.md
+- 记录方式：research:checkpoint
+## 2027-01-01T00:04:56.673Z
+- 类型：source
+- 摘要：r2 逐字节补抓 S17/S28/S58 原文与 S60/S62–S65/S67/S68，升级来源索引至 68 条并如实登记 403/反爬与原始检索响应限制
+- 文件：runs/2027-01-01-r2/source-index.md、derived/capture-list-r2.json、derived/capture-manifest-r2.json、derived/extracted/S60-RLExec.md、derived/extracted/S63-BankingFraudComparative.md、raw/sources/S17-V4FinBench.abs.html、raw/sources/S28-LightFraud.html、raw/sources/S58-SpecializedAIDistress.html、raw/sources/S68-EUR-Lex-2026-1744.html
+- 记录方式：research:checkpoint
+## 2027-01-01T00:08:06.626Z
+- 类型：source
+- 摘要：Gate 2/3 返工：登记正向证据 S69–S73（Chopper/Dirichlet RL/行为 DRL/ABIDES 执行/欺诈对照）与 S68 单 URL 捕获链，修正 S65/S58/S28 索引措辞；分析层草稿已移出运行目录待 Gate 2/3 放行后恢复
+- 文件：runs/2027-01-01-r2/source-index.md、derived/capture-manifest-r2.json、derived/capture-manifest-r2b.json、derived/extracted/S70-AttentionDirichletRL.md、derived/extracted/S72-OptimalExecutionRL.md、raw/sources/S69-Chopper.abs.html、raw/sources/S68-EUR-Lex-2026-1744.html
+- 记录方式：research:checkpoint
+## 2027-01-01T00:17:08.759Z
+- 类型：source
+- 摘要：Gate 2/3 复审返工：登记 SR-24/SR-26 剩余 7 条转录为 S74–S80 并写明排除理由；修正 S70 因子回归声明与结果边界、S71 加密货币主域与 DJIA 稳健性边界、S73 作者与派生路径、S72 v2 日期；同步 gate-reviews.md 与 context.json；derived/drafts-r2/ 冻结待放行
+- 文件：runs/2027-01-01-r2/source-index.md、runs/2027-01-01-r2/gate-reviews.md
+- 记录方式：research:checkpoint
+## 2027-01-01T00:24:21.865Z
+- 类型：analysis
+- 摘要：Gate 2/3 放行后恢复分析层草稿并同步 S70/S71/S72/S73 原文边界与 S74–S90 转录限制证据；C01–C18、I01–I07 与 report.md/analysis.md 一致
+- 文件：runs/2027-01-01-r2/analysis.md、runs/2027-01-01-r2/claim-evidence-matrix.md、runs/2027-01-01-r2/insight-map.md
+- 记录方式：research:checkpoint
+## 2027-01-01T00:46:56.782Z
+- 类型：analysis
+- 摘要：Gate 4 返工：披露 S02/S17/S58 同团队同数据集与 S17/S58 ROC-AUC 冲突、S62/S63/S73 同源 ULB 与 S73 准确率平凡基线；同步 I07/C18 至 S69–S73 与 S70/S71 作者声明边界；冻结 report.md 与 no-ai-slop-review.json 为草稿待 Gate 4 放行
+- 文件：runs/2027-01-01-r2/analysis.md、runs/2027-01-01-r2/claim-evidence-matrix.md、runs/2027-01-01-r2/insight-map.md、runs/2027-01-01-r2/report-brief.md
+- 记录方式：research:checkpoint
+## 2027-01-01T00:54:31.532Z
+- 类型：report
+- 摘要：Gate 4 放行后恢复并重写报告：披露 S02/S17/S58 同团队与 ROC-AUC 冲突、S62/S63/S73 同源 ULB 与 S73 平凡基线、S63 0.93 ms/1000 笔口径、S58 日期；七条判断与 I01–I07 对齐；no-ai-slop、citations、report-quality、check:topic 均通过
+- 文件：runs/2027-01-01-r2/report.md、runs/2027-01-01-r2/no-ai-slop-review.json
+- 记录方式：research:checkpoint
+## 2027-01-01T01:00:00.621Z
+- 类型：note
+- 摘要：Gate 5 Minor 1 审计链补登：登记 Gate 4 放行后就地处置 4 项 Minor 并完成 Gate 5 Minor 2/4 措辞统一的五份分析层文件；S73 99.83% 明确标为计算结果，S63 SVM 区分训练 O(n²) 与推理 118 ms/1000 笔
+- 文件：runs/2027-01-01-r2/analysis.md、runs/2027-01-01-r2/claim-evidence-matrix.md、runs/2027-01-01-r2/insight-map.md、runs/2027-01-01-r2/report-brief.md、runs/2027-01-01-r2/source-index.md
+- 记录方式：research:checkpoint（原登记为 analysis checkpoint；因发生在首个 report checkpoint 之后，按阶段顺序规则归类为审计补记而非 checkpoint，详见 gate-reviews.md Gate 5 最终定向复审）
+## 2027-01-01T01:03:30.539Z
+- 类型：note
+- 摘要：Gate 4 定向复审返工：修正 S73 测试集口径为 56,961 笔（98 笔欺诈、56,863 笔非欺诈），99.83% 标为计算值并保留原文引言平凡分类器 >99% 限定；补 S63 SVM 三数据集推理延迟口径；同步 analysis/C18/I01/I07/来源索引/报告
+- 文件：runs/2027-01-01-r2/analysis.md、runs/2027-01-01-r2/claim-evidence-matrix.md、runs/2027-01-01-r2/insight-map.md、runs/2027-01-01-r2/source-index.md
+- 记录方式：research:checkpoint（原登记为 analysis checkpoint；同上归类为审计补记而非 checkpoint，内容已由 Gate 4 定向复审与 Gate 5 最终定向复审回原文核验）
+## 2027-01-01T01:06:49.976Z
+- 类型：report
+- 摘要：Gate 5 Minor 收口后最终报告：S73 测试集口径 56,961（98 欺诈、56,863 非欺诈）与 99.83% 计算标注、S63 三数据集延迟口径、核心结论 7 条对应 I01–I07、补 S37/S42/S74-S90 脚注；no-ai-slop/citations/report-quality/check:topic 通过
+- 文件：runs/2027-01-01-r2/report.md、runs/2027-01-01-r2/no-ai-slop-review.json
+- 记录方式：research:checkpoint
+## 2027-01-01T01:13:02.511Z
+- 类型：handoff
+- 摘要：Gate 6 收敛放行后建立交接记录：登记最终报告 SHA、90 来源/C01–C18/I01–I07、环境限制与后续研究问题、source-index 偏离与阶段顺序纠正；无 pending_steps 与 blocked_items
+- 文件：runs/2027-01-01-r2/handoff.md、runs/2027-01-01-r2/gate-reviews.md
+- 记录方式：research:checkpoint

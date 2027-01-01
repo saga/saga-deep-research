@@ -15,6 +15,7 @@ const { isWithin } = require("./lib/research-contract");
 const SOURCE_ID = /^S\d{2,}$/;
 const CLAIM_ID = /^C\d{2,}$/;
 const INSIGHT_ID = /^I\d{2,}$/;
+const SAME_SOURCE_GROUP = /^G\d+$/;
 
 function readOptional(file) {
   return fs.existsSync(file) && fs.statSync(file).isFile()
@@ -119,6 +120,8 @@ function analyzeSources(markdown, asOf) {
   const sourceDepthById = {};
   const rawPathColumn = columnIndex(table.headers, /原始内容路径/);
   const derivedPathColumn = columnIndex(table.headers, /派生内容路径/);
+  const groupColumn = columnIndex(table.headers, /同源组/);
+  const independenceGroupMembers = new Map();
 
   const statuses = statusColumn >= 0 ? countValues(rows.map(row => row[table.headers[statusColumn]])) : {};
   const archives = archiveColumn >= 0 ? countValues(rows.map(row => row[table.headers[archiveColumn]])) : {};
@@ -147,10 +150,17 @@ function analyzeSources(markdown, asOf) {
     if (!String(title || "").trim()) missingTitle += 1;
     const sourceId = String(row.ID || "").trim();
     if (SOURCE_ID.test(sourceId)) {
+      const rawGroup = groupColumn >= 0 ? String(row[table.headers[groupColumn]] || "").trim() : "";
+      const independenceGroup = SAME_SOURCE_GROUP.test(rawGroup) ? rawGroup : null;
+      if (independenceGroup) {
+        if (!independenceGroupMembers.has(independenceGroup)) independenceGroupMembers.set(independenceGroup, []);
+        independenceGroupMembers.get(independenceGroup).push(sourceId);
+      }
       sourceDepthById[sourceId] = {
         depth: classifySourceDepth(row),
         publisher: publisherColumn >= 0 ? String(row[table.headers[publisherColumn]] || "").trim() : "",
-        domain: url ? extractDomain(url) : null
+        domain: url ? extractDomain(url) : null,
+        independenceGroup
       };
     }
     if (dateColumn >= 0) {
@@ -215,6 +225,11 @@ function analyzeSources(markdown, asOf) {
     },
     sourceDepthDistribution: countValues(Object.values(sourceDepthById).map(item => item.depth)),
     sourceDepthById,
+    independenceGroups: {
+      columnPresent: groupColumn >= 0,
+      groupCount: independenceGroupMembers.size,
+      groupedSourceCount: [...independenceGroupMembers.values()].reduce((sum, members) => sum + members.length, 0)
+    },
     publisherDiversity: {
       uniqueDomains: Object.keys(domainCounts).length,
       publisherOrDomainDistribution: publisherCounts,
@@ -245,6 +260,8 @@ function analyzeClaims(markdown, sourceDepthById = {}) {
   let claimsDependingOnlyOnTranscriptions = 0;
   let claimsWithOnlyAbstractOrExcerptEvidence = 0;
   let claimsWithMultiplePublishers = 0;
+  let claimsWithMultipleIndependentSources = 0;
+  let claimsWithSingleIndependentGroup = 0;
   const sourceCounts = [];
   const claimEvidenceDetails = [];
   for (const row of rows) {
@@ -254,13 +271,20 @@ function analyzeClaims(markdown, sourceDepthById = {}) {
     const sourceDetails = sourceIds.map(id => ({ id, ...(sourceDepthById[id] || { depth: "unknown", publisher: "", domain: null }) }));
     const depthCounts = countValues(sourceDetails.map(item => item.depth));
     const publishers = new Set(sourceDetails.map(item => item.publisher || item.domain).filter(Boolean));
+    const independentKeys = new Set(sourceDetails.map(item => item.independenceGroup || ("source:" + item.id)));
+    const independentSourceCount = independentKeys.size;
+    const sameSourceGroupIds = [...new Set(sourceDetails.map(item => item.independenceGroup).filter(Boolean))];
     if (sourceDetails.some(item => item.depth === "original_bytes_captured")) claimsWithAtLeastOneOriginalCapture += 1;
     if (sourceDetails.length && sourceDetails.every(item => item.depth === "model_transcription_only")) claimsDependingOnlyOnTranscriptions += 1;
     if (sourceDetails.length && sourceDetails.every(item => item.depth === "abstract_or_excerpt_only")) claimsWithOnlyAbstractOrExcerptEvidence += 1;
     if (publishers.size >= 2) claimsWithMultiplePublishers += 1;
+    if (independentSourceCount >= 2) claimsWithMultipleIndependentSources += 1;
+    if (sourceIds.length >= 2 && independentSourceCount === 1) claimsWithSingleIndependentGroup += 1;
     claimEvidenceDetails.push({
       claimId: row[idHeader],
       sourceIds,
+      independentSourceCount,
+      sameSourceGroupIds,
       distinctPublisherOrDomainCount: publishers.size,
       depthDistribution: depthCounts
     });
@@ -290,6 +314,8 @@ function analyzeClaims(markdown, sourceDepthById = {}) {
       claimsDependingOnlyOnTranscriptions,
       claimsWithOnlyAbstractOrExcerptEvidence,
       claimsWithMultiplePublishers,
+      claimsWithMultipleIndependentSources,
+      claimsWithSingleIndependentGroup,
       claimDetails: claimEvidenceDetails
     }
   };
@@ -403,6 +429,7 @@ function buildMetrics({ workdir, runId, asOf }) {
     interpretation_limits: [
       "这些指标只描述当前文件中能够被脚本识别的记录，不代表研究质量总分。",
       "来源域名集中度不等于来源不独立；同一域名可能发布不同类型的独立材料。",
+      "同源组去重只依据来源索引的「同源组」列；未标记的来源仍按各自独立计算，因此独立来源数是下限估计，不是独立性证明。",
       "日期统计只识别 YYYY-MM-DD 或 YYYY/MM/DD 格式；版本号或模糊日期不会被猜测。",
       "字段完整率不代表证据真正支持主张；证据相关性、反证分量和洞察价值仍由 Gate 语义审查。",
       "原始字节已捕获不等于全文已阅读或已核验；摘要/转录分类只依据来源索引中的明确状态和限制文字。"
@@ -440,6 +467,9 @@ function renderMarkdown(metrics) {
       "- 最近日期：" + (metrics.sources.freshness.latestDate || "未知"),
       "- 不同域名数：" + metrics.sources.publisherDiversity.uniqueDomains,
       "- 最大单一发布者/域名占比：" + (metrics.sources.publisherDiversity.topPublisherOrDomainShare ?? "未知"),
+      "- 同源组：" + (metrics.sources.independenceGroups.columnPresent
+        ? metrics.sources.independenceGroups.groupCount + " 组 / " + metrics.sources.independenceGroups.groupedSourceCount + " 个来源"
+        : "来源索引未设置同源组列，按每条来源独立计算"),
       "- 域名集中度 HHI：" + (metrics.sources.publisherDiversity.domainHhi ?? "未知"),
       "- 重复 URL：" + metrics.sources.metadata.duplicateUrlCount,
       "- 内容深度分布：" + JSON.stringify(metrics.sources.sourceDepthDistribution)
@@ -456,6 +486,8 @@ function renderMarkdown(metrics) {
       "- 至少有一份原始字节捕获来源的主张：" + metrics.claims.evidenceDepth.claimsWithAtLeastOneOriginalCapture,
       "- 仅依赖模型转录来源的主张：" + metrics.claims.evidenceDepth.claimsDependingOnlyOnTranscriptions,
       "- 至少涉及两个发布者/域名的主张：" + metrics.claims.evidenceDepth.claimsWithMultiplePublishers,
+      "- 至少涉及两个独立来源（按同源组去重）的主张：" + metrics.claims.evidenceDepth.claimsWithMultipleIndependentSources,
+      "- 多来源但同属一个同源组的主张：" + metrics.claims.evidenceDepth.claimsWithSingleIndependentGroup,
       "- 反证字段覆盖率：" + (metrics.claims.fieldCoverage.counterEvidence ?? "未知"),
       "- 推理连接字段覆盖率：" + (metrics.claims.fieldCoverage.reasoning ?? "未知"),
       "- 决策含义字段覆盖率：" + (metrics.claims.fieldCoverage.decisionImplication ?? "未知"),

@@ -7,8 +7,10 @@ const {
   REQUIRED_DIRECTORIES, ACCEPTED_GATE_DECISIONS, REQUIRED_GATES,
   LIFECYCLE_CONTRACT_VERSION, isUtcIsoTimestamp, sha256File, isWithin, validateDeliveryArtifacts
 } = require("./lib/research-contract");
-const { findMarkdownTable, extractFootnoteReferences } = require("./lib/markdown");
+const { findMarkdownTable, extractFootnoteReferences, splitBeforeHeading } = require("./lib/markdown");
 const fileSha256 = sha256File;
+const SAME_SOURCE_GROUP = /^G\d+$/;
+const SAME_SOURCE_ACK = /同源|同团队|同一团队|同作者|同一作者|同一数据集|同数据集|同一数据|同一批数据|同底层|同一研究|不独立|非独立|不算独立|不能算独立|不可当独立|同一来源|关联论文/;
 
 function checkpointEntries(runRoot) {
   const journal = path.join(runRoot, "research-journal.md");
@@ -281,11 +283,118 @@ function auditTopicRuns({ repoRoot, topicDir }) {
   return { errors, warnings, runCount: diskIds.size };
 }
 
+function sameSourceGroupMap(groups) {
+  const map = new Map();
+  for (const [group, members] of groups) for (const id of members) map.set(id, group);
+  return map;
+}
+
+function citedSourceIds(text) {
+  return [...new Set(String(text || "").match(/S\d{2,}/g) || [])];
+}
+
+/**
+ * 同一单元（主张行、洞察小节、报告段落）并列引用同源组多个来源时，必须写明同源关系，
+ * 否则读者会把它们当作相互独立的证据。独立来源数只按同源组去重计数。
+ */
+function checkSameSourceText({ text, label, groupOf, errors, warnings, claimId = null }) {
+  const cited = citedSourceIds(text);
+  if (cited.length < 2) return;
+  const byGroup = new Map();
+  for (const id of cited) {
+    const group = groupOf.get(id);
+    if (!group) continue;
+    if (!byGroup.has(group)) byGroup.set(group, []);
+    byGroup.get(group).push(id);
+  }
+  const independentCount = new Set(cited.map(id => groupOf.get(id) || "source:" + id)).size;
+  for (const [group, members] of byGroup) {
+    if (members.length < 2) continue;
+    if (!SAME_SOURCE_ACK.test(text)) {
+      errors.push(label + " 并列引用同源组 " + group + " 的来源 " + members.join("、") + "，但未写明同源关系；请注明同源/同团队/同数据集，或不要把它们当作相互独立的来源。");
+    }
+  }
+  if (claimId && independentCount === 1 && cited.length >= 2) {
+    warnings.push(label + " 引用的 " + cited.length + " 个来源同属同源组 " + [...byGroup.keys()][0] + "，独立来源数为 1；若用于满足“至少 2 个独立来源”判据，需补充独立来源或标为单来源。");
+  }
+}
+
+function claimEvidenceUnits(markdown) {
+  const table = findMarkdownTable(markdown, headers =>
+    headers.some(value => /Claim ID|主张 ID/i.test(value)) && headers.some(value => /主张/.test(value))
+  );
+  if (!table) return [];
+  const idCol = table.headers.findIndex(value => /Claim ID|主张 ID/i.test(value));
+  return table.rows.map(row => ({
+    id: String(row.values[idCol] || "").trim(),
+    line: row.line,
+    text: row.values.join(" ")
+  })).filter(unit => /^C\d{2,}$/.test(unit.id));
+}
+
+function insightUnits(markdown) {
+  const table = findMarkdownTable(markdown, headers => headers.includes("ID") && headers.includes("洞察命题"));
+  const tableRows = new Map();
+  if (table) {
+    const idCol = table.headers.indexOf("ID");
+    for (const row of table.rows) {
+      const id = String(row.values[idCol] || "").trim();
+      if (/^I\d{2,}$/.test(id)) tableRows.set(id, row.values.join(" "));
+    }
+  }
+  const sections = new Map();
+  let current = null;
+  for (const line of String(markdown).split(/\r?\n/)) {
+    const heading = line.match(/^(#{1,6})\s+(.*)$/);
+    if (heading) {
+      const idMatch = heading[2].match(/^(I\d{2,})\b/);
+      if (heading[1].length === 3 && idMatch) {
+        current = idMatch[1];
+        if (!sections.has(current)) sections.set(current, "");
+        continue;
+      }
+      if (heading[1].length <= 3) { current = null; continue; }
+    }
+    if (current) sections.set(current, sections.get(current) + line + "\n");
+  }
+  const ids = new Set([...tableRows.keys(), ...sections.keys()]);
+  return [...ids].map(id => ({ id, text: [tableRows.get(id) || "", sections.get(id) || ""].join("\n") }));
+}
+
+function reportUnits(markdown) {
+  const body = splitBeforeHeading(markdown, token =>
+    token.depth === 2 && /^(参考来源|参考资料|脚注|参考文献|References|Sources)\b/i.test(token.text || "")
+  );
+  const units = [];
+  let buffer = [];
+  let startLine = 1;
+  let inFence = false;
+  const flush = () => {
+    if (!buffer.length) return;
+    units.push({ line: startLine, text: buffer.join("\n") });
+    buffer = [];
+  };
+  for (const [index, line] of body.split(/\r?\n/).entries()) {
+    const lineNo = index + 1;
+    if (/^\s*(```|~~~)/.test(line)) { flush(); inFence = !inFence; continue; }
+    if (inFence) continue;
+    if (!line.trim()) { flush(); continue; }
+    if (/^#{1,6}\s/.test(line)) { flush(); continue; }
+    if (/^\s*\|/.test(line)) { flush(); continue; }
+    if (/^\s{0,3}\[\^[^\]]+\]:/.test(line)) { flush(); continue; }
+    if (/^\s*(?:[-*+]|\d+\.)\s+/.test(line)) { flush(); startLine = lineNo; buffer.push(line); continue; }
+    if (!buffer.length) startLine = lineNo;
+    buffer.push(line);
+  }
+  flush();
+  return units;
+}
+
 function sourceIndex(markdown, errors, warnings, topicDir) {
   const table = findMarkdownTable(markdown, headers => headers.includes("ID") && headers.some(value => /状态/.test(value)));
   if (!table) {
     errors.push("source-index.md 缺少 ID/状态表格");
-    return new Set();
+    return { ids: new Set(), groups: new Map() };
   }
   const head = table.headers;
   const idCol = head.indexOf("ID");
@@ -295,12 +404,14 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
   const archiveCol = head.indexOf("归档状态");
   const representationCol = head.indexOf("内容表示");
   const derivedPathCol = head.indexOf("派生内容路径");
+  const groupCol = head.indexOf("同源组");
   const allowedRepresentations = new Set([
     "http_raw_bytes", "official_native_document", "tool_verbatim", "user_provided_original",
     "local_original_file", "model_transcription", "extracted_or_converted", "model_summary", "ocr_vision"
   ]);
   if (rawCol < 0 || archiveCol < 0) errors.push("source-index.md 必须有 原始内容路径 和 归档状态 列");
   const ids = new Set();
+  const groups = new Map();
   for (const row of table.rows) {
     const cells = row.values;
     const lineNo = row.line || "未知";
@@ -310,6 +421,17 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
     ids.add(id);
     const state = (cells[stateCol] || "").replace(/[（(].*$/, "").trim();
     if (!SOURCE_STATES.has(state)) errors.push("source-index.md 第 " + lineNo + " 行来源状态无效：" + state);
+    if (groupCol >= 0) {
+      const rawGroup = (cells[groupCol] || "").trim();
+      if (rawGroup && rawGroup !== "—" && rawGroup !== "-") {
+        if (!SAME_SOURCE_GROUP.test(rawGroup)) {
+          errors.push("来源 " + id + " 的同源组无效：" + rawGroup + "（应为 G 加数字，如 G1；无同源关系填 —）");
+        } else {
+          if (!groups.has(rawGroup)) groups.set(rawGroup, []);
+          groups.get(rawGroup).push(id);
+        }
+      }
+    }
     if (rawCol < 0 || archiveCol < 0) continue;
 
     const raw = (cells[rawCol] || "").trim();
@@ -361,7 +483,10 @@ function sourceIndex(markdown, errors, warnings, topicDir) {
     if (archive === "missing_legacy") warnings.push("历史原始内容缺失：" + id);
   }
   if (!ids.size) errors.push("source-index.md 没有来源行");
-  return ids;
+  for (const [group, members] of groups) {
+    if (members.length < 2) warnings.push("同源组 " + group + " 只有 1 个来源（" + members[0] + "）；同源组应至少包含 2 个同团队/同数据集/同底层材料的来源。");
+  }
+  return { ids, groups };
 }
 
 function reportRefs(markdown) {
@@ -407,8 +532,11 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
   }
 
   let ids = new Set();
+  let sameSourceGroups = new Map();
   if (fs.existsSync(indexPath) && requiredFiles.includes("source-index.md") && stage !== "delivery") {
-    ids = sourceIndex(fs.readFileSync(indexPath, "utf8"), errors, warnings, topicDir);
+    const parsedIndex = sourceIndex(fs.readFileSync(indexPath, "utf8"), errors, warnings, topicDir);
+    ids = parsedIndex.ids;
+    sameSourceGroups = parsedIndex.groups;
   }
   if (fs.existsSync(reportPath) && requiredFiles.includes("report.md") && stage !== "delivery") {
     const r = reportRefs(fs.readFileSync(reportPath, "utf8"));
@@ -424,6 +552,31 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
   }
   if (requiredFiles.includes("source-index.md") && stage !== "delivery") for (const source of (ctx.evidence && ctx.evidence.important_sources) || []) {
     if (source.id && !ids.has(source.id)) errors.push("重要来源不在 source-index.md：" + source.id);
+  }
+
+  if (sameSourceGroups.size && stage !== "delivery") {
+    const groupOf = sameSourceGroupMap(sameSourceGroups);
+    const matrixPath = path.join(runRoot, "claim-evidence-matrix.md");
+    if (fs.existsSync(matrixPath)) {
+      for (const unit of claimEvidenceUnits(fs.readFileSync(matrixPath, "utf8"))) {
+        checkSameSourceText({
+          text: unit.text,
+          label: "主张 " + unit.id + "（claim-evidence-matrix.md 第 " + (unit.line || "?") + " 行）",
+          groupOf, errors, warnings, claimId: unit.id
+        });
+      }
+    }
+    const insightPath = path.join(runRoot, "insight-map.md");
+    if (fs.existsSync(insightPath)) {
+      for (const unit of insightUnits(fs.readFileSync(insightPath, "utf8"))) {
+        checkSameSourceText({ text: unit.text, label: "洞察 " + unit.id + "（insight-map.md）", groupOf, errors, warnings });
+      }
+    }
+    if (fs.existsSync(reportPath) && requiredFiles.includes("report.md")) {
+      for (const unit of reportUnits(fs.readFileSync(reportPath, "utf8"))) {
+        checkSameSourceText({ text: unit.text, label: "报告第 " + unit.line + " 行段落", groupOf, errors, warnings });
+      }
+    }
   }
 
   function checkPaths(items, label) {

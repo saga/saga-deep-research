@@ -418,3 +418,103 @@ test("宿主未提供原始搜索响应时允许 model_transcription 仅登记�
  assert.deepEqual(result.errors,[]);
  fs.rmSync(d.repoRoot,{recursive:true,force:true});
 });
+
+function sameSourceFixture() {
+  const d = fixture();
+  fs.writeFileSync(path.join(d.topicDir, "source-index.md"), [
+    "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 同源组 |",
+    "|---|---|---|---|---|---|---|",
+    "| S01 | 论文甲 | 已核对 | — | 摘要页 | not_captured | G1 |",
+    "| S02 | 论文乙 | 已核对 | — | 摘要页 | not_captured | G1 |",
+    "| S03 | 独立论文 | 已核对 | — | 摘要页 | not_captured | — |"
+  ].join("\n"));
+  fs.writeFileSync(path.join(d.topicDir, "report.md"), "结论[^S01]。\n\n[^S01]: 论文甲\n");
+  return d;
+}
+
+test("同源组取值不是 G 加数字时失败", () => {
+  const d = sameSourceFixture();
+  fs.writeFileSync(path.join(d.topicDir, "source-index.md"), [
+    "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 同源组 |",
+    "|---|---|---|---|---|---|---|",
+    "| S01 | 论文甲 | 已核对 | — | 摘要页 | not_captured | group-1 |"
+  ].join("\n"));
+  const result = validateTopic(d);
+  assert.ok(result.errors.some(message => message.includes("同源组无效")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+test("同源组只有 1 个来源时给出警告", () => {
+  const d = sameSourceFixture();
+  fs.writeFileSync(path.join(d.topicDir, "source-index.md"), [
+    "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 同源组 |",
+    "|---|---|---|---|---|---|---|",
+    "| S01 | 论文甲 | 已核对 | — | 摘要页 | not_captured | G1 |",
+    "| S02 | 论文乙 | 已核对 | — | 摘要页 | not_captured | — |"
+  ].join("\n"));
+  const result = validateTopic(d);
+  assert.deepEqual(result.errors, []);
+  assert.ok(result.warnings.some(message => message.includes("同源组 G1 只有 1 个来源")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+test("主张行并列引用同源组来源但未写明同源关系时失败", () => {
+  const d = sameSourceFixture();
+  const matrix = (claim) => [
+    "| Claim ID | 主张 | 支持来源 | 反证/替代解释 | 推理连接 | 决策含义 | 置信边界/缺口 |",
+    "|---|---|---|---|---|---|---|",
+    "| C01 | " + claim + " | S01、S02 | — | — | — | — |"
+  ].join("\n");
+  fs.writeFileSync(path.join(d.topicDir, "claim-evidence-matrix.md"), matrix("两个研究都支持"));
+  const result = validateTopic(d);
+  assert.ok(result.errors.some(message => message.includes("主张 C01") && message.includes("并列引用同源组 G1")));
+
+  fs.writeFileSync(path.join(d.topicDir, "claim-evidence-matrix.md"), matrix("两个同团队研究都支持"));
+  const acknowledged = validateTopic(d);
+  assert.deepEqual(acknowledged.errors, []);
+  assert.ok(acknowledged.warnings.some(message => message.includes("主张 C01") && message.includes("独立来源数为 1")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+test("洞察小节并列引用同源组来源但未写明同源关系时失败", () => {
+  const d = sameSourceFixture();
+  const insight = (body) => [
+    "| ID | 洞察命题 | 核心证据 | 详情定位 |",
+    "|---|---|---|---|",
+    "| I01 | 洞察命题 | S01、S02 | ### I01 |",
+    "",
+    "### I01",
+    "- 反证/替代解释：" + body,
+    "- 推理连接：—",
+    "- 决策含义：—",
+    "- 置信边界：—"
+  ].join("\n");
+  fs.writeFileSync(path.join(d.topicDir, "insight-map.md"), insight("S01 与 S02 都有报告。"));
+  const result = validateTopic(d);
+  assert.ok(result.errors.some(message => message.includes("洞察 I01") && message.includes("并列引用同源组 G1")));
+
+  fs.writeFileSync(path.join(d.topicDir, "insight-map.md"), insight("S01 与 S02 同源，都有报告。"));
+  assert.deepEqual(validateTopic(d).errors, []);
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
+
+test("报告段落并列引用同源组来源但未写明同源关系时失败", () => {
+  const d = sameSourceFixture();
+  const report = (paragraph) => [
+    "# 报告",
+    "",
+    paragraph,
+    "",
+    "## 参考来源",
+    "",
+    "[^S01]: 论文甲",
+    "[^S02]: 论文乙"
+  ].join("\n");
+  fs.writeFileSync(path.join(d.topicDir, "report.md"), report("结论一：两项研究都显示增长[^S01][^S02]。"));
+  const result = validateTopic(d);
+  assert.ok(result.errors.some(message => message.includes("并列引用同源组 G1") && message.includes("报告第 3 行")));
+
+  fs.writeFileSync(path.join(d.topicDir, "report.md"), report("结论一：S01 与 S02 同团队同数据集，都显示增长[^S01][^S02]。"));
+  assert.deepEqual(validateTopic(d).errors, []);
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});

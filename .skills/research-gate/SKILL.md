@@ -66,7 +66,7 @@ Gate 不只要有放行决策，还必须发生在正确的阶段边界。review
 
 - Gate 0、Gate 1：在研究计划文件已落盘并完成 plan checkpoint 后审查。
 - Gate 2、Gate 3：在最后一个 source checkpoint 之后审查，分别判断检索覆盖与来源索引，不得在来源归档完成前提前放行。
-- Gate 4：在 analysis.md、claim-evidence-matrix、insight-map 和 report-brief 已保存并完成最后一个 analysis checkpoint 后审查；放行前不得生成或修改正式报告。
+- Gate 4：在 analysis.md、claim-evidence-matrix、insight-map 和 report-brief 已保存并完成最后一个 analysis checkpoint 后审查；放行前不得生成或修改正式报告。同团队、同数据集或同一底层材料的来源按同一独立来源计数（来源索引 `同源组`），并列引用时必须写明同源关系；不得把同源来源当作相互独立的支持或反证。
 - Gate 5：在报告及其 no-ai-slop-review.json 写入并完成 report checkpoint 后审查；Gate 5 记录的 reviewed_report_sha256 必须等于当时 report.md 的文件哈希。
 - Gate 6（如启用）：在 Gate 5 放行后、handoff checkpoint 之前审查；必须明确哪些工作已经完成、哪些仍未完成，以及继续研究是否仍有信息价值。普通单轮研究可在 handoff 中记录结束理由，不必创建 Gate 6 决策。
 
