@@ -165,13 +165,29 @@ function recordCheckpoint({repoRoot,workdir,runId,type,summary,details="",source
   }
   const timestamp=now.toISOString(),journal=path.join(topicDir,"runs",runId,"research-journal.md");
   const block=["## "+timestamp,"- 类型："+type,"- 摘要："+summary.trim(),details.trim()?"- 详情："+details.trim():null,sourceIds.length?"- 来源 ID："+sourceIds.join("、"):null,safePaths.length?"- 文件："+safePaths.join("、"):null,"- 记录方式：research:checkpoint",""].filter(Boolean).join("\n")+"\n";
+  const journalEntrySha256=crypto.createHash("sha256").update(block,"utf8").digest("hex");
   fs.appendFileSync(journal,block,"utf8");
-  const runFile=path.join(topicDir,"runs",runId,"run.json"),run=readJson(runFile,"run.json");
+  const runRoot=path.join(topicDir,"runs",runId);
+  const eventFile=path.join(runRoot,"execution-events.jsonl");
+  fs.appendFileSync(eventFile,JSON.stringify({
+    event_type:"journal_entry",
+    record_type:type,
+    at:timestamp,
+    summary_sha256:crypto.createHash("sha256").update(summary.trim(),"utf8").digest("hex"),
+    journal_entry_sha256:journalEntrySha256,
+    paths:safePaths
+  })+"\n","utf8");
+  const runFile=path.join(runRoot,"run.json"),run=readJson(runFile,"run.json");
   run.execution=run.execution||{};
   run.execution.persistence=run.execution.persistence||{status:"active",journal_path:"runs/"+runId+"/research-journal.md"};
   if(run.status==="planned")run.status="in_progress";
-  run.execution.checkpoint_count=(run.execution.checkpoint_count||0)+1;
-  run.execution.last_checkpoint_at=timestamp;run.execution.last_checkpoint_type=type;run.execution.last_checkpoint_summary=summary.trim();
+  if(type!=="note"){
+    run.execution.checkpoint_count=(run.execution.checkpoint_count||0)+1;
+    run.execution.last_checkpoint_at=timestamp;
+    run.execution.last_checkpoint_type=type;
+    run.execution.last_checkpoint_summary=summary.trim();
+  }
+  run.execution.last_journal_entry_at=timestamp;
   writeJsonAtomic(runFile,run);
   const contextFile=path.join(topicDir,"context.json"),context=readJson(contextFile,"context.json");
   context.execution=context.execution||{};
@@ -181,14 +197,14 @@ function recordCheckpoint({repoRoot,workdir,runId,type,summary,details="",source
   if(context.status==="draft")context.status="in_progress";
   context.handoff=context.handoff||{};context.handoff.current_run_id=runId;context.handoff.current_run_status=run.status;
   writeJsonAtomic(contextFile,context);
-  return{passed:true,runId,at:timestamp,checkpointCount:run.execution.checkpoint_count,journalPath:"runs/"+runId+"/research-journal.md"};
+  return{passed:true,runId,at:timestamp,checkpointCount:run.execution.checkpoint_count||0,journalPath:"runs/"+runId+"/research-journal.md",recordType:type};
 }
 function requireCheckpoint(runRoot,types,errors,stage) {
   for(const type of types)if(!journalHasType(runRoot,type))errors.push(stage+" 阶段缺少持久化 checkpoint："+type+"；不得只把过程留在模型上下文。");
 }
 
 function verifyRunBootstrap({topicDir,runId}){const root=path.join(topicDir,"runs",runId),file=path.join(root,"run.json"),errors=[];if(!fs.existsSync(root)||!fs.statSync(root).isDirectory())errors.push("缺少运行目录：runs/"+runId);if(!fs.existsSync(file))errors.push("运行目录必须先创建 run.json：runs/"+runId+"/run.json");let run=null;if(fs.existsSync(file)){try{run=readJson(file,"run.json");if(run.run_id!==runId)errors.push("run.json.run_id 与目录名不一致。");}catch(e){errors.push(e.message);}}return{passed:errors.length===0,errors,runId,run};}
-function initResearchRun({repoRoot,workdir,runId,kind,scopeMode,now=new Date()}){assertSupportedNode();const dir=resolveWorkdir(repoRoot,workdir),init=verifyBootstrap({repoRoot,topicDir:dir});if(init.errors.length)throw new Error("研究工作目录尚未通过初始化 Gate：\n"+init.errors.join("\n"));if(!runId||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(runId))throw new Error("必须提供合法的 --run <run-id>。");const cfile=path.join(dir,"context.json"),c=readJson(cfile,"context.json");c.execution=c.execution||{};c.execution.runs=Array.isArray(c.execution.runs)?c.execution.runs:[];const root=path.join(dir,"runs",runId),file=path.join(root,"run.json"),prev=c.execution.active_run_id||null,previous=c.execution.runs.find(x=>x.run_id===prev)||null;if(fs.existsSync(file)){const existing=readJson(file,"run.json");if(existing.run_id!==runId)throw new Error("已有 run.json 与目录名不一致。");if(existing.status==="completed")throw new Error("completed 运行不可通过 run:init 重新激活；请创建新 run，或使用 reopen --reason 明确恢复。");if(!c.execution.runs.some(x=>x.run_id===runId))c.execution.runs.push({run_id:runId,path:"runs/"+runId+"/",manifest:"runs/"+runId+"/run.json",kind:existing.kind,status:existing.status,started_at:existing.started_at});c.execution.active_run_id=runId;c.handoff=c.handoff||{};c.handoff.current_run_id=runId;c.handoff.current_run_status=existing.status;writeJsonAtomic(cfile,c);ensureRunSupportFiles(dir,runId,{reconstructed:true});return verifyRunBootstrap({topicDir:dir,runId});}if(fs.existsSync(root)&&fs.readdirSync(root).length>0)throw new Error("运行目录已有文件但缺少 run.json；拒绝事后补建运行清单。");const runKind=kind||(previous?"rerun":"research"),mode=scopeMode||(previous?"reuse_existing":"new");if(!["research","rerun"].includes(runKind))throw new Error("--kind 只允许 research 或 rerun。");if(!["new","reuse_existing"].includes(mode))throw new Error("--scope-mode 只允许 new 或 reuse_existing。");if(mode==="reuse_existing"&&!previous)throw new Error("没有历史运行时不能使用 reuse_existing。");fs.mkdirSync(root,{recursive:true});const timestamp=now.toISOString(),date=timestamp.slice(0,10);writeNewJson(file,{schema_version:"1.0.0",lifecycle_contract:LIFECYCLE_CONTRACT_VERSION,run_id:runId,kind:runKind,status:"planned",started_at:timestamp,completed_at:null,previous_run:previous?{run_id:prev,path:previous.path||("runs/"+prev+"/"),preserved_as:"前序运行；不覆盖原始资料和交付物"}:null,scope:{mode,confirmed_by_user:false,rationale:mode==="reuse_existing"?"沿用既有已确认范围作为执行假设；不是本轮重新确认。实质范围变化必须重新确认。":"新建研究运行；用户给出的范围写入 context.json，不将脚本推断视为用户确认。"},execution:{model_tiers:{flash:null,normal:null,power:null},model_tiers_note:null,actual_execution:null,limits:[],runtime_environment:{node:process.version,platform:process.platform,arch:process.arch}},outputs:[],archive_audit:{status:"not_captured",note:"研究资料获取后，按来源索引与原始材料保存规则更新。"}});c.status="in_progress";c.updated_at=date;c.execution.active_run_id=runId;c.execution.runs.push({run_id:runId,path:"runs/"+runId+"/",manifest:"runs/"+runId+"/run.json",kind:runKind,status:"planned",started_at:timestamp,previous_run:previous?{run_id:prev,path:previous.path||("runs/"+prev+"/")}:null,scope:{mode,confirmed_by_user:false},outputs:[]});c.handoff=c.handoff||{};c.handoff.current_run_id=runId;c.handoff.current_run_status="planned";writeJsonAtomic(cfile,c);ensureRunSupportFiles(dir,runId);return verifyRunBootstrap({topicDir:dir,runId});}
+function initResearchRun({repoRoot,workdir,runId,kind,scopeMode,now=new Date()}){assertSupportedNode();const dir=resolveWorkdir(repoRoot,workdir),init=verifyBootstrap({repoRoot,topicDir:dir});if(init.errors.length)throw new Error("研究工作目录尚未通过初始化 Gate：\n"+init.errors.join("\n"));if(!runId||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(runId))throw new Error("必须提供合法的 --run <run-id>。");const cfile=path.join(dir,"context.json"),c=readJson(cfile,"context.json");c.execution=c.execution||{};c.execution.runs=Array.isArray(c.execution.runs)?c.execution.runs:[];const root=path.join(dir,"runs",runId),file=path.join(root,"run.json"),prev=c.execution.active_run_id||c.execution.latest_run_id||(c.execution.runs.slice().reverse().find(x=>x&&["completed","in_progress","planned"].includes(x.status))||{}).run_id||null,previous=c.execution.runs.find(x=>x.run_id===prev)||null;if(fs.existsSync(file)){const existing=readJson(file,"run.json");if(existing.run_id!==runId)throw new Error("已有 run.json 与目录名不一致。");if(existing.status==="completed")throw new Error("completed 运行不可通过 run:init 重新激活；请创建新 run，或使用 reopen --reason 明确恢复。");if(!c.execution.runs.some(x=>x.run_id===runId))c.execution.runs.push({run_id:runId,path:"runs/"+runId+"/",manifest:"runs/"+runId+"/run.json",kind:existing.kind,status:existing.status,started_at:existing.started_at});c.execution.active_run_id=runId;c.handoff=c.handoff||{};c.handoff.current_run_id=runId;c.handoff.current_run_status=existing.status;writeJsonAtomic(cfile,c);ensureRunSupportFiles(dir,runId,{reconstructed:true});return verifyRunBootstrap({topicDir:dir,runId});}if(fs.existsSync(root)&&fs.readdirSync(root).length>0)throw new Error("运行目录已有文件但缺少 run.json；拒绝事后补建运行清单。");const runKind=kind||(previous?"rerun":"research"),mode=scopeMode||(previous?"reuse_existing":"new");if(!["research","rerun"].includes(runKind))throw new Error("--kind 只允许 research 或 rerun。");if(!["new","reuse_existing"].includes(mode))throw new Error("--scope-mode 只允许 new 或 reuse_existing。");if(mode==="reuse_existing"&&!previous)throw new Error("没有历史运行时不能使用 reuse_existing。");fs.mkdirSync(root,{recursive:true});const timestamp=now.toISOString(),date=timestamp.slice(0,10);writeNewJson(file,{schema_version:"1.0.0",lifecycle_contract:LIFECYCLE_CONTRACT_VERSION,run_id:runId,kind:runKind,status:"planned",started_at:timestamp,completed_at:null,previous_run:previous?{run_id:prev,path:previous.path||("runs/"+prev+"/"),preserved_as:"前序运行；不覆盖原始资料和交付物"}:null,scope:{mode,confirmed_by_user:false,rationale:mode==="reuse_existing"?"沿用既有已确认范围作为执行假设；不是本轮重新确认。实质范围变化必须重新确认。":"新建研究运行；用户给出的范围写入 context.json，不将脚本推断视为用户确认。"},execution:{model_tiers:{flash:null,normal:null,power:null},model_tiers_note:null,actual_execution:null,limits:[],runtime_environment:{node:process.version,platform:process.platform,arch:process.arch}},outputs:[],archive_audit:{status:"not_captured",note:"研究资料获取后，按来源索引与原始材料保存规则更新。"}});c.status="in_progress";c.updated_at=date;c.execution.active_run_id=runId;c.execution.runs.push({run_id:runId,path:"runs/"+runId+"/",manifest:"runs/"+runId+"/run.json",kind:runKind,status:"planned",started_at:timestamp,previous_run:previous?{run_id:prev,path:previous.path||("runs/"+prev+"/")}:null,scope:{mode,confirmed_by_user:false},outputs:[]});c.handoff=c.handoff||{};c.handoff.current_run_id=runId;c.handoff.current_run_status="planned";writeJsonAtomic(cfile,c);ensureRunSupportFiles(dir,runId);return verifyRunBootstrap({topicDir:dir,runId});}
 function registerRunOutput(topicDir, runId, type, relativePath) {
   const runFile = path.join(topicDir, "runs", runId, "run.json");
   const run = readJson(runFile, "run.json");
@@ -326,7 +342,10 @@ if(run&&stage==="report"){
 if(run&&stage==="delivery"){
   if(run.run.status!=="completed")errors.push("run.json.status 必须为 completed，当前为："+run.run.status);
   if(c.status!=="completed")errors.push("context.json.status 必须为 completed，当前为："+c.status);
-  if(c.execution.active_run_id!==run.id)errors.push("context.json.execution.active_run_id 必须指向本轮运行。");
+  if(run.run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION){
+    if(c.execution.active_run_id!==null&&c.execution.active_run_id!==undefined)errors.push("completed 运行不应继续占用 context.execution.active_run_id。");
+    if(c.execution.latest_run_id!==run.id)errors.push("context.execution.latest_run_id 必须指向本轮已完成运行。");
+  }else if(c.execution.active_run_id!==run.id)errors.push("context.json.execution.active_run_id 必须指向本轮运行。");
   requireGateDecisions(c,["Gate 0","Gate 1","Gate 2","Gate 3","Gate 4","Gate 5"],run.id,errors);
   if(gateRecord(c,"Gate 6",run.id)){requireGateDecisions(c,["Gate 6"],run.id,errors);requireGateAfterGate(c,"Gate 6","Gate 5",run.id,errors);checkGateCheckpointOrder(c,["Gate 6"],run.id,run.root,"handoff","before",errors);}
   requireReportReviewHash(c,run.id,path.join(run.root,"report.md"),errors);
@@ -339,7 +358,7 @@ if(run&&stage==="delivery"){
   if(!run.run.execution||!run.run.execution.model_tiers_note||!run.run.execution.model_tiers_note.trim())errors.push("model_tiers_note 缺失；未暴露模型档位时必须说明。");
   const handoff=journalCheckpointTimes(run.root,"handoff").slice(-1)[0],completedAt=Date.parse(run.run.completed_at||"");
   if(Number.isFinite(handoff)&&Number.isFinite(completedAt)&&completedAt<handoff)errors.push("completed_at 早于最后 handoff checkpoint。");
-  const slop=verifyNoAiSlopReview({reportPath:path.join(run.root,"report.md"),recordPath:path.join(run.root,"no-ai-slop-review.json"),rescan:false});errors.push(...slop.errors.map(item=>"no-ai-slop Gate："+item));const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id,stage:"delivery"});errors.push(...check.errors.map(x=>"跨文件一致性检查失败："+x));}
+  const slop=verifyNoAiSlopReview({reportPath:path.join(run.root,"report.md"),recordPath:path.join(run.root,"no-ai-slop-review.json"),rescan:false});errors.push(...slop.errors.map(item=>"no-ai-slop Gate："+item));const check=validateTopic({repoRoot:path.resolve(repoRoot),topicDir:dir,runId:run.id,stage:"delivery",requireActiveRun:false});errors.push(...check.errors.map(x=>"跨文件一致性检查失败："+x));}
 return{passed:errors.length===0,errors,warnings,runId:run&&run.id};}
 function summarizeModelTiers(runRoot){
   const summary={flash:null,normal:null,power:null},file=path.join(runRoot,"execution-events.jsonl");
@@ -374,7 +393,13 @@ function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   checkGateCheckpointOrder(context,["Gate 4"],runId,root,"analysis","after",errors);
   checkGateCheckpointOrder(context,["Gate 4"],runId,root,"report","before",errors);
   checkGateCheckpointOrder(context,["Gate 5"],runId,root,"report","after",errors);
-  if(context.execution.active_run_id!==runId)errors.push("context.execution.active_run_id 必须指向当前 run。");
+  if(run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION){
+    if(context.execution.active_run_id!==runId)errors.push("context.execution.active_run_id 必须在 complete 前指向当前 run。");
+    const evidence=context.evidence||{};
+    if(!Array.isArray(evidence.important_sources)||evidence.important_sources.length===0)errors.push("complete 前必须将重要来源摘要写入 context.json.evidence.important_sources。");
+    if(!(["verified_findings","disputed_findings","evidence_gaps"].some(key=>Array.isArray(evidence[key])&&evidence[key].length)))errors.push("complete 前必须在 context.json.evidence 中登记已核实发现、争议发现或证据缺口。");
+    if(!Array.isArray(context.decisions)||context.decisions.length===0)errors.push("complete 前必须将实质研究决定同步到 context.json.decisions。");
+  }else if(context.execution.active_run_id!==runId)errors.push("context.execution.active_run_id 必须指向当前 run。");
   const runSummary=(context.execution.runs||[]).find(item=>item.run_id===runId);
   if(!runSummary)errors.push("context.execution.runs 未登记当前 run。");
   else {
@@ -409,6 +434,21 @@ function completeResearchRun({repoRoot,workdir,runId,now=new Date()}){
   const at=now.toISOString();run.status="completed";run.completed_at=at;run.execution.completed_at=at;run.execution.persistence=run.execution.persistence||{};run.execution.persistence.status="completed";run.execution.persistence.completed_at=at;writeJsonAtomic(file,run);
   context.status="completed";context.updated_at=at.slice(0,10);
   context.handoff=context.handoff||{};context.handoff.current_run_id=runId;context.handoff.current_run_status="completed";
+  const journalEntries=fs.existsSync(path.join(root,"research-journal.md"))
+    ? fs.readFileSync(path.join(root,"research-journal.md"),"utf8").split(/(?=^## )/m).filter(value=>value.startsWith("## "))
+    : [];
+  const completedSteps=[];
+  for(const entry of journalEntries){
+    const type=(entry.match(/^- 类型：(.+)$/m)||[])[1];
+    const timestamp=(entry.match(/^## (.+)$/m)||[])[1];
+    if(type&&type!=="note"&&["plan","search","source","analysis","report","handoff"].includes(type)&&!completedSteps.some(item=>item.step===type)){
+      completedSteps.push({run_id:runId,step:type,completed_at:timestamp});
+    }
+  }
+  context.execution=context.execution||{};
+  context.execution.completed_steps=completedSteps;
+  context.execution.active_run_id=null;
+  context.execution.latest_run_id=runId;
   const item=(context.execution.runs||[]).find(x=>x.run_id===runId);if(item){item.status="completed";item.completed_at=at;item.last_checkpoint_at=(run.execution||{}).last_checkpoint_at||null;item.checkpoint_count=(run.execution||{}).checkpoint_count||0;item.outputs=run.outputs||[];}
   writeJsonAtomic(path.join(dir,"context.json"),context);return{passed:true,runId,completedAt:at};
 }
@@ -419,7 +459,7 @@ function reopenResearchRun({repoRoot,workdir,runId,reason,now=new Date()}){
   const run=readJson(file,"run.json");if(run.status!=="completed")throw new Error("只有 completed 运行可以 reopen。");
   const at=now.toISOString();run.status="in_progress";run.completed_at=null;run.execution=run.execution||{};run.execution.persistence=run.execution.persistence||{};run.execution.persistence.status="active";delete run.execution.persistence.completed_at;
   run.execution.reopen_history=run.execution.reopen_history||[];run.execution.reopen_history.push({at,reason:reason.trim(),invalidates:["report","delivery"]});writeJsonAtomic(file,run);
-  const context=readJson(path.join(dir,"context.json"),"context.json");context.status="reopened";context.updated_at=at.slice(0,10);context.handoff=context.handoff||{};context.handoff.current_run_id=runId;context.handoff.current_run_status="in_progress";
+  const context=readJson(path.join(dir,"context.json"),"context.json");context.status="reopened";context.updated_at=at.slice(0,10);context.execution=context.execution||{};context.execution.active_run_id=runId;context.execution.latest_run_id=runId;context.handoff=context.handoff||{};context.handoff.current_run_id=runId;context.handoff.current_run_status="in_progress";
   const item=(context.execution.runs||[]).find(x=>x.run_id===runId);if(item){item.status="in_progress";item.completed_at=null;item.outputs=run.outputs||[];item.reopened_at=at;}
   writeJsonAtomic(path.join(dir,"context.json"),context);return{passed:true,runId,reopenedAt:at};
 }
