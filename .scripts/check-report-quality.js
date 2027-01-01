@@ -113,7 +113,6 @@ function inspectReportQuality({ topicDir, runId }) {
   const reportPath = path.join(runDir, "report.md");
   const mapPath = path.join(runDir, "insight-map.md");
   if (!fs.existsSync(reportPath)) errors.push("缺少 report.md。");
-  if (!fs.existsSync(mapPath)) errors.push("缺少 insight-map.md。");
   if (errors.length) return { passed: false, errors, warnings, metrics: null };
 
   const markdown = fs.readFileSync(reportPath, "utf8");
@@ -126,8 +125,8 @@ function inspectReportQuality({ topicDir, runId }) {
   const hasAnalysis = headings.some(token =>
     token.depth === 2 && /(洞察|综合分析|分析主线|关键判断)/.test(token.text || "")
   );
-  if (!hasConclusion) errors.push("报告缺少核心结论/执行摘要。");
-  if (!hasAnalysis) errors.push("报告缺少独立的综合分析/洞察章节。");
+  if (!hasConclusion) warnings.push("报告没有使用固定的核心结论/执行摘要标题；由 Final Review 判断是否影响读者理解。");
+  if (!hasAnalysis) warnings.push("报告没有使用固定的分析/洞察章节标题；由 Final Review 判断论证是否清楚。");
 
   const conclusionIndex = tokens.findIndex(token =>
     token.type === "heading" && token.depth === 2 &&
@@ -159,15 +158,16 @@ function inspectReportQuality({ topicDir, runId }) {
   if (structuredRatio > 0.72) warnings.push("表格和列表占内容块比例较高（" + structuredRatio.toFixed(2) + "）；请由 Gate 判断是否用结构化信息替代了解释。");
   if (/供报告采用|以下为搜索结果汇总|按来源逐条罗列/.test(body)) warnings.push("正文疑似保留分析草稿/资料汇编措辞，请检查是否已转为面向读者的研究判断。");
 
-  const insight = parseInsightMap(fs.readFileSync(mapPath, "utf8"));
-  errors.push(...insight.errors);
-  warnings.push(...insight.warnings);
+  let insight = { rows: [], errors: [], warnings: [] };
+  if (fs.existsSync(mapPath)) {
+    insight = parseInsightMap(fs.readFileSync(mapPath, "utf8"));
+    errors.push(...insight.errors);
+    warnings.push(...insight.warnings);
+  }
   const reportInsightIds = new Set([...body.matchAll(/\bI\d{2,}\b/g)].map(match => match[0]));
   const referencedInsights = insight.rows.filter(row => reportInsightIds.has(row.ID)).length;
-  if (insight.rows.length && referencedInsights === 0) errors.push("报告正文没有引用洞察图中的任何洞察 ID。");
-  if (referencedInsights > 0 && referencedInsights < insight.rows.length) {
-    warnings.push("报告正文引用了 " + referencedInsights + "/" + insight.rows.length + " 条洞察；请确认未使用的洞察是否应保留在本轮洞察图。");
-  }
+  if (insight.rows.length && referencedInsights === 0) warnings.push("报告正文没有直接引用洞察图中的 ID；由 Final Review 判断是否需要映射。");
+  if (referencedInsights > 0 && referencedInsights < insight.rows.length) warnings.push("报告正文引用了 " + referencedInsights + "/" + insight.rows.length + " 条洞察。");
 
   return {
     passed: errors.length === 0,

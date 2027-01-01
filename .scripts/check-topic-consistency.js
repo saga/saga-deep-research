@@ -79,7 +79,25 @@ function auditTopicRuns({ repoRoot, topicDir }) {
       catch (e) { errors.push("runs/" + entry.name + "/run.json JSON 解析失败：" + e.message); continue; }
 
       const id = entry.name;
-      const strict = run.lifecycle_contract === LIFECYCLE_CONTRACT_VERSION;
+      if(run.lifecycle_contract===LIFECYCLE_CONTRACT_VERSION){
+        validateGateReviewHistory(context,id,runRoot,errors);
+        if(run.run_id!==id)errors.push("runs/"+id+"/run.json 的 run_id 与目录名不一致。");
+        if(!RUN_STATES.has(run.status))errors.push("runs/"+id+"/run.json.status 无效："+run.status);
+        const summary=summaryById.get(id);
+        if(!summary)errors.push("context.execution.runs 未登记运行："+id);
+        else{
+          if(summary.status!==run.status)errors.push("runs/"+id+"：context 与 run.json 状态不同步。");
+          if((summary.completed_at||null)!==(run.completed_at||null))errors.push("runs/"+id+"：context 与 run.json 完成时间不同步。");
+        }
+        for(const[index,output]of (run.outputs||[]).entries()){
+          if(!output||typeof output.path!=="string"){errors.push("runs/"+id+"：outputs["+index+"] 路径无效。");continue;}
+          const absolute=path.resolve(topicDir,output.path);
+          if(!isWithin(topicDir,absolute)||!fs.existsSync(absolute)||!fs.statSync(absolute).isFile())errors.push("runs/"+id+"：输出路径无效或不存在："+output.path);
+        }
+        if(run.status==="completed")errors.push(...validateDeliveryArtifacts({topicDir,runRoot,run,context}).map(message=>"runs/"+id+"："+message));
+        continue;
+      }
+      const strict = run.lifecycle_contract === "2.3.0";
       if (strict) validateGateReviewHistory(context, id, runRoot, errors);
       if (strict && run.status === "completed") errors.push(...validateDeliveryArtifacts({topicDir,runRoot,run,context}).map(message => "runs/" + id + "：" + message));
       const legacyIssue = (message) => {
@@ -343,76 +361,60 @@ function validateGateReviewHistory(context, runId, runRoot, errors) {
   const execution = context.execution || {};
   const records = (execution.gate_reviews || []).filter(item => item && item.run_id === runId);
   const legacyFollowups = (execution.gate_reviews_followup || []).filter(item => item && item.run_id === runId);
-  if (legacyFollowups.length) {
-    errors.push("runs/" + runId + "：Gate 定向复审不得保存在 gate_reviews_followup；请追加到 gate_reviews 并使用 followup_of 关联前一条审查。");
+  if (legacyFollowups.length) errors.push("runs/" + runId + "：定向复审必须追加到 gate_reviews。");
+  const runPath=path.join(runRoot,"run.json");
+  let lifecycle=null;
+  try{lifecycle=JSON.parse(fs.readFileSync(runPath,"utf8")).lifecycle_contract;}catch{}
+  const simplified=lifecycle===LIFECYCLE_CONTRACT_VERSION;
+  const allowed=simplified?new Set(["Plan Review","Final Review"]):null;
+  const ids=new Set(),previousByGate=new Map();
+  for(const[index,record]of records.entries()){
+    const validName=simplified?allowed.has(record.gate):/^Gate [0-6]$/.test(record.gate||"");
+    if(!validName){errors.push("runs/"+runId+"：gate_reviews["+index+"] 审查阶段名称无效。");continue;}
+    if(!isUtcIsoTimestamp(record.reviewed_at))errors.push("runs/"+runId+"："+record.gate+" 缺少严格 UTC reviewed_at。");
+    if(!GATE_DECISIONS.has(record.decision))errors.push("runs/"+runId+"："+record.gate+" 决策无效："+record.decision);
+    if(!record.review_id||typeof record.review_id!=="string")errors.push("runs/"+runId+"："+record.gate+" 审查记录缺少 review_id。");
+    else if(ids.has(record.review_id))errors.push("runs/"+runId+"：review_id 重复："+record.review_id);
+    else ids.add(record.review_id);
+    if((simplified&&record.gate==="Final Review")||(!simplified&&record.gate==="Gate 5")){
+      if(!/^[a-f0-9]{64}$/i.test(String(record.reviewed_report_sha256||"")))errors.push("runs/"+runId+"："+record.gate+" 缺少报告 SHA-256。");
+    }
+    const previous=previousByGate.get(record.gate);
+    if(previous){
+      if(!record.followup_of||record.followup_of!==previous.review_id)errors.push("runs/"+runId+"："+record.gate+" 的复审必须通过 followup_of 关联上一条审查。");
+      if(Date.parse(record.reviewed_at||"")<=Date.parse(previous.reviewed_at||""))errors.push("runs/"+runId+"："+record.gate+" 的复审时间必须晚于被复审记录。");
+    }else if(record.followup_of)errors.push("runs/"+runId+"："+record.gate+" 的首条审查不能包含 followup_of。");
+    previousByGate.set(record.gate,record);
   }
-  const ids = new Set();
-  const previousByGate = new Map();
-  for (const [index, record] of records.entries()) {
-    if (!/^Gate [0-6]$/.test(record.gate || "")) {
-      errors.push("runs/" + runId + "：gate_reviews[" + index + "] 的 Gate 名称无效。");
-      continue;
-    }
-    if (!isUtcIsoTimestamp(record.reviewed_at)) errors.push("runs/" + runId + "：" + record.gate + " 缺少严格 UTC reviewed_at。");
-    if (!GATE_DECISIONS.has(record.decision)) errors.push("runs/" + runId + "：" + record.gate + " 决策无效：" + record.decision);
-    if (!record.review_id || typeof record.review_id !== "string") {
-      errors.push("runs/" + runId + "：" + record.gate + " 审查记录缺少 review_id。");
-    } else if (ids.has(record.review_id)) {
-      errors.push("runs/" + runId + "：review_id 重复：" + record.review_id);
-    } else {
-      ids.add(record.review_id);
-    }
-    if (record.gate === "Gate 5" && !/^[a-f0-9]{64}$/i.test(String(record.reviewed_report_sha256 || ""))) {
-      errors.push("runs/" + runId + "：每次 Gate 5 审查都必须记录当时 report.md 的 reviewed_report_sha256。");
-    }
-    const previous = previousByGate.get(record.gate);
-    if (previous) {
-      if (!record.followup_of || record.followup_of !== previous.review_id) {
-        errors.push("runs/" + runId + "：" + record.gate + " 的第 " + (index + 1) + " 条审查必须通过 followup_of 指向上一条 review_id。");
-      }
-      if (Date.parse(record.reviewed_at || "") <= Date.parse(previous.reviewed_at || "")) {
-        errors.push("runs/" + runId + "：" + record.gate + " 的定向复审时间必须晚于被复审记录。");
-      }
-    } else if (record.followup_of) {
-      errors.push("runs/" + runId + "：" + record.gate + " 的首条审查不能包含 followup_of。");
-    }
-    previousByGate.set(record.gate, record);
+  const reviewName=simplified?"Final Review":"Gate 5";
+  const latest=records.filter(record=>record.gate===reviewName&&ACCEPTED_GATE_DECISIONS.has(record.decision)).slice(-1)[0];
+  if(simplified&&!latest)errors.push("runs/"+runId+"：completed/current run 必须记录 Final Review 放行。");
+  if(latest&&simplified){
+    const reportPath=path.join(runRoot,"report.md");
+    if(!fs.existsSync(reportPath))errors.push("runs/"+runId+"：Final Review 对应的 report.md 不存在。");
+    else if(fileSha256(reportPath)!==String(latest.reviewed_report_sha256||"").toLowerCase())errors.push("runs/"+runId+"：report.md 在 Final Review 后发生变化。");
   }
-
-  const requiredArtifacts = {
-    "Gate 3": ["source-index.md"],
-    "Gate 4": ["source-index.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md"]
-  };
-  for (const [gateName, paths] of Object.entries(requiredArtifacts)) {
-    const gateRecords = records.filter(record => record.gate === gateName);
-    for (const record of gateRecords) {
-      const reviewed = record.reviewed_artifact_hashes;
-      if (!reviewed || typeof reviewed !== "object" || Array.isArray(reviewed)) {
-        errors.push("runs/" + runId + "：" + gateName + " 每次审查都必须记录 reviewed_artifact_hashes。");
-        continue;
-      }
-      for (const relative of paths) {
-        if (!/^[a-f0-9]{64}$/i.test(String(reviewed[relative] || ""))) {
-          errors.push("runs/" + runId + "：" + gateName + " 审查记录 " + (record.review_id || record.reviewed_at) + " 未记录 " + relative + " 的 SHA-256。");
-        }
-      }
+  if(simplified)return;
+  const requiredArtifacts={"Gate 3":["source-index.md"],"Gate 4":["source-index.md","analysis.md","claim-evidence-matrix.md","insight-map.md"]};
+  for(const[gateName,paths]of Object.entries(requiredArtifacts)){
+    const gateRecords=records.filter(record=>record.gate===gateName);
+    for(const record of gateRecords){
+      const reviewed=record.reviewed_artifact_hashes;
+      if(!reviewed||typeof reviewed!=="object"||Array.isArray(reviewed)){errors.push("runs/"+runId+"："+gateName+" 每次审查都必须记录 reviewed_artifact_hashes。");continue;}
+      for(const relative of paths)if(!/^[a-f0-9]{64}$/i.test(String(reviewed[relative]||"")))errors.push("runs/"+runId+"："+gateName+" 审查记录 "+(record.review_id||record.reviewed_at)+" 未记录 "+relative+" 的 SHA-256。");
     }
-    const latest = gateRecords.filter(record => ACCEPTED_GATE_DECISIONS.has(record.decision))
-      .sort((a, b) => Date.parse(a.reviewed_at || "") - Date.parse(b.reviewed_at || "")).slice(-1)[0];
-    if (!latest) continue;
-    const reviewed = latest.reviewed_artifact_hashes || {};
-    for (const relative of paths) {
-      const expected = reviewed[relative];
-      if (!/^[a-f0-9]{64}$/i.test(String(expected || ""))) continue;
-      const absolute = path.join(runRoot, relative);
-      if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
-        errors.push("runs/" + runId + "：" + gateName + " 审查文件不存在：" + relative);
-      } else if (fileSha256(absolute) !== expected.toLowerCase()) {
-        errors.push("runs/" + runId + "：" + gateName + " 审查后文件发生变化：" + relative + "；必须对该文件重新执行 follow-up 审查。");
-      }
+    const latestAccepted=gateRecords.filter(record=>ACCEPTED_GATE_DECISIONS.has(record.decision)).slice(-1)[0];
+    if(!latestAccepted)continue;
+    const reviewed=latestAccepted.reviewed_artifact_hashes||{};
+    for(const relative of paths){
+      const expected=reviewed[relative];if(!/^[a-f0-9]{64}$/i.test(String(expected||"")))continue;
+      const absolute=path.join(runRoot,relative);
+      if(!fs.existsSync(absolute)||!fs.statSync(absolute).isFile())errors.push("runs/"+runId+"："+gateName+" 审查文件不存在："+relative);
+      else if(fileSha256(absolute)!==expected.toLowerCase())errors.push("runs/"+runId+"："+gateName+" 审查后文件发生变化："+relative+"；必须对该文件重新审查。");
     }
   }
 }
+
 function citedSourceIds(text) {
   return [...new Set(String(text || "").match(/S\d{2,}/g) || [])];
 }
@@ -622,6 +624,27 @@ function sourceIndex(markdown, errors, warnings, topicDir, { requireSameSourceGr
   return { ids, groups };
 }
 
+function sourceIndexLight(markdown, errors, topicDir) {
+  const table=findMarkdownTable(markdown,headers=>headers.includes("ID"));
+  if(!table){errors.push("source-index.md 缺少 ID 表格");return{ids:new Set(),groups:new Map()};}
+  const ids=new Set(),idCol=table.headers.indexOf("ID");
+  const pathCol=table.headers.findIndex(value=>/来源路径|原始内容路径|本地路径/.test(value));
+  for(const row of table.rows){
+    const id=(row.values[idCol]||"").trim();
+    if(!id)continue;
+    if(ids.has(id))errors.push("source-index.md 来源 ID 重复："+id);
+    ids.add(id);
+    if(pathCol>=0){
+      const value=(row.values[pathCol]||"").trim();
+      if(value&&value!=="—"&&value!=="-"){
+        const absolute=path.resolve(topicDir,value);
+        if(!isWithin(topicDir,absolute)||!fs.existsSync(absolute))errors.push("来源 "+id+" 的本地路径无效或不存在："+value);
+      }
+    }
+  }
+  return{ids,groups:new Map()};
+}
+
 function reportRefs(markdown) {
   const result = extractFootnoteReferences(markdown);
   const defs = new Set([...result.definitions.keys()].filter(id => /^S\d{2,}$/.test(id)));
@@ -659,13 +682,15 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
   const reportPath = path.join(runRoot, "report.md");
   const indexPath = path.join(runRoot, "source-index.md");
   if (strictLifecycle && runId) validateGateReviewHistory(ctx, runId, runRoot, errors);
-  const requiredFiles = stage === "bootstrap" || stage === "intake" || stage === "plan"
-    ? []
-    : stage === "sources"
-      ? ["source-index.md"]
-      : stage === "analysis"
-        ? ["source-index.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md"]
-        : ["source-index.md", "report.md"];
+  const requiredFiles = strictLifecycle
+    ? (["report","delivery"].includes(stage) ? ["report.md"] : [])
+    : stage === "bootstrap" || stage === "intake" || stage === "plan"
+      ? []
+      : stage === "sources"
+        ? ["source-index.md"]
+        : stage === "analysis"
+          ? ["source-index.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md"]
+          : ["source-index.md", "report.md"];
   for (const relative of requiredFiles) {
     const absolute = path.join(runRoot, relative);
     if (!fs.existsSync(absolute)) {
@@ -675,8 +700,10 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
 
   let ids = new Set();
   let sameSourceGroups = new Map();
-  if (fs.existsSync(indexPath) && requiredFiles.includes("source-index.md") && stage !== "delivery") {
-    const parsedIndex = sourceIndex(fs.readFileSync(indexPath, "utf8"), errors, warnings, topicDir, { requireSameSourceGroup: strictLifecycle });
+  if (fs.existsSync(indexPath) && stage !== "delivery") {
+    const parsedIndex = strictLifecycle
+      ? sourceIndexLight(fs.readFileSync(indexPath, "utf8"), errors, topicDir)
+      : sourceIndex(fs.readFileSync(indexPath, "utf8"), errors, warnings, topicDir, { requireSameSourceGroup: runId && JSON.parse(fs.readFileSync(path.join(runRoot,"run.json"),"utf8")).lifecycle_contract === "2.3.0" });
     ids = parsedIndex.ids;
     sameSourceGroups = parsedIndex.groups;
   }
@@ -685,18 +712,18 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
     for (const id of r.duplicates) errors.push("报告脚注重复定义：" + id);
     for (const id of r.refs) {
       if (!r.defs.has(id)) errors.push("报告引用缺少脚注定义：" + id);
-      if (!ids.has(id)) errors.push("报告引用在来源索引中不存在：" + id);
+      if (fs.existsSync(indexPath) && !ids.has(id)) errors.push("报告引用在来源索引中不存在：" + id);
     }
     for (const id of r.defs) {
       if (!r.refs.has(id)) warnings.push("报告脚注定义未被正文引用：" + id);
-      if (!ids.has(id)) errors.push("报告脚注定义在来源索引中不存在：" + id);
+      if (fs.existsSync(indexPath) && !ids.has(id)) errors.push("报告脚注定义在来源索引中不存在：" + id);
     }
   }
-  if (requiredFiles.includes("source-index.md") && stage !== "delivery") for (const source of (ctx.evidence && ctx.evidence.important_sources) || []) {
+  if (!strictLifecycle && requiredFiles.includes("source-index.md") && stage !== "delivery") for (const source of (ctx.evidence && ctx.evidence.important_sources) || []) {
     if (source.id && !ids.has(source.id)) errors.push("重要来源不在 source-index.md：" + source.id);
   }
 
-  if (sameSourceGroups.size && stage !== "delivery") {
+  if (sameSourceGroups.size && stage !== "delivery" && !strictLifecycle) {
     const groupOf = sameSourceGroupMap(sameSourceGroups);
     const matrixPath = path.join(runRoot, "claim-evidence-matrix.md");
     if (fs.existsSync(matrixPath)) {
@@ -731,11 +758,11 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
   }
   if (["report", "delivery"].includes(stage)) checkPaths(ctx.research_plan && ctx.research_plan.deliverables, "research_plan.deliverables");
   checkPaths(ctx.artifacts && ctx.artifacts.working_files, "artifacts.working_files");
-  if (stage === "delivery") checkPaths(ctx.artifacts && ctx.artifacts.final_outputs, "artifacts.final_outputs");
+  if (stage === "delivery" && !strictLifecycle) checkPaths(ctx.artifacts && ctx.artifacts.final_outputs, "artifacts.final_outputs");
 
   for (const [i, gate] of ((ctx.execution && ctx.execution.gate_reviews) || []).entries()) {
     if (!GATE_DECISIONS.has(gate.decision)) errors.push("Gate 决策无效：" + gate.decision);
-    if (gate.gate && !/^Gate [0-6]$/.test(gate.gate)) errors.push("Gate 必须分别记录，不得合并：" + gate.gate);
+    if (gate.gate && !(strictLifecycle ? ["Plan Review","Final Review"].includes(gate.gate) : /^Gate [0-6]$/.test(gate.gate))) errors.push("审查阶段名称无效：" + gate.gate);
   }
 
   let missingLegacyCount = warnings.filter((w) => w.startsWith("历史原始内容缺失：")).length;
@@ -754,7 +781,7 @@ function validateTopic({ repoRoot, topicDir, runId = null, stage = "report", req
         else {
           if (summary.status !== run.status) errors.push("context 与 run.json 的 status 不一致：" + runId);
           if ((summary.completed_at || null) !== (run.completed_at || null)) errors.push("context 与 run.json 的 completed_at 不一致：" + runId);
-          if ((summary.last_checkpoint_at || null) !== ((run.execution || {}).last_checkpoint_at || null)) errors.push("context 与 run.json 的 last_checkpoint_at 不一致：" + runId);
+          if (!strictLifecycle && (summary.last_checkpoint_at || null) !== ((run.execution || {}).last_checkpoint_at || null)) errors.push("context 与 run.json 的 last_checkpoint_at 不一致：" + runId);
         }
         const expectedRunPointer = stage === "delivery"
           ? (ctx.execution.latest_run_id || ctx.execution.active_run_id)

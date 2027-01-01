@@ -15,7 +15,7 @@ test("初始化可重复执行，但不会覆盖已有 context 内容",()=>{cons
 test("已有其他文件但没有 context.json 时拒绝事后补建",()=>{const f=fixture();fs.mkdirSync(f.topicDir,{recursive:true});fs.writeFileSync(path.join(f.topicDir,"report.md"),"先写的报告");assert.throws(()=>initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir}),/缺少 context.json/);assert.ok(!fs.existsSync(path.join(f.topicDir,"context.json")));cleanup(f.repoRoot);});
 test("路径越界不能初始化",()=>{const f=fixture();assert.throws(()=>initResearchWorkdir({repoRoot:f.repoRoot,workdir:"../outside"}),/仓库内部/);cleanup(f.repoRoot);});
 test("intake Gate 拒绝未填写的模板占位内容",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});let r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"intake"});assert.equal(r.passed,false);assert.ok(r.errors.some(x=>x.includes("topic.question")));const p=path.join(f.topicDir,"context.json"),c=JSON.parse(fs.readFileSync(p,"utf8"));c.topic.title="研究标题";c.topic.question="需要回答的核心问题？";c.topic.decision_or_use="用于实际方案设计。";fs.writeFileSync(p,JSON.stringify(c));r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"intake"});assert.equal(r.passed,true);cleanup(f.repoRoot);});
-test("plan Gate 在无 Advisor 记录时仍可由 Gate 0、Gate 1 放行",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});const p=path.join(f.topicDir,"context.json"),c=JSON.parse(fs.readFileSync(p,"utf8"));c.topic.title="研究标题";c.topic.question="核心问题？";c.topic.decision_or_use="用于决策。";c.research_plan={questions:["Q1"],directions:[{id:"d1"}],success_criteria:["能回答 Q1"],deliverables:[{type:"report",path:"runs/test-run/report.md"}]};fs.writeFileSync(p,JSON.stringify(c));initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"test-run"});let r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"plan",runId:"test-run"});assert.equal(r.passed,false);const plan=path.join(f.topicDir,"runs","test-run","research-plan.md");fs.writeFileSync(plan,"研究问题、方向和成功标准");recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"test-run",type:"plan",summary:"研究计划已落盘",paths:["runs/test-run/research-plan.md"],now:new Date("2026-12-28T09:00:00.000Z")});
+test("plan Gate 在无 Advisor 记录时仍可由 Gate 0、Gate 1 放行",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});const p=path.join(f.topicDir,"context.json"),c=JSON.parse(fs.readFileSync(p,"utf8"));c.topic.title="研究标题";c.topic.question="核心问题？";c.topic.decision_or_use="用于决策。";c.research_plan={questions:["Q1"],directions:[{id:"d1"}],success_criteria:["能回答 Q1"],deliverables:[{type:"report",path:"runs/test-run/report.md"}]};fs.writeFileSync(p,JSON.stringify(c));initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"test-run"});const runFile=path.join(f.topicDir,"runs","test-run","run.json");const oldRun=JSON.parse(fs.readFileSync(runFile,"utf8"));oldRun.lifecycle_contract="2.3.0";fs.writeFileSync(runFile,JSON.stringify(oldRun));let r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"plan",runId:"test-run"});assert.equal(r.passed,false);const plan=path.join(f.topicDir,"runs","test-run","research-plan.md");fs.writeFileSync(plan,"研究问题、方向和成功标准");recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"test-run",type:"plan",summary:"研究计划已落盘",paths:["runs/test-run/research-plan.md"],now:new Date("2026-12-28T09:00:00.000Z")});
 c.execution.gate_reviews=[{gate:"Gate 0",run_id:"test-run",decision:"PASS",reviewed_at:"2026-12-28T09:01:00.000Z"},{gate:"Gate 1",run_id:"test-run",decision:"PASS_WITH_ACTIONS",reviewed_at:"2026-12-28T09:02:00.000Z"}];fs.writeFileSync(p,JSON.stringify(c));r=gateResearchStage({repoRoot:f.repoRoot,workdir:f.workdir,stage:"plan",runId:"test-run"});assert.equal(r.passed,true,JSON.stringify(r.errors));cleanup(f.repoRoot);});
 test("completed run 不能通过 run:init 重新激活",()=>{
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});
@@ -26,8 +26,8 @@ test("completed run 不能通过 run:init 重新激活",()=>{
  assert.throws(()=>initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-finished"}),/completed 运行不可通过 run:init/);
  cleanup(f.repoRoot);
 });
-test("run:init 创建运行清单、研究日志和执行事件文件",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});const r=initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"2026-12-28-test"});assert.equal(r.passed,true);const root=path.join(f.topicDir,"runs","2026-12-28-test");assert.deepEqual(fs.readdirSync(root),["claim-evidence-matrix.md","decision-log.md","execution-events.jsonl","insight-map.md","research-journal.md","run.json"]);const run=JSON.parse(fs.readFileSync(path.join(root,"run.json"),"utf8"));assert.equal(run.run_id,"2026-12-28-test");assert.equal(run.status,"planned");const c=JSON.parse(fs.readFileSync(path.join(f.topicDir,"context.json"),"utf8"));assert.equal(c.execution.active_run_id,"2026-12-28-test");assert.equal(c.execution.runs.length,1);assert.equal(c.status,"in_progress");cleanup(f.repoRoot);});
-test("research:run:init CLI 自动调用 Smart Function 启动检测",async()=>{
+test("run:init 创建运行清单、研究日志和执行事件文件",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});const r=initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"2026-12-28-test"});assert.equal(r.passed,true);const root=path.join(f.topicDir,"runs","2026-12-28-test");assert.deepEqual(fs.readdirSync(root),["research-journal.md","run.json"]);const run=JSON.parse(fs.readFileSync(path.join(root,"run.json"),"utf8"));assert.equal(run.run_id,"2026-12-28-test");assert.equal(run.status,"planned");const c=JSON.parse(fs.readFileSync(path.join(f.topicDir,"context.json"),"utf8"));assert.equal(c.execution.active_run_id,"2026-12-28-test");assert.equal(c.execution.runs.length,1);assert.equal(c.status,"in_progress");cleanup(f.repoRoot);});
+test("run:init 不自动探测外部模型；Smart Function 在实际需要时单独检测",async()=>{
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});
  const calls=[];
  await main(["run:init",f.workdir,"--run","run-cli-preflight"],{
@@ -35,10 +35,10 @@ test("research:run:init CLI 自动调用 Smart Function 启动检测",async()=>{
   env:{SMART_FUNC_ENABLED:"true",SMART_FUNC_PROVIDER:"auto",SMART_FUNC_PROVIDER_ORDER:"workbuddy,copilot",SMART_FUNC_PROFILE_PATH:path.join(f.repoRoot,"global-profile.json")},
   smartFuncImpl:async request=>{calls.push(request.provider);return{status:"ready",provider:request.provider};}
  });
- assert.deepEqual(calls,["workbuddy"]);
- assert.ok(fs.existsSync(path.join(f.topicDir,"runs","run-cli-preflight","smart-function-preflight.json")));
+ assert.deepEqual(calls,[]);
+ assert.equal(fs.existsSync(path.join(f.topicDir,"runs","run-cli-preflight","smart-function-preflight.json")),false);
  const run=JSON.parse(fs.readFileSync(path.join(f.topicDir,"runs","run-cli-preflight","run.json"),"utf8"));
- assert.ok(run.outputs.some(item=>item.type==="smart-function-preflight"));
+ assert.deepEqual(run.outputs,[]);
  cleanup(f.repoRoot);
 });
 
@@ -80,7 +80,7 @@ test("local-only 的 run:init 探测跳过外部客户端且不覆盖全局能�
 test("仓库级 Gate 检查所有非模板研究工作目录",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});assert.equal(verifyAllTopics(f.repoRoot).passed,true);fs.mkdirSync(path.join(f.repoRoot,"topics","broken"),{recursive:true});fs.writeFileSync(path.join(f.repoRoot,"topics","broken","report.md"),"缺上下文");const r=verifyAllTopics(f.repoRoot);assert.equal(r.passed,false);assert.ok(r.errors.some(x=>x.includes("broken")&&x.includes("context.json")));cleanup(f.repoRoot);});
 
 
-test("run:init 创建研究记录和执行事件文件",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-persist"});for(const name of ["research-journal.md","decision-log.md","claim-evidence-matrix.md","insight-map.md","execution-events.jsonl"])assert.ok(fs.existsSync(path.join(f.topicDir,"runs","run-persist",name)),name);cleanup(f.repoRoot);});
+test("run:init 创建研究记录和执行事件文件",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-persist"});assert.ok(fs.existsSync(path.join(f.topicDir,"runs","run-persist","research-journal.md")));assert.equal(fs.existsSync(path.join(f.topicDir,"runs","run-persist","claim-evidence-matrix.md")),false);assert.equal(fs.existsSync(path.join(f.topicDir,"runs","run-persist","execution-events.jsonl")),false);cleanup(f.repoRoot);});
 test("checkpoint 写入日志并同步 run.json 与 context.json",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-checkpoint"});const raw=path.join(f.topicDir,"raw","search-responses","search-01.md");fs.writeFileSync(raw,"完整搜索响应");const result=recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-checkpoint",type:"search",summary:"保存第一组搜索响应",details:"包含完整结果和元数据",sourceIds:["S01"],paths:["raw/search-responses/search-01.md"]});assert.equal(result.passed,true);assert.equal(result.checkpointCount,1);const journal=fs.readFileSync(path.join(f.topicDir,"runs","run-checkpoint","research-journal.md"),"utf8");assert.match(journal,/类型：search/);assert.match(journal,/search-01\.md/);const run=JSON.parse(fs.readFileSync(path.join(f.topicDir,"runs","run-checkpoint","run.json"),"utf8"));assert.equal(run.execution.checkpoint_count,1);assert.equal(run.status,"in_progress");const context=JSON.parse(fs.readFileSync(path.join(f.topicDir,"context.json"),"utf8"));assert.equal(context.execution.latest_checkpoint.type,"search");assert.equal(context.execution.runs[0].status,"in_progress");cleanup(f.repoRoot);});
 test("checkpoint 只写研究日志，不再重复写入机器事件日志",()=>{
  const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-journal-immutable"});
@@ -92,19 +92,19 @@ test("checkpoint 只写研究日志，不再重复写入机器事件日志",()=>
  assert.equal(run.execution.checkpoint_count,1);
  assert.equal(run.execution.last_checkpoint_type,"plan");
  const eventPath=path.join(f.topicDir,"runs","run-journal-immutable","execution-events.jsonl");
- assert.equal(fs.readFileSync(eventPath,"utf8").trim(),"");
+ assert.equal(fs.existsSync(eventPath),false);
  const audit=auditTopicRuns({repoRoot:f.repoRoot,topicDir:f.topicDir});
  assert.ok(!audit.errors.some(message=>message.includes("journal_entry")));
  cleanup(f.repoRoot);
 });
 
-test("关键阶段 checkpoint 没有已落盘文件路径时拒绝记录",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-needs-file"});assert.throws(()=>recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-needs-file",type:"analysis",summary:"只写在上下文里的分析"}),/必须通过 --path 登记/);cleanup(f.repoRoot);});
+test("报告 checkpoint 必须指向已落盘文件",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-needs-file"});assert.throws(()=>recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-needs-file",type:"report",summary:"报告尚未落盘"}),/必须通过 --path 登记/);cleanup(f.repoRoot);});
 test("checkpoint 拒绝越出研究工作目录的路径",()=>{const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-safe"});assert.throws(()=>recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-safe",type:"source",summary:"越界测试",paths:["../../secrets.txt"]}),/越出研究工作目录/);cleanup(f.repoRoot);});
 
 
 
 test("窄范围研究只要求有可追溯洞察，不强制凑满三条",()=>{
- const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-narrow-insights"});
+ const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-narrow-insights"});const narrowRunPath=path.join(f.topicDir,"runs","run-narrow-insights","run.json");const narrowRun=JSON.parse(fs.readFileSync(narrowRunPath,"utf8"));narrowRun.lifecycle_contract="2.3.0";fs.writeFileSync(narrowRunPath,JSON.stringify(narrowRun));
  const runDir=path.join(f.topicDir,"runs","run-narrow-insights");
  for(const name of ["analysis.md","claim-evidence-matrix.md"])fs.writeFileSync(path.join(runDir,name),"分析产物");
  fs.writeFileSync(path.join(runDir,"insight-map.md"),"| ID | 洞察命题 | 核心证据 | 详情定位 |\n|---|---|---|---|\n| I01 | 该窄问题只有一个主要机制需要验证 | S01 | I01 |\n");
@@ -122,7 +122,7 @@ test("窄范围研究只要求有可追溯洞察，不强制凑满三条",()=>{
 });
 
 test("analysis 阶段要求 Gate 2/3 先放行、Gate 4 在分析 checkpoint 后放行",()=>{
- const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-gate-order"});
+ const f=fixture();initResearchWorkdir({repoRoot:f.repoRoot,workdir:f.workdir});initResearchRun({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-gate-order"});const gateRunPath=path.join(f.topicDir,"runs","run-gate-order","run.json");const gateRun=JSON.parse(fs.readFileSync(gateRunPath,"utf8"));gateRun.lifecycle_contract="2.3.0";fs.writeFileSync(gateRunPath,JSON.stringify(gateRun));
  const runDir=path.join(f.topicDir,"runs","run-gate-order");
  for(const name of ["analysis.md","claim-evidence-matrix.md"])fs.writeFileSync(path.join(runDir,name),"分析产物");
  fs.writeFileSync(path.join(runDir,"insight-map.md"),"| ID | 洞察命题 | 核心证据 | 详情定位 |\n|---|---|---|---|\n| I01 | 第一个可追溯判断 | S01 | I01 |\n| I02 | 第二个可追溯判断 | S02 | I02 |\n| I03 | 第三个可追溯判断 | S03 | I03 |\n");
