@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2027-01-01T00:24:28.155Z",
+  "generated_at": "2027-01-01T02:00:00.000Z",
   "as_of": "2027-01-01",
   "workdir": "/Users/saga/code-repos/saga-deep-research/topics/financial-services-non-llm-ml",
   "run_id": "2027-01-01-r2",
@@ -13,14 +13,14 @@
     "available": true,
     "total": 90,
     "statusDistribution": {
+      "已核对": 38,
       "摘要已收集": 50,
-      "已核对": 39,
-      "受限": 1
+      "受限": 2
     },
     "archiveDistribution": {
+      "complete": 38,
       "not_captured": 50,
-      "complete": 39,
-      "partial": 1
+      "partial": 2
     },
     "typeDistribution": {
       "论文": 37,
@@ -84,452 +84,632 @@
       "S01": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "Krutikov et al. / arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S02": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": "G1",
+        "independenceReviewed": true
       },
       "S03": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S04": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "Kim et al. / arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S05": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "OpenAI / arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S06": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "Alan Turing Institute / arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S07": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S08": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S09": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S10": {
         "depth": "original_bytes_captured",
         "publisher": "Research Square",
-        "domain": "researchsquare.com"
+        "domain": "researchsquare.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S11": {
         "depth": "original_bytes_captured",
         "publisher": "Federal Reserve / OCC",
-        "domain": "federalreserve.gov"
+        "domain": "federalreserve.gov",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S12": {
         "depth": "original_bytes_captured",
         "publisher": "Federal Reserve / OCC / FDIC",
-        "domain": "federalreserve.gov"
+        "domain": "federalreserve.gov",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S13": {
         "depth": "original_bytes_captured",
         "publisher": "FDIC",
-        "domain": "fdic.gov"
+        "domain": "fdic.gov",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S14": {
         "depth": "original_bytes_captured",
         "publisher": "CFPB",
-        "domain": "consumerfinance.gov"
+        "domain": "consumerfinance.gov",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S15": {
         "depth": "original_bytes_captured",
         "publisher": "EU Artificial Intelligence Act (consolidated)",
-        "domain": "artificialintelligenceact.eu"
+        "domain": "artificialintelligenceact.eu",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S16": {
         "depth": "original_bytes_captured",
         "publisher": "国家金融监督管理总局",
-        "domain": "nfra.gov.cn"
+        "domain": "nfra.gov.cn",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S17": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "Kostrzewa et al. / arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": "G1",
+        "independenceReviewed": true
       },
       "S18": {
         "depth": "model_transcription_only",
         "publisher": "网易转载 / HKUST(GZ)",
-        "domain": "163.com"
+        "domain": "163.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S19": {
         "depth": "model_transcription_only",
         "publisher": "Zenodo / OpenAIRE",
-        "domain": "zenodo.org"
+        "domain": "zenodo.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S20": {
         "depth": "model_transcription_only",
         "publisher": "GitHub",
-        "domain": "github.com"
+        "domain": "github.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S21": {
         "depth": "model_transcription_only",
         "publisher": "NeurIPS 2025",
-        "domain": "proceedings.neurips.cc"
+        "domain": "proceedings.neurips.cc",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S22": {
         "depth": "model_transcription_only",
         "publisher": "腾讯新闻等",
-        "domain": "news.qq.com"
+        "domain": "news.qq.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S23": {
         "depth": "model_transcription_only",
         "publisher": "arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S24": {
         "depth": "model_transcription_only",
         "publisher": "ACL 2026 Findings",
-        "domain": "aclanthology.org"
+        "domain": "aclanthology.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S25": {
         "depth": "model_transcription_only",
         "publisher": "DeepReview-Bench",
-        "domain": "huggingface.co"
+        "domain": "huggingface.co",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S26": {
         "depth": "model_transcription_only",
         "publisher": "GitHub 研究项目",
-        "domain": "github.com"
+        "domain": "github.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S27": {
         "depth": "model_transcription_only",
         "publisher": "arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S28": {
         "depth": "original_bytes_captured",
         "publisher": "Gladson Oliver S et al. / Discover IoT (Springer)",
-        "domain": "link.springer.com"
+        "domain": "link.springer.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S29": {
         "depth": "model_transcription_only",
         "publisher": "Int. J. AI Data Science & ML",
-        "domain": "ijaidsml.org"
+        "domain": "ijaidsml.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S30": {
         "depth": "model_transcription_only",
         "publisher": "CityU / arXiv",
-        "domain": "asi.cs.cityu.edu.hk"
+        "domain": "asi.cs.cityu.edu.hk",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S31": {
         "depth": "model_transcription_only",
         "publisher": "GitHub 社区",
-        "domain": "github.com"
+        "domain": "github.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S32": {
         "depth": "model_transcription_only",
         "publisher": "euaiact.com / 福建省商务厅",
-        "domain": "swt.fujian.gov.cn"
+        "domain": "swt.fujian.gov.cn",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S33": {
         "depth": "model_transcription_only",
         "publisher": "EU AI Act Service Desk (EC)",
-        "domain": "ai-act-service-desk.ec.europa.eu"
+        "domain": "ai-act-service-desk.ec.europa.eu",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S34": {
         "depth": "model_transcription_only",
         "publisher": "VerifyWise",
-        "domain": "verifywise.ai"
+        "domain": "verifywise.ai",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S35": {
         "depth": "model_transcription_only",
         "publisher": "Promptfoo LM Security DB",
-        "domain": "promptfoo.dev"
+        "domain": "promptfoo.dev",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S36": {
         "depth": "model_transcription_only",
         "publisher": "国家计算机病毒应急处理中心等",
-        "domain": "casx.gov.cn"
+        "domain": "casx.gov.cn",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S37": {
         "depth": "restricted_or_empty",
         "publisher": "国家金融监督管理总局",
-        "domain": "nfra.gov.cn"
+        "domain": "nfra.gov.cn",
+        "independenceGroup": "G3",
+        "independenceReviewed": true
       },
       "S38": {
         "depth": "model_transcription_only",
         "publisher": "CFPB",
-        "domain": "consumerfinance.gov"
+        "domain": "consumerfinance.gov",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S39": {
         "depth": "model_transcription_only",
         "publisher": "Hanspub / Springer 等",
-        "domain": "pdf.hanspub.org"
+        "domain": "pdf.hanspub.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S40": {
         "depth": "model_transcription_only",
         "publisher": "KPMG / 金融时报 / 法治日报",
-        "domain": "financialnews.com.cn"
+        "domain": "financialnews.com.cn",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S41": {
         "depth": "original_bytes_captured",
         "publisher": "Federal Reserve / OCC / FDIC",
-        "domain": "federalreserve.gov"
+        "domain": "federalreserve.gov",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S42": {
         "depth": "restricted_or_empty",
         "publisher": "国家金融监督管理总局",
-        "domain": "nfra.gov.cn"
+        "domain": "nfra.gov.cn",
+        "independenceGroup": "G3",
+        "independenceReviewed": true
       },
       "S43": {
         "depth": "original_bytes_captured",
         "publisher": "Chevalier & Côté / BMC",
-        "domain": "pmc.ncbi.nlm.nih.gov"
+        "domain": "pmc.ncbi.nlm.nih.gov",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S44": {
         "depth": "original_bytes_captured",
         "publisher": "Zhu & Wang / Risks (MDPI)",
-        "domain": "mdpi.com"
+        "domain": "mdpi.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S45": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "Holvoet et al. / arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S46": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "Soleimani / arXiv",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S47": {
         "depth": "original_bytes_captured",
         "publisher": "Liu et al. / Scientific Reports",
-        "domain": "nature.com"
+        "domain": "nature.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S48": {
         "depth": "restricted_or_empty",
         "publisher": "Federal Reserve Banks",
-        "domain": "explore.fednow.org"
+        "domain": "explore.fednow.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S49": {
         "depth": "original_bytes_captured",
         "publisher": "金融数字化发展网",
-        "domain": "fddnet.cn"
+        "domain": "fddnet.cn",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S50": {
         "depth": "model_transcription_only",
         "publisher": "Finantrix",
-        "domain": "finantrix.com"
+        "domain": "finantrix.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S51": {
         "depth": "model_transcription_only",
         "publisher": "腾讯云开发者社区",
-        "domain": "developer.cloud.tencent.com"
+        "domain": "developer.cloud.tencent.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S52": {
         "depth": "model_transcription_only",
         "publisher": "《国际金融》2026年第5期（转载）",
-        "domain": "mp.weixin.qq.com"
+        "domain": "mp.weixin.qq.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S53": {
         "depth": "model_transcription_only",
         "publisher": "Kato / arXiv",
-        "domain": "browse-export.arxiv.org"
+        "domain": "browse-export.arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S54": {
         "depth": "model_transcription_only",
         "publisher": "Eddula / Semantic Scholar",
-        "domain": "pdfs.semanticscholar.org"
+        "domain": "pdfs.semanticscholar.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S55": {
         "depth": "model_transcription_only",
         "publisher": "mlebench.com",
-        "domain": "mlebench.com"
+        "domain": "mlebench.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S56": {
         "depth": "model_transcription_only",
         "publisher": "钛媒体",
-        "domain": "tmtpost.com"
+        "domain": "tmtpost.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S57": {
         "depth": "model_transcription_only",
         "publisher": "百度百科",
-        "domain": "baike.baidu.com"
+        "domain": "baike.baidu.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S58": {
         "depth": "original_bytes_captured",
         "publisher": "Research Briefs",
-        "domain": "researchbriefs.org"
+        "domain": "researchbriefs.org",
+        "independenceGroup": "G1",
+        "independenceReviewed": true
       },
       "S59": {
         "depth": "model_transcription_only",
         "publisher": "Tonkin, Gepp, Harris & Vanstone / Pacific-Basin Finance Journal",
-        "domain": "sciencedirect.com"
+        "domain": "sciencedirect.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S60": {
         "depth": "original_bytes_captured",
         "publisher": "Duflot & Robineau / arXiv:2511.07434",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S61": {
         "depth": "model_transcription_only",
         "publisher": "Aalto 大学硕士论文",
-        "domain": "aaltodoc.aalto.fi"
+        "domain": "aaltodoc.aalto.fi",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S62": {
         "depth": "original_bytes_captured",
         "publisher": "Spectrum of Research",
-        "domain": "spectrumofresearch.com"
+        "domain": "spectrumofresearch.com",
+        "independenceGroup": "G2",
+        "independenceReviewed": true
       },
       "S63": {
         "depth": "original_bytes_captured",
         "publisher": "Tounsi & Tazi / Journal of Computer Science and Software Engineering",
-        "domain": "thescipub.com"
+        "domain": "thescipub.com",
+        "independenceGroup": "G2",
+        "independenceReviewed": true
       },
       "S64": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "ICML 2026",
-        "domain": "icml.cc"
+        "domain": "icml.cc",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S65": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "Tang et al. / ICML 2022, arXiv:2205.15508",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S66": {
         "depth": "model_transcription_only",
         "publisher": "Ca' Foscari University",
-        "domain": "unitesi.unive.it"
+        "domain": "unitesi.unive.it",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S67": {
         "depth": "original_bytes_captured",
         "publisher": "EUR-Lex",
-        "domain": "eur-lex.europa.eu"
+        "domain": "eur-lex.europa.eu",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S68": {
         "depth": "original_bytes_captured",
         "publisher": "EUR-Lex / 欧洲议会与理事会",
-        "domain": "eur-lex.europa.eu"
+        "domain": "eur-lex.europa.eu",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S69": {
         "depth": "abstract_or_excerpt_only",
         "publisher": "arXiv:2612.06476",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S70": {
         "depth": "original_bytes_captured",
         "publisher": "Xue & Ye / arXiv:2510.06466",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S71": {
         "depth": "original_bytes_captured",
         "publisher": "Scientific Reports",
-        "domain": "nature.com"
+        "domain": "nature.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S72": {
         "depth": "original_bytes_captured",
         "publisher": "Hafsi & Vittori / arXiv:2411.06389",
-        "domain": "arxiv.org"
+        "domain": "arxiv.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S73": {
         "depth": "original_bytes_captured",
         "publisher": "Xiangting Shi, Yakang Zhang, Manning Yu & Lihao Zhang（通讯）/ Scientific Reports",
-        "domain": "nature.com"
+        "domain": "nature.com",
+        "independenceGroup": "G2",
+        "independenceReviewed": true
       },
       "S74": {
         "depth": "model_transcription_only",
         "publisher": "BigQuant",
-        "domain": "bigquant.com"
+        "domain": "bigquant.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S75": {
         "depth": "model_transcription_only",
         "publisher": "Moody & Wu / NeurIPS 1998",
-        "domain": "papers.nips.cc"
+        "domain": "papers.nips.cc",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S76": {
         "depth": "model_transcription_only",
         "publisher": "BigQuant",
-        "domain": "bigquant.com"
+        "domain": "bigquant.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S77": {
         "depth": "model_transcription_only",
         "publisher": "Scientific Reports",
-        "domain": "nature.com"
+        "domain": "nature.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S78": {
         "depth": "model_transcription_only",
         "publisher": "Deepchecks",
-        "domain": "deepchecks.com"
+        "domain": "deepchecks.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S79": {
         "depth": "model_transcription_only",
         "publisher": "Journal of Pure and Applied Sciences",
-        "domain": null
+        "domain": null,
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S80": {
         "depth": "model_transcription_only",
         "publisher": "SciTEPress 2024",
-        "domain": "scitepress.org"
+        "domain": "scitepress.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S81": {
         "depth": "model_transcription_only",
         "publisher": "Kim, Kim, Sul & Hong / Expert Systems with Applications",
-        "domain": "sciencedirect.com"
+        "domain": "sciencedirect.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S82": {
         "depth": "model_transcription_only",
         "publisher": "Cheridito & Weiss / Quantitative Finance",
-        "domain": null
+        "domain": null,
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S83": {
         "depth": "model_transcription_only",
         "publisher": "ACM",
-        "domain": "dlnext.acm.org"
+        "domain": "dlnext.acm.org",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S84": {
         "depth": "model_transcription_only",
         "publisher": "新浪财经",
-        "domain": "finance.sina.com.cn"
+        "domain": "finance.sina.com.cn",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S85": {
         "depth": "model_transcription_only",
         "publisher": "腾讯新闻",
-        "domain": "news.qq.com"
+        "domain": "news.qq.com",
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S86": {
         "depth": "model_transcription_only",
         "publisher": "网易",
-        "domain": null
+        "domain": null,
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S87": {
         "depth": "model_transcription_only",
         "publisher": "百度百科",
-        "domain": null
+        "domain": null,
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S88": {
         "depth": "model_transcription_only",
         "publisher": "新浪财经",
-        "domain": null
+        "domain": null,
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S89": {
         "depth": "model_transcription_only",
         "publisher": "网易",
-        "domain": null
+        "domain": null,
+        "independenceGroup": null,
+        "independenceReviewed": false
       },
       "S90": {
         "depth": "model_transcription_only",
         "publisher": "网易",
-        "domain": null
+        "domain": null,
+        "independenceGroup": null,
+        "independenceReviewed": false
       }
     },
     "publisherDiversity": {
@@ -615,19 +795,41 @@
       "publisherHhi": 0.0193
     },
     "freshness": {
-      "datedCount": 27,
-      "missingDateCount": 63,
-      "datedShare": 0.3,
-      "latestDate": "2026-12-18",
+      "datedCount": 89,
+      "missingDateCount": 1,
+      "datedShare": 0.989,
+      "precisionDistribution": {
+        "day": 27,
+        "month": 16,
+        "year": 46
+      },
+      "exactDateCount": 27,
+      "monthPrecisionCount": 16,
+      "yearPrecisionCount": 46,
+      "exactDateShare": 0.3,
+      "latestDate": "2026-12-21",
+      "latestDatePrecision": "day",
       "medianAgeDays": 284,
       "within180Days": 8,
       "within365Days": 16,
       "futureDatedCount": 0
     },
     "warnings": [
-      "来源日期可识别率偏低；新鲜度统计只覆盖有明确 ISO 日期的来源。",
-      "来源索引存在 1 条重复 URL。"
-    ]
+      "来源索引存在 1 条重复 URL。",
+      "同源关系仅对明确填写 G 编号或 — 的来源视为已评估；其余来源不默认独立。"
+    ],
+    "independenceGroups": {
+      "columnPresent": true,
+      "groupCount": 3,
+      "groups": {
+        "G1": 3,
+        "G3": 2,
+        "G2": 3
+      },
+      "groupedSourceCount": 8,
+      "reviewedSourceCount": 8,
+      "unreviewedSourceCount": 82
+    }
   },
   "claims": {
     "available": true,
@@ -660,7 +862,13 @@
           "depthDistribution": {
             "abstract_or_excerpt_only": 1,
             "original_bytes_captured": 1
-          }
+          },
+          "independentSourceCount": 1,
+          "independenceKnown": true,
+          "unknownIndependenceSourceIds": [],
+          "sameSourceGroupIds": [
+            "G1"
+          ]
         },
         {
           "claimId": "C02",
@@ -670,7 +878,13 @@
           "distinctPublisherOrDomainCount": 1,
           "depthDistribution": {
             "abstract_or_excerpt_only": 1
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S01"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C03",
@@ -682,7 +896,15 @@
           "distinctPublisherOrDomainCount": 3,
           "depthDistribution": {
             "model_transcription_only": 3
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S19",
+            "S20",
+            "S21"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C04",
@@ -695,7 +917,15 @@
           "depthDistribution": {
             "original_bytes_captured": 2,
             "abstract_or_excerpt_only": 1
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S43",
+            "S44",
+            "S45"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C05",
@@ -713,7 +943,19 @@
             "model_transcription_only": 4,
             "abstract_or_excerpt_only": 2,
             "original_bytes_captured": 1
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S22",
+            "S49",
+            "S51",
+            "S52",
+            "S03",
+            "S23",
+            "S65"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C06",
@@ -726,7 +968,15 @@
           "depthDistribution": {
             "original_bytes_captured": 2,
             "model_transcription_only": 1
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S28",
+            "S29",
+            "S12"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C07",
@@ -739,7 +989,15 @@
           "depthDistribution": {
             "model_transcription_only": 2,
             "restricted_or_empty": 1
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S48",
+            "S50",
+            "S54"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C08",
@@ -755,7 +1013,18 @@
           "depthDistribution": {
             "model_transcription_only": 5,
             "abstract_or_excerpt_only": 1
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S05",
+            "S55",
+            "S56",
+            "S57",
+            "S24",
+            "S25"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C09",
@@ -767,7 +1036,14 @@
           "depthDistribution": {
             "model_transcription_only": 1,
             "original_bytes_captured": 1
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S10",
+            "S30"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C10",
@@ -780,7 +1056,15 @@
           "depthDistribution": {
             "model_transcription_only": 2,
             "abstract_or_excerpt_only": 1
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S04",
+            "S26",
+            "S27"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C11",
@@ -794,7 +1078,15 @@
             "abstract_or_excerpt_only": 1,
             "model_transcription_only": 1,
             "original_bytes_captured": 1
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S46",
+            "S47",
+            "S53"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C12",
@@ -806,7 +1098,15 @@
           "distinctPublisherOrDomainCount": 2,
           "depthDistribution": {
             "abstract_or_excerpt_only": 3
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S06",
+            "S07",
+            "S08"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C13",
@@ -819,7 +1119,16 @@
           "distinctPublisherOrDomainCount": 3,
           "depthDistribution": {
             "original_bytes_captured": 4
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S12",
+            "S11",
+            "S13",
+            "S41"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C14",
@@ -830,7 +1139,14 @@
           "distinctPublisherOrDomainCount": 2,
           "depthDistribution": {
             "original_bytes_captured": 2
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S14",
+            "S16"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C15",
@@ -845,7 +1161,17 @@
           "depthDistribution": {
             "original_bytes_captured": 3,
             "model_transcription_only": 2
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S68",
+            "S67",
+            "S15",
+            "S32",
+            "S33"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C16",
@@ -856,7 +1182,14 @@
           "distinctPublisherOrDomainCount": 2,
           "depthDistribution": {
             "model_transcription_only": 2
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S35",
+            "S36"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C17",
@@ -873,7 +1206,18 @@
             "model_transcription_only": 3,
             "original_bytes_captured": 2,
             "abstract_or_excerpt_only": 1
-          }
+          },
+          "independentSourceCount": 0,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S01",
+            "S10",
+            "S19",
+            "S25",
+            "S30",
+            "S44"
+          ],
+          "sameSourceGroupIds": []
         },
         {
           "claimId": "C18",
@@ -893,9 +1237,32 @@
           "depthDistribution": {
             "original_bytes_captured": 7,
             "abstract_or_excerpt_only": 3
-          }
+          },
+          "independentSourceCount": 1,
+          "independenceKnown": false,
+          "unknownIndependenceSourceIds": [
+            "S60",
+            "S69",
+            "S70",
+            "S71",
+            "S72",
+            "S64",
+            "S65"
+          ],
+          "sameSourceGroupIds": [
+            "G2"
+          ]
         }
-      ]
+      ],
+      "claimsWithMultipleIndependentSources": 0,
+      "claimsWithSingleIndependentGroup": 1,
+      "claimsWithUnknownIndependence": 17,
+      "independenceReview": {
+        "claimsTotal": 18,
+        "claimsWithUnknownIndependence": 17,
+        "claimsWithMultipleIndependentSources": 0,
+        "claimsWithSingleIndependentGroup": 1
+      }
     }
   },
   "insights": {
@@ -933,8 +1300,8 @@
     "字段完整率不代表证据真正支持主张；证据相关性、反证分量和洞察价值仍由 Gate 语义审查。",
     "原始字节已捕获不等于全文已阅读或已核验；摘要/转录分类只依据来源索引中的明确状态和限制文字。"
   ],
-  "snapshot_status": "historical_pre_audit",
-  "snapshot_note": "本文件保留 2027-01-01T00:24:28.155Z 的分析阶段指标快照。之后 source-index.md 补入同源组 G1/G2/G3 并将 S42 修正为受限/partial；因此原 claimsWithMultipleIndependentSources 等指标不能代表当前索引。请使用当前 .scripts/research-metrics.js 对 2027-01-01-r2 重新计算；不得把历史快照当作本次审计后的独立来源统计。",
+  "snapshot_status": "post_audit_recomputed",
+  "snapshot_note": "按当前 source-index.md 重新计算。已纳入同源组 G1/G2/G3 与 S42 受限/partial 修正；未填写同源组或 — 的来源不再默认视为独立来源。",
   "source_index_post_audit_revision": {
     "groups": {
       "G1": [
