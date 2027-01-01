@@ -171,11 +171,11 @@ test("普通单轮研究无需 Gate 6、Advisor 或语义自评 JSON 也可 comp
  fs.writeFileSync(path.join(f.topicDir,"raw","search-responses","search.md"),"完整搜索响应");
  fs.writeFileSync(path.join(f.topicDir,"raw","sources","source.html"),"<html>原始来源</html>");
  fs.writeFileSync(path.join(root,"source-index.md"),"| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 |\\n|---|---|---|---|---|---|---|---|\\n| S01 | 来源 | 已获取 | raw/sources/source.html | HTTP 原始响应 | complete | http_raw_bytes | — |");
- for(const name of ["analysis.md","claim-evidence-matrix.md","insight-map.md","report-brief.md"])fs.writeFileSync(path.join(root,name),"分析产物");
+ for(const name of ["analysis.md","claim-evidence-matrix.md","insight-map.md"])fs.writeFileSync(path.join(root,name),"分析产物");
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"plan",summary:"计划完成",paths:["runs/run-complete/research-plan.md"],now:new Date("2026-12-30T06:50:00.000Z")});
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"search",summary:"搜索响应完成",paths:["raw/search-responses/search.md"],now:new Date("2026-12-30T07:10:00.000Z")});
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"source",summary:"来源保存完成",paths:["raw/sources/source.html","runs/run-complete/source-index.md"],now:new Date("2026-12-30T07:20:00.000Z")});
- recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"analysis",summary:"分析完成",paths:["runs/run-complete/analysis.md","runs/run-complete/claim-evidence-matrix.md","runs/run-complete/insight-map.md","runs/run-complete/report-brief.md"],now:new Date("2026-12-30T09:00:00.000Z")});
+ recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"analysis",summary:"分析完成",paths:["runs/run-complete/analysis.md","runs/run-complete/claim-evidence-matrix.md","runs/run-complete/insight-map.md"],now:new Date("2026-12-30T09:00:00.000Z")});
  recordCheckpoint({repoRoot:f.repoRoot,workdir:f.workdir,runId:"run-complete",type:"report",summary:"报告检查完成",paths:["runs/run-complete/report.md"],now:new Date("2026-12-30T10:00:00.000Z")});
  const ctxPath=path.join(f.topicDir,"context.json"),ctx=JSON.parse(fs.readFileSync(ctxPath,"utf8"));
  const gateTimes=["2026-12-30T07:00:00.000Z","2026-12-30T07:05:00.000Z","2026-12-30T07:30:00.000Z","2026-12-30T07:35:00.000Z","2026-12-30T09:30:00.000Z","2026-12-30T10:10:00.000Z"];
