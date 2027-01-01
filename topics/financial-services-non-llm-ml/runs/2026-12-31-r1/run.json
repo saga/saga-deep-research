@@ -3,7 +3,7 @@
   "lifecycle_contract": "2.1.0",
   "run_id": "2026-12-31-r1",
   "kind": "research",
-  "status": "in_progress",
+  "status": "cancelled",
   "started_at": "2026-12-31T05:27:13.340Z",
   "completed_at": null,
   "previous_run": null,
@@ -28,8 +28,9 @@
       "arch": "arm64"
     },
     "persistence": {
-      "status": "active",
-      "journal_path": "runs/2026-12-31-r1/research-journal.md"
+      "status": "cancelled",
+      "journal_path": "runs/2026-12-31-r1/research-journal.md",
+      "cancelled_at": "2026-12-31T23:56:35.510Z"
     },
     "checkpoint_count": 19,
     "last_checkpoint_at": "2026-12-31T07:30:17.239Z",
@@ -53,5 +54,8 @@
   "archive_audit": {
     "status": "not_captured",
     "note": "研究资料获取后，按来源索引与原始材料保存规则更新。"
-  }
+  },
+  "cancelled_at": "2026-12-31T23:56:35.510Z",
+  "superseded_by": "2027-01-01-r2",
+  "superseded_reason": "r2 作为定向续跑承接 r1 Gate 6 遗留事项并完成交付；r1 不再是活跃运行。"
 }
