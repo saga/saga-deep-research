@@ -212,9 +212,9 @@ test("sources Gate 接受没有原始响应、明确标记为 derived model_tran
  fs.mkdirSync(path.join(f.topicDir,"derived"),{recursive:true});
  fs.writeFileSync(path.join(f.topicDir,"derived","search-transcript.md"),"模型转写结果；非逐字节原始返回。");
  fs.writeFileSync(path.join(runDir,"source-index.md"),[
-  "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 |",
-  "|---|---|---|---|---|---|---|---|",
-  "| S01 | 搜索结果转写 | 已收集 | — | 模型转写；非逐字节原始返回 | not_captured | model_transcription | derived/search-transcript.md |"
+  "| ID | 标题 | 状态 | 原始内容路径 | 捕获元数据 | 归档状态 | 内容表示 | 派生内容路径 | 同源组 |",
+  "|---|---|---|---|---|---|---|---|---|",
+  "| S01 | 搜索结果转写 | 已收集 | — | 模型转写；非逐字节原始返回 | not_captured | model_transcription | derived/search-transcript.md | — |"
  ].join("\n"));
  const cp=path.join(f.topicDir,"context.json"),ctx=JSON.parse(fs.readFileSync(cp,"utf8"));
  ctx.execution.gate_reviews=[
