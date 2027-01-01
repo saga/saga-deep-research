@@ -122,11 +122,15 @@ test('Advisor consultation 在需要时使用独立 Power 模型并记录原因�
   assert.equal(record.executor_model, 'claude-sonnet-5.6');
   assert.equal(record.model_pair.advisorModel, 'minimax-m4');
   assert.equal(record.independence, 'fresh-session');
-  assert.equal(record.advisor_scope, 'general');\n  assert.equal(record.independence, 'fresh-session');\n  assert.equal(record.session_isolation, 'fresh-provider-instance-fresh-session');
+  assert.equal(record.advisor_scope, 'general');
+  assert.equal(record.independence, 'fresh-session');
+  assert.equal(record.session_isolation, 'fresh-provider-instance-fresh-session');
   const events = (await fs.readFile(path.join(runRoot, 'execution-events.jsonl'), 'utf8')).trim().split(/\r?\n/).map(JSON.parse);
   assert.equal(events[0].task_type, 'advisor-consultation');
   assert.equal(events[0].consultation_reason, input.advisor_reason);
-  assert.equal(events[0].advisor_scope, 'general');\n  assert.equal(events[0].independence, 'fresh-session');\n  assert.equal(events[0].session_isolation, 'fresh-provider-instance-fresh-session');
+  assert.equal(events[0].advisor_scope, 'general');
+  assert.equal(events[0].independence, 'fresh-session');
+  assert.equal(events[0].session_isolation, 'fresh-provider-instance-fresh-session');
   assert.equal(events[0].executor_model, 'claude-sonnet-5.6');
   assert.equal(events[0].model_pair.advisorModel, 'minimax-m4');
 });
