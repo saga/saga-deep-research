@@ -83,3 +83,11 @@
 - 摘要：GitHub Actions #499（run_id=53090884137）完成且 conclusion=success。Smart Function 任务策略、模型路由、r2 定量/引用/no-ai-slop 回归、Markdown 解析、研究指标、跨文件一致性、研究工作目录 Gate、报告质量 Gate、来源捕获、情景敏感性、no-ai-slop 检查与审查记录，以及 `gate:research -- all` 全部通过。
 - 文件：`.scripts/test-smart-task.js`、`topics/financial-services-non-llm-ml/runs/2027-01-01-r2/report.md`、`no-ai-slop-review.json`
 - 备注：修正了过期测试断言，将默认 Power 模型预期从 `minimax-m4` 更新为 `DeepSeek-v4-pro`；没有改变模型路由配置。重构版 fresh-session Advisor 和新 Final Review 仍待执行。
+
+## 2027-01-01T08:13:36.925Z
+- 类型：report
+- 摘要：根据用户对四处错误总论点的反馈，重新检查整份报告及其上游简报、洞察图和分析文件。确认旧简报强制要求 I01–I07 对应 7 条结论，造成研究导航标签被误当读者结论；单项交易策略 Agent 审计又被外推成整个自动建模领域的“系统性自证风险”；支付、保险、异常检测、执行和组合优化被强行拼为同一层级判断。新版报告改为逐任务分析，取消固定七条结论，分开列示来源发现、适用边界和工程建议；报告简报、insight-map、analysis 与 decision-log 已同步修订。
+- 文件：runs/2027-01-01-r2/report.md、report-brief.md、insight-map.md、analysis.md、decision-log.md、no-ai-slop-review.json
+- 报告 SHA-256：a9e7488ae6a80a14f3ed9b26665e71c2855919436c5622115e6aecc86db0b025
+- 检查：43 个正文脚注引用与 43 个定义完全对应，无缺失、未使用或重复定义；当前报告副本的 no-ai-slop 确定性规则扫描无命中，并已更新哈希记录。
+- 限制：当前会话未暴露 CodeBuddy/WorkBuddy Smart Task 执行通道，未执行 Power report-drafting 或 fresh-session Advisor；新版报告尚未完成整体语义 Final Review。旧 Gate 5 仅覆盖旧 SHA，不能用于新版放行。
