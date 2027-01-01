@@ -5,6 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { validateTopic, auditTopicRuns } = require("./check-topic-consistency");
+const { validateDeliveryArtifacts } = require("./lib/research-contract");
 const { recordNoAiSlopReview } = require("./check-no-ai-slop");
 
 function fixture() {
@@ -33,6 +34,25 @@ function fixture() {
   }));
   return { repoRoot, topicDir };
 }
+
+test("2.2.0 历史运行继续执行原有报告与 outputs 交付校验", () => {
+  const d = fixture();
+  const runId = "legacy-22";
+  const runRoot = path.join(d.topicDir, "runs", runId);
+  fs.mkdirSync(runRoot, { recursive: true });
+  const reportPath = path.join(runRoot, "report.md");
+  fs.writeFileSync(reportPath, "# 历史报告");
+  const relative = "runs/" + runId + "/report.md";
+  const run = {
+    lifecycle_contract: "2.2.0",
+    outputs: [{ type: "report", path: relative }]
+  };
+  const context = { artifacts: { final_outputs: [{ type: "report", path: relative }] } };
+  assert.deepEqual(validateDeliveryArtifacts({ topicDir: d.topicDir, runRoot, run, context }), []);
+  run.outputs = [];
+  assert.ok(validateDeliveryArtifacts({ topicDir: d.topicDir, runRoot, run, context }).some(message => message.includes("run.json outputs 不能为空")));
+  fs.rmSync(d.repoRoot, { recursive: true, force: true });
+});
 
 test("来源原始文件字节数和 SHA-256 与捕获元数据不一致时失败", () => {
   const d = fixture();
