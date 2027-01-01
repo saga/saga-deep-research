@@ -9,23 +9,29 @@ const {
 } = require("./lib/research-contract");
 const { findMarkdownTable, extractFootnoteReferences, splitBeforeHeading } = require("./lib/markdown");
 const fileSha256 = sha256File;
+function fileSha256Buffer(value) {
+  return require("node:crypto").createHash("sha256").update(value, "utf8").digest("hex");
+}
 const SAME_SOURCE_GROUP = /^G\d+$/;
 const SAME_SOURCE_ACK = /同源|同团队|同一团队|同作者|同一作者|同一数据集|同数据集|同一数据|同一批数据|同底层|同一研究|不独立|非独立|不算独立|不能算独立|不可当独立|同一来源|关联论文/;
 
 function checkpointEntries(runRoot) {
   const journal = path.join(runRoot, "research-journal.md");
   if (!fs.existsSync(journal)) return [];
-  const blocks = fs.readFileSync(journal, "utf8").split(/^## /m).slice(1);
+  const blocks = fs.readFileSync(journal, "utf8").split(/(?=^## )/m).filter(block => block.startsWith("## "));
   const entries = [];
   for (const block of blocks) {
     const lines = block.split(/\r?\n/);
     const typeLine = lines.find((line) => line.startsWith("- 类型："));
     if (!typeLine) continue;
     const pathLine = lines.find((line) => line.startsWith("- 文件："));
+    const summaryLine = lines.find((line) => line.startsWith("- 摘要："));
     entries.push({
-      at: lines[0].trim(),
+      at: lines[0].replace(/^## /, "").trim(),
       type: typeLine.slice("- 类型：".length).trim(),
-      paths: pathLine ? pathLine.slice("- 文件：".length).split("、").map((v) => v.trim()).filter(Boolean) : []
+      summary: summaryLine ? summaryLine.slice("- 摘要：".length).trim() : "",
+      paths: pathLine ? pathLine.slice("- 文件：".length).split("、").map((v) => v.trim()).filter(Boolean) : [],
+      journalEntrySha256: fileSha256Buffer(block)
     });
   }
   return entries;
@@ -95,8 +101,34 @@ function auditTopicRuns({ repoRoot, topicDir }) {
       }
 
       const entries = checkpointEntries(runRoot);
-      const lastEntry = entries.length ? entries[entries.length - 1] : null;
+      const checkpointRecords = entries.filter(entry => entry.type !== "note");
+      const lastEntry = checkpointRecords.length ? checkpointRecords[checkpointRecords.length - 1] : null;
       const runExecution = run.execution || {};
+      if (strict) {
+        const eventPath = path.join(runRoot, "execution-events.jsonl");
+        const journalEvents = [];
+        if (!fs.existsSync(eventPath)) {
+          errors.push("runs/" + id + "：缺少 execution-events.jsonl，无法验证 journal 追加记录。");
+        } else {
+          for (const [eventIndex, line] of fs.readFileSync(eventPath, "utf8").split(/\r?\n/).entries()) {
+            if (!line.trim()) continue;
+            let event;
+            try { event = JSON.parse(line); }
+            catch (error) { errors.push("runs/" + id + "：execution-events.jsonl 第 " + (eventIndex + 1) + " 行 JSON 无效：" + error.message); continue; }
+            if (event.event_type === "journal_entry") journalEvents.push(event);
+          }
+        }
+        if (journalEvents.length !== entries.length) {
+          errors.push("runs/" + id + "：execution-events.jsonl 的 journal_entry 数量与 research-journal 不一致（events=" + journalEvents.length + "，journal=" + entries.length + "）。");
+        }
+        for (let index = 0; index < Math.min(journalEvents.length, entries.length); index += 1) {
+          const event = journalEvents[index], entry = entries[index];
+          if (event.record_type !== entry.type || event.at !== entry.at || event.journal_entry_sha256 !== entry.journalEntrySha256
+            || JSON.stringify(event.paths || []) !== JSON.stringify(entry.paths)) {
+            errors.push("runs/" + id + "：research-journal 第 " + (index + 1) + " 条记录与 execution-events.jsonl 不一致；不得事后改写记录类型、时间或文件路径。");
+          }
+        }
+      }
       if (strict) {
         const requiredCheckpointTypes = ["plan", "search", "source", "analysis", "report"];
         if (run.status === "completed") requiredCheckpointTypes.push("handoff");
@@ -111,8 +143,8 @@ function auditTopicRuns({ repoRoot, topicDir }) {
           previousAt = currentAt;
         }
       }
-      if (runExecution.checkpoint_count !== undefined && runExecution.checkpoint_count !== entries.length) {
-        legacyIssue("checkpoint_count 与 research-journal 中的记录数不一致（manifest=" + runExecution.checkpoint_count + "，journal=" + entries.length + "）。");
+      if (runExecution.checkpoint_count !== undefined && runExecution.checkpoint_count !== checkpointRecords.length) {
+        legacyIssue("checkpoint_count 与 research-journal 中的正式 checkpoint 数不一致（manifest=" + runExecution.checkpoint_count + "，journal=" + checkpointRecords.length + "；note 不计入 checkpoint）。");
       }
       if (lastEntry && runExecution.last_checkpoint_at) {
         const journalAt = Date.parse(lastEntry.at);
