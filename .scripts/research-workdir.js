@@ -280,7 +280,8 @@ async function initializeSmartRuntimeForRun({
   return { profile, reused: false, output: relativePath };
 }
 
-function gateRecord(c,name,runId){const records=c.execution&&c.execution.gate_reviews||[];const found=records.filter(x=>x&&x.gate===name&&(!runId||x.run_id===runId));return found[found.length-1]||null;}
+function gateRecords(c,name,runId){const records=c.execution&&c.execution.gate_reviews||[];return records.filter(x=>x&&x.gate===name&&(!runId||x.run_id===runId)).sort((a,b)=>Date.parse(a.reviewed_at||"")-Date.parse(b.reviewed_at||""));}
+function gateRecord(c,name,runId){const found=gateRecords(c,name,runId);return found[found.length-1]||null;}
 function requireGateDecisions(c,names,runId,errors){
   for(const name of names){
     const last=gateRecord(c,name,runId);
@@ -310,10 +311,22 @@ function checkGateCheckpointOrder(c,names,runId,runRoot,type,mode,errors){
   const times=journalCheckpointTimes(runRoot,type);
   if(!times.length){errors.push("缺少 "+type+" checkpoint，无法核验阶段顺序。");return;}
   for(const name of names){
-    const gate=gateRecord(c,name,runId),at=Date.parse(gate&&gate.reviewed_at||"");
+    const records=gateRecords(c,name,runId);
+    const gate=records[records.length-1]||null;
+    const at=Date.parse(gate&&gate.reviewed_at||"");
     if(!Number.isFinite(at))continue;
-    if(mode==="before"&&at>=times[0])errors.push(name+" 必须早于首个 "+type+" checkpoint。");
-    if(mode==="after"&&at<=times[times.length-1])errors.push(name+" 必须晚于最后一个 "+type+" checkpoint。");
+    if(mode==="before"&&name==="Gate 4"&&type==="report"){
+      const accepted=records.filter(item=>ACCEPTED_GATE_DECISIONS.has(item.decision));
+      const initial=accepted.find(item=>!item.followup_of)||accepted[0];
+      const latest=accepted[accepted.length-1];
+      const initialAt=Date.parse(initial&&initial.reviewed_at||"");
+      const latestAt=Date.parse(latest&&latest.reviewed_at||"");
+      if(Number.isFinite(initialAt)&&initialAt>=times[0])errors.push("Gate 4 首次放行必须早于首个 report checkpoint。");
+      if(Number.isFinite(latestAt)&&latestAt>=times[times.length-1])errors.push("Gate 4 最近一次放行（含定向复审）必须早于最后一个 report checkpoint；复审后必须重新登记 report checkpoint。");
+    }else{
+      if(mode==="before"&&at>=times[0])errors.push(name+" 必须早于首个 "+type+" checkpoint。");
+      if(mode==="after"&&at<=times[times.length-1])errors.push(name+" 必须晚于最后一个 "+type+" checkpoint。");
+    }
   }
 }
 function requireGateAfterGate(c,laterName,earlierName,runId,errors){
