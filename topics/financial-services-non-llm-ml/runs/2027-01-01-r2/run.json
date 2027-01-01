@@ -63,5 +63,25 @@
   "archive_audit": {
     "status": "partial",
     "note": "90 条来源中，监管原文、核心论文摘要与 S17/S28/S58/S60/S62/S63/S64/S65/S67/S68/S69–S73 已逐字节抓取至 raw/sources/ 并核对 sha256 与字节数；27 批 WebSearch 原始响应无逐字节落盘通道，统一以 derived/search-transcriptions/SR-01–SR-27.md 标 not_captured / model_transcription 保存；S59/S61/S66 抓取 403、S29 返回反爬页、S28 表 2–6 数值行未渲染、S37/S42/S48 为动态页空壳，均保持受限或未核验标注。"
+  },
+  "post_completion_revision": {
+    "revised_at": "2027-01-01T08:13:36.925Z",
+    "report_sha256": "a9e7488ae6a80a14f3ed9b26665e71c2855919436c5622115e6aecc86db0b025",
+    "reason": "根据用户指出的四类论证问题，纠正报告及上游简报/分析约束：移除用户未提出的反方立场、限制单项实验外推、拆开不同业务域，并取消将 I01–I07 固定呈现为七条报告结论的要求。",
+    "changed_files": [
+      "report.md",
+      "report-brief.md",
+      "insight-map.md",
+      "analysis.md",
+      "decision-log.md",
+      "research-journal.md",
+      "handoff.md",
+      "../../context.json",
+      "no-ai-slop-review.json"
+    ],
+    "citation_check": "43 references / 43 definitions; no missing, unused or duplicate definitions",
+    "deterministic_no_ai_slop": "passed; zero findings",
+    "semantic_review_status": "pending",
+    "semantic_review_note": "未执行 fresh-session Advisor 或新 Final Review；当前会话没有可调用的 CodeBuddy/WorkBuddy Smart Task 通道。"
   }
 }
