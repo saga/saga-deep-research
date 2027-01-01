@@ -246,6 +246,9 @@ function validateInput(input) {
   if (input.files !== undefined && (!Array.isArray(input.files) || input.files.some((item) => typeof item !== 'string' || !item.trim()))) {
     throw new Error('files 必须是相对研究工作目录的路径数组。');
   }
+  if (input.task_type === 'report-drafting' && input.tier !== undefined && normalizeTier(input.tier) !== 'power') {
+    throw new Error('report-drafting 固定使用 Power 档位，不能降低到 Fast/Normal。');
+  }
   if (input.task_type === 'advisor-consultation') {
     if (input.advisor_scope !== undefined && !['general', 'overall-report-quality'].includes(input.advisor_scope)) {
       throw new Error('advisor_scope 只支持 general 或 overall-report-quality。');
