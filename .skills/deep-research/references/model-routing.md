@@ -1,79 +1,38 @@
 # 模型分层与任务路由
 
-本文件定义宿主 Agent 与 Smart Function 的模型档位分工。档位表示任务所需能力，不绑定某个供应商；启动检测确认客户端可用后，再映射到当前配置的模型。
+按任务难度、错误影响和独立性需求选模型；模型档位不是固定研究阶段。
 
-## 选择原则
+## 基本原则
 
-按任务复杂度、歧义、不确定性、错误影响和可逆性选择模型。优先使用满足验收标准的最低档位。Power 不能替代原始来源核验、人工决定或独立 Gate。
+- Fast：批量、重复、边界明确且结果容易抽查的任务。
+- Normal：单来源分析、关键观点的支持/反对候选和资料比较。
+- Power：复杂方向挑战、竞争解释、重大争议和跨来源综合。
+- 主 Agent 负责核实原始信息、形成判断和报告。子 Agent/Smart Function 产物只是建议，不是事实。
+- 不因模型可用就增加调用。调用带来的准确性或效率收益应高于准备、复核和等待成本。
 
-| 档位 | 适用特征 | 典型任务 |
+## 常见分配
+
+| 任务 | 默认档位 | 是否必须 |
 |---|---|---|
-| **Fast / Flash** | 目标明确、步骤有限、重复量大、错误容易检测和纠正 | 查询词扩展、来源初筛、元数据抽取、结构化提取、批量短摘要 |
-| **Normal** | 需要多步理解和判断，但问题、证据与输出要求明确 | 单来源分析、Claim-Evidence 初筛、覆盖缺口分析、普通资料比较 |
-| **Power / Powerful** | 高歧义、高不确定性、多方向综合、创新探索、重大证据冲突或高影响决策 | 研究问题挑战、方向扩展、跨来源综合、复杂证据分析、必要时的 Advisor 咨询 |
+| 搜索词扩展、批量来源初筛、元数据提取 | Fast | 按需 |
+| 单份重要来源分析、关键观点支持/反对候选 | Normal | 按需 |
+| 研究问题挑战、复杂方向比较、替代解释 | Power | 按需 |
+| 关键争议的独立第二意见（Advisor） | Power | 仅在确有需要时 |
 
-## 各阶段的默认模型分配
+## Provider 检测
 
-| 研究任务 | 默认档位 | Smart Function 的工作 | 主 Agent 的工作 |
-|---|---|---|---|
-| 搜索词扩展、来源初筛、元数据提取 | Fast | 批量分类、字段提取和候选整理 | 定义口径、抽查原文、判断关键来源 |
-| 结构化提取 | Fast | 按 Schema 输出字段 | 校验字段含义和原始位置 |
-| 单来源分析、证据关系初筛 | Normal | 提出解释、支持/反驳候选和缺口候选 | 回到原文判断证据是否成立 |
-| 研究问题挑战、方向扩展 | Power | 独立提出遗漏、反方观点和替代路径 | 决定是否调整研究范围与计划 |
-| 跨来源综合 | Power | 提供独立综合草案和反证候选 | 负责证据裁决、洞察和最终结论 |
-| Advisor 咨询 | Power | 对当前 Executor 无法可靠解决的问题提供独立第二意见 | 核实建议、决定是否采纳并记录重要取舍 |
-| Gate 0–5（Gate 6 条件启用） | Power 级独立语义审查 | 可提供挑战意见，但不是 Gate 决定 | Gate Agent 必须独立检查原始证据并签发决定 |
+持续性研究启动时不自动调用外部模型。只有主 Agent 确定本轮要使用 Smart Function 时，才运行：
 
-Smart Function 是主 Agent 调用的受限子任务执行器，不负责整个研究生命周期。它的输入、输出、模型档位和调用结果均需落盘；不把一份长任务交给子模型后就把结果当成事实。
+```sh
+npm run smart:preflight -- --workdir <研究工作目录> --run <run-id>
+```
 
-## 启动检测与 Provider 选择
+检测只验证客户端能否实际响应。数据策略为 `local-only` 时必须加 `--local-only`，不向外部模型发送任何输入。若检测失败，按任务策略由主 Agent 继续，或在用户明确要求必须使用该能力时阻断该子任务。
 
-持续性研究的 `research:run:init` CLI 会在创建本轮 run.json 后自动执行 preflight；正常流程不要再手动重复调用 `smart:preflight`。只有需要刷新过期记录或排障时才单独执行。`local-only` 运行必须在 `run:init` 上追加 `--local-only`。
+## Advisor
 
-- 检测只发送固定短提示和固定 JSON 输出要求，不发送主题、研究文件、来源或用户材料。它通过实际模型请求验证 SDK 能否启动、账号登录、模型请求和响应解析，而不只检查 npm 包是否安装。
-- 默认先检测 CodeBuddy CLI / WorkBuddy Agent SDK，再检测 Microsoft Copilot SDK；可通过 `SMART_FUNC_PROVIDER_ORDER` 调整顺序，通过 `SMART_FUNC_PROVIDER` 指定首选客户端。
-- 首选客户端失败时，在 `SMART_FUNC_PROVIDER_FALLBACK=true` 的情况下尝试另一个客户端。每次尝试及失败原因写入记录；不会假称不可用的客户端可用。
-- 成功后，将选择结果写入用户目录 `~/.saga-deep-research/smart-function-profile.json`，并写入本轮 `runs/<run-id>/smart-function-preflight.json`、`run.json.outputs` 和 `execution-events.jsonl`。默认有效期六小时；过期后 `run:init` 会重新检测。
-- 当前研究使用 `local-only` 时，执行 `--local-only`。该选项不调用外部模型，也不会覆盖用户目录中的全局检测记录。
-- 两个客户端均不可用时，Smart Function 记为 unavailable；主 Agent 继续按原流程执行，不会因为辅助模型不可用而阻断普通研究。只有用户明确要求某子任务必须走 Smart Function（required）时才阻断该子任务。
+Advisor 不是 workflow 阶段。当前模型能力不足、关键来源冲突难以解释、复杂推理可能存在盲点，或高影响结论需要独立第二意见时，主 Agent 可用现有 `smart:task` 的 `advisor-consultation` 请求 Power 模型。Advisor 必须与 Executor 模型不同；输出只作为建议，主 Agent 核实后决定是否采纳。
 
-启动检测验证的是当前客户端在检测时间点可完成一次请求，不保证后续每个模型、额度或请求都可用。真实任务仍需记录其调用成败；WorkBuddy 模型链若发生内部回退，不能将请求模型冒充成实际模型。
+## 校准
 
-## Smart Function 任务档位
-
-任务没有显式指定档位时，按 task_type 使用以下默认分配：
-
-- Fast：`search-query-expansion`、`source-screening`、`metadata-extraction`、`structured-extraction`。
-- Normal：`source-analysis`、`claim-evidence-triage`、`coverage-triage`。
-- Power：`research-question-challenge`、`research-direction-expansion`、`cross-source-synthesis`、`advisor-consultation`。
-
-任务可显式覆盖 tier / model，但输出记录必须同时保存所选 provider、请求档位、请求模型、候选模型和路由来源。WorkBuddy 使用其 Provider 支持的档位模型链；Copilot 使用 `COPILOT_FAST_MODEL`、`COPILOT_NORMAL_MODEL`、`COPILOT_POWER_MODEL`，未配置分档模型时才使用 `COPILOT_MODEL`。
-
-Smart Function 调用必须带明确的 `execution_policy`、`data_policy` 和 JSON 输出契约。所有结果先作为模型建议处理，不直接作为已核实事实。数据为 `local-only` 时不探测、不调用、不自动回退到其他远程模型。
-
-## 动态 Advisor 咨询
-
-Advisor 是主 LLM 自主选择的能力，不绑定 plan 或 report 阶段。当前模型能可靠完成的任务不需要额外调用；当 Executor 的档位不足、多个解释无法区分、证据冲突影响核心结论、复杂因果链存在推理盲点，或高影响判断需要独立第二意见时，可以调用 `advisor-consultation`。
-
-Advisor 固定使用 Power。调用输入必须包含当前 Executor 的真实 Provider 和模型标识；Advisor 使用不同模型，默认沿用当前 preflight 选定的 Provider 与 Power 模型。需要改变 Provider 或模型时，可配置 `ADVISOR_PROVIDER` / `ADVISOR_MODEL`。不能确认 Executor 模型身份、无法获得不同模型、数据策略不允许外发或客户端不可用时，不要伪造调用。
-
-Advisor 读取调用方明确提供的必要上下文，在独立会话中分析并返回建议；不继承完整对话历史、不使用业务工具、不执行研究、不修改文件、不决定用户范围、不签发 Gate。Executor 核实重要 finding，决定是否采纳，并把重要决定写入现有 `decision-log.md`。不要求额外 disposition 文件；Gate 0–5 不依赖 Advisor 是否运行，仍独立回到原始证据作出决定。
-
-## 动态升级条件
-
-遇到以下情况时，从 Fast 升级 Normal，或从 Normal 升级 Power：
-
-- 任务目标、术语或评价口径有歧义；
-- 重要结论只有单一来源，或资料之间存在实质冲突；
-- 新证据推翻核心假设，研究方向或范围需要改变；
-- 需要跨多个研究方向推理或权衡替代解释；
-- 结论将影响重大技术、业务、合规或投资决策；
-- Gate 指出 Blocker/Major，或 Creator 与 Gate 对重要结论存在无法通过原文解决的分歧。
-
-低档位结果稳定通过抽查和 Gate 后，可在同类任务中继续使用；模型、版本、数据范围或提示词发生重大变化时重新抽样校准。
-
-## 成本与质量校准
-
-新研究类型首次执行时，可用 Power 建立质量基线，再抽取相同任务与 Normal/Fast 结果比较。档位下放必须由验收结果支持。关注每个通过审核的有效研究产物成本，而不是单次调用价格。
-
-对高影响任务，优先增加独立来源和独立审查，而不是单纯提高生成模型档位。
+优先观察真实任务中的质量、重做率、等待成本和费用。不要建立额外评分系统来证明模型路由有效。模型不可用时记录实际情况，不得把计划档位写成真实调用。
