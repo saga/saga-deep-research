@@ -35,11 +35,12 @@
       "journal_path": "runs/2027-01-01-r2/research-journal.md",
       "completed_at": "2027-01-01T01:13:09.475Z"
     },
-    "checkpoint_count": 13,
+    "checkpoint_count": 11,
     "last_checkpoint_at": "2027-01-01T01:13:02.511Z",
     "last_checkpoint_type": "handoff",
     "last_checkpoint_summary": "Gate 6 收敛放行后建立交接记录：登记最终报告 SHA、90 来源/C01–C18/I01–I07、环境限制与后续研究问题、source-index 偏离与阶段顺序纠正；无 pending_steps 与 blocked_items",
-    "completed_at": "2027-01-01T01:13:09.475Z"
+    "completed_at": "2027-01-01T01:13:09.475Z",
+    "checkpoint_count_note": "按正式 checkpoint 计数；research-journal 中另有 2 条 note 审计补记，不计入阶段 checkpoint。"
   },
   "outputs": [
     {
