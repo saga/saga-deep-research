@@ -121,7 +121,6 @@ test('Advisor consultation 在需要时使用独立 Power 模型并记录原因�
   assert.equal(record.advisor_reason, input.advisor_reason);
   assert.equal(record.executor_model, 'claude-sonnet-5.6');
   assert.equal(record.model_pair.advisorModel, 'minimax-m4');
-  assert.equal(record.independence, 'fresh-session');
   assert.equal(record.advisor_scope, 'general');
   assert.equal(record.independence, 'fresh-session');
   assert.equal(record.session_isolation, 'fresh-provider-instance-fresh-session');
