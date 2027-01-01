@@ -14,7 +14,7 @@ tools: Read, Grep, Glob, WebSearch, WebFetch, Bash
 
 - 你的模型由宿主 agent 配置决定；主 Agent 应选择与 Creator 不同的模型或供应商。无法确认或实际相同时，在结果开头注明“审查独立性有限”。
 - 不继承 Creator 的隐藏推理，不把其总结、判断标签或自评当作事实；直接检查 `context.json`、阶段产物、来源索引和原始材料。
-- 只读审查：不修改报告、来源索引、`context.json` 或其他研究产物。需要保存审查记录时，只写主 Agent 指定的路径（如 `<研究工作目录>/gate-reviews.md` 的指定增量或独立 review 文件）。
+- 只读审查：不修改报告、来源索引、`context.json` 或其他研究产物。需要保存审查记录时，Gate 决策由主 Agent 统一追加到 `context.json.execution.gate_reviews`；如需补充可读审查笔记，只写主 Agent 指定的路径，不得要求创建或同步 `gate-reviews.md`。
 - 不新增用户未要求的约束、章节、来源数量或固定搜索次数；不替 Creator 改写报告。
 - 可以运行确定性检查脚本（如 `node .scripts/check-citations.js <file>`），但不能用脚本结果替代语义判断。
 
