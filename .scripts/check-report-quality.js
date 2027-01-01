@@ -48,12 +48,9 @@ function narrativeBlocks(markdown) {
 }
 
 function inspectAnalysisRisks(markdown) {
-  const body = reportBody(markdown).replaceAll("
-", "
-");
-  const paragraphs = body.split("
-
-")
+  const newline = String.fromCharCode(10);
+  const body = reportBody(markdown).replaceAll(String.fromCharCode(13) + newline, newline);
+  const paragraphs = body.split(newline + newline)
     .map(value => value.trim())
     .filter(value => value && !value.startsWith("#") && !value.startsWith("|"));
   const warnings = [];
