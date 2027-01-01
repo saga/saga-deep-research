@@ -594,7 +594,10 @@ function main() {
   const contextPath = path.join(workdir, "context.json");
   let runId = options.runId || null;
   if (!runId && fs.existsSync(contextPath)) {
-    try { runId = JSON.parse(fs.readFileSync(contextPath, "utf8")).execution?.active_run_id || null; }
+    try {
+      const execution = JSON.parse(fs.readFileSync(contextPath, "utf8")).execution || {};
+      runId = execution.active_run_id || execution.latest_run_id || null;
+    }
     catch (error) { throw new Error("context.json JSON 无法解析：" + error.message); }
   }
   if (!runId || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(runId)) throw new Error("无法确定有效 run-id；请传入 --run 或在 context.json 中登记 active_run_id。");
@@ -633,5 +636,6 @@ module.exports = {
   buildMetrics,
   renderMarkdown,
   parseIsoDate,
+  parseSourceDate,
   median
 };
