@@ -33,7 +33,7 @@ npm run smart:preflight -- --workdir <研究工作目录> --run <run-id>
 
 ## Advisor
 
-正式报告优先由 `smart:task` 的 `report-drafting` 使用 Power 档位生成初稿；Smart Task 不可用、外发不被允许或输入超出可处理范围时，由主 Agent 使用当前可用的最高能力模型生成，不因辅助通道失败而阻断报告。报告初稿完成后，若 Smart Task 可用且数据策略允许，优先调用 `advisor-consultation` 的 `overall-report-quality` 范围，以不同的 Power 模型对整份报告做一次整体审稿。审稿重点是结论、综合、推理、结构、重点分配和决策价值，不做逐条引用审计。Advisor 必须与 Executor 模型不同；输出只作为建议，主 Agent 核实后决定是否采纳。
+正式报告优先由 `smart:task` 的 `report-drafting` 使用 Power 档位生成初稿；Smart Task 不可用、外发不被允许或输入超出可处理范围时，由主 Agent 使用当前可用的最高能力模型生成，不因辅助通道失败而阻断报告。报告初稿完成后，若 Smart Task 可用且数据策略允许，优先调用 `advisor-consultation` 的 `overall-report-quality` 范围，以独立的全新 Agent Session 对整份报告做一次整体审稿；可以复用 Executor 使用的同一个 Power 模型和 Provider。审稿重点是结论、综合、推理、结构、重点分配和决策价值，不做逐条引用审计。Advisor 不得复用 Executor 的 Agent Session、对话历史或上下文；模型身份无需不同。输出只作为建议，主 Agent 核实后决定是否采纳。
 
 ## 校准
 
