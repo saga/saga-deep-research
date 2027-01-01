@@ -169,3 +169,30 @@
 - 上下文：`topics/financial-services-non-llm-ml/context.json`
 - 会话记录：`~/.codebuddy/projects/Users-saga-code-repos-saga-deep-research/01a2ce82-f806-7a1a-9122-edd1a5c2422b.jsonl` 及同目录 `subagents/agent-*.jsonl`
 - 前序复盘：根目录 `deep-research-process-review-2026-12-30.md`、`deep-research-run-review-2026-12-31.md`
+
+
+## 整改状态（2027-01-01）
+
+本节记录本次复盘之后实际完成的仓库修复，不覆盖上文对 r2 当时执行事实的判断。
+
+### 已修复
+
+- Gate 1 与 Gate 4 的报告产物边界已统一：Gate 1 不得要求提前创建/复制正式报告或 no-ai-slop 记录；正式报告只能在 Gate 4 放行后生成。
+- 新生命周期契约升级为 `2.2.0`。journal 记录追加后同步写入带 SHA-256 的事件镜像；`note` 不计入正式 checkpoint；事后改写日志类型、时间、路径或内容会被一致性检查识别。
+- Gate 初审、复审和定向复审统一使用 `context.json.execution.gate_reviews`；复审以 `review_id` / `followup_of` 关联。新运行的每次 Gate 3/4 审查记录所审文件哈希，每次 Gate 5 审查记录报告哈希；最新放行哈希与当前文件不一致时阻断。
+- 新运行的来源索引必须逐条登记同源组或明确写 `—`。未评估来源不再默认视为独立证据；备注为动态空壳/未核验原文的来源不能标记为已核对且 `complete`。
+- r2 来源索引新增 G1（S02/S17/S58）、G2（S62/S63/S73）、G3（S37/S42）；S42 改为 `受限 / partial`，保留其监管来源类别。
+- `context.json` 已同步关键来源、核实发现、争议、证据缺口、定量口径、决定和完成阶段；完成运行后清空 `active_run_id`，以 `latest_run_id` 表示最近完成运行。
+- r1 已标记为由 r2 替代的 `cancelled`；r2 checkpoint_count 修正为 11 条正式 checkpoint，2 条 `note` 不计入。
+- 研究指标脚本现区分日/月/年日期精度；月/年粒度只计入日期覆盖率，不伪装成精确到日的年龄。r2 指标已按当前索引重算。
+
+### 历史限制与未完成事项
+
+- r2 当时运行于生命周期契约 `2.1.0`。没有原始 journal 事件哈希、Gate 3/4 审查文件哈希的历史证据不会补造；r2 的 18 条 Gate 决策已合并到主数组并保留复审链，但 Gate 3/4 文件哈希仍按旧契约缺失处理。
+- r2 中 90 个来源只有 8 个明确完成同源评估，另 82 个仍留空表示“尚未评估”。重算指标因此将 17/18 条主张标为独立性未知，只有 C01 明确显示单一同源组；没有把它们默认算作独立来源。
+- 本轮 Creator 未实际调用 Smart Function 或 Advisor；preflight 可用不等于已经调用。Skill 已明确未来批量筛选、证据初筛和复杂综合的分层触发条件，但不会为单条简单材料或模型使用率而强制调用。
+- Gate 4 单次长审查的宿主进度可见性仍受宿主会话接口约束，本次未声称已解决。宿主直接执行的搜索与 Gate 调用仍以 journal / gate-reviews 记录；`execution-events.jsonl` 继续只记录仓库脚本实际执行的模型调用和来源捕获，不伪装为完整宿主事件流。
+
+### 验证
+
+- GitHub Actions 的研究质量、跨文件一致性、研究工作目录、报告质量、批量来源捕获、no-ai-slop 和全项目目录审计均通过（包括后续严格 Gate 哈希校验与重算指标测试）。
