@@ -4,6 +4,8 @@
 
 证据层级代码：L1 可复现公开基准；L2 独立评测或第三方复现；L3 单机构自述；L4 监管原文与公开事故/执法记录；L5 厂商材料；L6 无证据/推断。方向代码对应 `research-plan.md`：C1/C2/C3 为核心方向，S1/S2 为支持方向，C3-L1/L2/L3 为三层成熟度细分。
 
+`同源组` 列约定：`G1` 等表示已确认属于同一团队、数据集或底层材料；`—` 表示已检查且未发现同源关系；留空表示本轮尚未评估，不得据此默认独立。r2 中只有已确认的 G1（S02/S17/S58）、G2（S62/S63/S73）、G3（S37/S42）已登记，其余来源保留未评估状态。
+
 | ID | 标题 | 发布者 | 日期 | 类型 | 方向 | 证据层级 | 状态 | 归档状态 | 内容表示 | 原始内容路径 | 捕获元数据 | 派生内容路径 | URL | 同源组 | 用途与限制 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | S01 | Challenging Gradient Boosted Decision Trees with Tabular Transformers for Fraud Detection at Booking.com | Krutikov et al. / arXiv | 2024-05-22 | 论文 | C1,C2 | L1 可复现公开基准 | 已核对 | complete | http_raw_bytes | raw/sources/BookingTabularTransformerFraud.abs.html | 44097 B; sha256:62932796b02fe7ed8bbe28ab5232f1d051f7a4905b58eb76ad2ffa5cdbd2d94d | derived/search-transcriptions/SR-01.md | https://arxiv.org/abs/2405.13692 |  | 仅抓到 abs 页，PDF 抓取超时；支持自监督表格 Transformer 在带控制组的反欺诈任务超过 tuned GBDT，属单机构业务场景 |
