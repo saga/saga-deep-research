@@ -103,7 +103,8 @@ async function smartFunc({ prompt, context = null, files = [], schema, validateS
   const providerOptions = providerName === 'workbuddy'
     ? { tier, effort, thinking, timeoutMs }
     : { reasoningEffort, systemPrompt: effectiveSystemPrompt };
-  // 每次 smartFunc 调用都新建 Provider 实例；Copilot 创建新 session，WorkBuddy 禁用会话持久化。Advisor 不复用 Executor 的会话或历史。\n  const instance = createProvider(providerName, model, providerOptions);
+  // 每次 smartFunc 调用都新建 Provider 实例；Copilot 创建新 session，WorkBuddy 禁用会话持久化。Advisor 不复用 Executor 的会话或历史。
+  const instance = createProvider(providerName, model, providerOptions);
   const envelope = createUntrustedEnvelope(context, fileContents, attachments);
   const taskMessage = [
     '## 任务指令（由调用方提供）',
