@@ -96,7 +96,7 @@ test('Advisor consultation 在需要时使用独立 Power 模型并记录原因�
   }, async (request) => {
     called = true;
     assert.equal(request.provider, 'workbuddy');
-    assert.equal(request.model, 'minimax-m4');
+    assert.equal(request.model, 'DeepSeek-v4-pro');
     assert.equal(request.tier, 'power');
     assert.equal(request.effort, 'high');
     assert.equal(request.schema, ADVISOR_SCHEMA);
@@ -120,7 +120,7 @@ test('Advisor consultation 在需要时使用独立 Power 模型并记录原因�
   assert.equal(record.requested_tier, 'power');
   assert.equal(record.advisor_reason, input.advisor_reason);
   assert.equal(record.executor_model, 'claude-sonnet-5.6');
-  assert.equal(record.model_pair.advisorModel, 'minimax-m4');
+  assert.equal(record.model_pair.advisorModel, 'DeepSeek-v4-pro');
   assert.equal(record.advisor_scope, 'general');
   assert.equal(record.independence, 'fresh-session');
   assert.equal(record.session_isolation, 'fresh-provider-instance-fresh-session');
@@ -171,7 +171,7 @@ test('Advisor 与 Executor 使用相同模型时仍启动独立会话', async ()
     workdir: root,
   }, async request => {
     called = true;
-    assert.equal(request.model, 'minimax-m4');
+    assert.equal(request.model, 'DeepSeek-v4-pro');
     assert.equal(request.tier, 'power');
     assert.match(request.prompt, /整份正式研究报告的整体质量审稿/);
     return {
@@ -190,7 +190,7 @@ test('Advisor 与 Executor 使用相同模型时仍启动独立会话', async ()
   });
   assert.equal(called, true);
   assert.equal(record.status, 'completed');
-  assert.equal(record.requested_model, 'minimax-m4');
+  assert.equal(record.requested_model, 'DeepSeek-v4-pro');
   assert.equal(record.independence, 'fresh-session');
   assert.equal(record.session_isolation, 'fresh-provider-instance-fresh-session');
 });
@@ -198,6 +198,8 @@ test('Advisor 与 Executor 使用相同模型时仍启动独立会话', async ()
 test('研究子任务按类型分配 fast、normal 和 power', () => {
   assert.equal(TASK_DEFAULT_TIERS['source-screening'], 'fast');
   assert.equal(TASK_DEFAULT_TIERS['source-analysis'], 'normal');
+  assert.equal(TASK_DEFAULT_TIERS['coverage-triage'], 'fast');
+  assert.equal(TASK_DEFAULT_TIERS['research-direction-expansion'], 'normal');
   assert.equal(TASK_DEFAULT_TIERS['cross-source-synthesis'], 'power');
   assert.equal(TASK_DEFAULT_TIERS['research-question-challenge'], 'power');
   assert.equal(TASK_DEFAULT_TIERS['advisor-consultation'], 'power');
