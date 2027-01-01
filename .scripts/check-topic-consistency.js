@@ -378,7 +378,10 @@ function validateGateReviewHistory(context, runId, runRoot, errors) {
     else if(ids.has(record.review_id))errors.push("runs/"+runId+"：review_id 重复："+record.review_id);
     else ids.add(record.review_id);
     if((simplified&&record.gate==="Final Review")||(!simplified&&record.gate==="Gate 5")){
-      if(!/^[a-f0-9]{64}$/i.test(String(record.reviewed_report_sha256||"")))errors.push("runs/"+runId+"："+record.gate+" 缺少报告 SHA-256。");
+      if(!/^[a-f0-9]{64}$/i.test(String(record.reviewed_report_sha256||""))){
+        const message=simplified?"Final Review 缺少报告 SHA-256。":"每次 Gate 5 审查都必须记录当时 report.md 的 reviewed_report_sha256。";
+        errors.push("runs/"+runId+"："+message);
+      }
     }
     const previous=previousByGate.get(record.gate);
     if(previous){
