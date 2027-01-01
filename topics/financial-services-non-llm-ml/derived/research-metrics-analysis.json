@@ -932,5 +932,32 @@
     "日期统计只识别 YYYY-MM-DD 或 YYYY/MM/DD 格式；版本号或模糊日期不会被猜测。",
     "字段完整率不代表证据真正支持主张；证据相关性、反证分量和洞察价值仍由 Gate 语义审查。",
     "原始字节已捕获不等于全文已阅读或已核验；摘要/转录分类只依据来源索引中的明确状态和限制文字。"
-  ]
+  ],
+  "snapshot_status": "historical_pre_audit",
+  "snapshot_note": "本文件保留 2027-01-01T00:24:28.155Z 的分析阶段指标快照。之后 source-index.md 补入同源组 G1/G2/G3 并将 S42 修正为受限/partial；因此原 claimsWithMultipleIndependentSources 等指标不能代表当前索引。请使用当前 .scripts/research-metrics.js 对 2027-01-01-r2 重新计算；不得把历史快照当作本次审计后的独立来源统计。",
+  "source_index_post_audit_revision": {
+    "groups": {
+      "G1": [
+        "S02",
+        "S17",
+        "S58"
+      ],
+      "G2": [
+        "S62",
+        "S63",
+        "S73"
+      ],
+      "G3": [
+        "S37",
+        "S42"
+      ]
+    },
+    "corrected_source": {
+      "id": "S42",
+      "status": "受限",
+      "archive_status": "partial",
+      "reason": "动态渲染空壳，未核对原文"
+    },
+    "metrics_recompute_required": true
+  }
 }
