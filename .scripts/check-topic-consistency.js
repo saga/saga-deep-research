@@ -370,6 +370,9 @@ function validateGateReviewHistory(context, runId, runRoot, errors) {
     } else {
       ids.add(record.review_id);
     }
+    if (record.gate === "Gate 5" && !/^[a-f0-9]{64}$/i.test(String(record.reviewed_report_sha256 || ""))) {
+      errors.push("runs/" + runId + "：每次 Gate 5 审查都必须记录当时 report.md 的 reviewed_report_sha256。");
+    }
     const previous = previousByGate.get(record.gate);
     if (previous) {
       if (!record.followup_of || record.followup_of !== previous.review_id) {
@@ -389,20 +392,26 @@ function validateGateReviewHistory(context, runId, runRoot, errors) {
     "Gate 4": ["source-index.md", "analysis.md", "claim-evidence-matrix.md", "insight-map.md", "report-brief.md"]
   };
   for (const [gateName, paths] of Object.entries(requiredArtifacts)) {
-    const latest = records.filter(record => record.gate === gateName && ACCEPTED_GATE_DECISIONS.has(record.decision))
-      .sort((a, b) => Date.parse(a.reviewed_at || "") - Date.parse(b.reviewed_at || "")).slice(-1)[0];
-    if (!latest) continue;
-    const reviewed = latest.reviewed_artifact_hashes;
-    if (!reviewed || typeof reviewed !== "object" || Array.isArray(reviewed)) {
-      errors.push("runs/" + runId + "：" + gateName + " 放行记录缺少 reviewed_artifact_hashes。");
-      continue;
-    }
-    for (const relative of paths) {
-      const expected = reviewed[relative];
-      if (!/^[a-f0-9]{64}$/i.test(String(expected || ""))) {
-        errors.push("runs/" + runId + "：" + gateName + " 未记录 " + relative + " 的 SHA-256。");
+    const gateRecords = records.filter(record => record.gate === gateName);
+    for (const record of gateRecords) {
+      const reviewed = record.reviewed_artifact_hashes;
+      if (!reviewed || typeof reviewed !== "object" || Array.isArray(reviewed)) {
+        errors.push("runs/" + runId + "：" + gateName + " 每次审查都必须记录 reviewed_artifact_hashes。");
         continue;
       }
+      for (const relative of paths) {
+        if (!/^[a-f0-9]{64}$/i.test(String(reviewed[relative] || ""))) {
+          errors.push("runs/" + runId + "：" + gateName + " 审查记录 " + (record.review_id || record.reviewed_at) + " 未记录 " + relative + " 的 SHA-256。");
+        }
+      }
+    }
+    const latest = gateRecords.filter(record => ACCEPTED_GATE_DECISIONS.has(record.decision))
+      .sort((a, b) => Date.parse(a.reviewed_at || "") - Date.parse(b.reviewed_at || "")).slice(-1)[0];
+    if (!latest) continue;
+    const reviewed = latest.reviewed_artifact_hashes || {};
+    for (const relative of paths) {
+      const expected = reviewed[relative];
+      if (!/^[a-f0-9]{64}$/i.test(String(expected || ""))) continue;
       const absolute = path.join(runRoot, relative);
       if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
         errors.push("runs/" + runId + "：" + gateName + " 审查文件不存在：" + relative);
@@ -412,7 +421,6 @@ function validateGateReviewHistory(context, runId, runRoot, errors) {
     }
   }
 }
-
 function citedSourceIds(text) {
   return [...new Set(String(text || "").match(/S\d{2,}/g) || [])];
 }
