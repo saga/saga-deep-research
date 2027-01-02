@@ -1,6 +1,7 @@
 const os = require('node:os');
 const path = require('node:path');
 const { CopilotClient, RuntimeConnection } = require('@microsoft/copilot-sdk');
+const { appendCotEvent } = require('../lib/cot-capture');
 
 class CopilotProvider {
   constructor(options = {}) {
@@ -41,10 +42,24 @@ class CopilotProvider {
 
   async complete(prompt, options = {}) {
     if (!this.session) await this.start();
-    const result = await this.session.sendAndWait({
-      prompt,
-      ...(options.attachments?.length ? { attachments: options.attachments } : {}),
-    }, options.timeoutMs || 120000);
+    let captureQueue = Promise.resolve();
+    const unsubscribe = options.cotCapturePath
+      ? this.session.on((event) => {
+        if (event?.type === 'assistant.reasoning' || event?.type === 'assistant.reasoning_delta') {
+          captureQueue = captureQueue.then(() => appendCotEvent(options.cotCapturePath, 'copilot', event));
+        }
+      })
+      : null;
+    let result;
+    try {
+      result = await this.session.sendAndWait({
+        prompt,
+        ...(options.attachments?.length ? { attachments: options.attachments } : {}),
+      }, options.timeoutMs || 120000);
+      await captureQueue;
+    } finally {
+      unsubscribe?.();
+    }
     const content = result && result.data && result.data.content;
     if (typeof content !== 'string' || !content.trim()) {
       throw new Error('Microsoft Copilot SDK returned an empty response');
