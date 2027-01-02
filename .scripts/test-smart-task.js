@@ -25,6 +25,20 @@ async function fixture() {
   return root;
 }
 
+test('CoT 识别覆盖 Copilot reasoning 事件与 WorkBuddy thinking block', () => {
+  const { isCotEvent } = require('./lib/cot-capture');
+  assert.equal(isCotEvent({ type: 'assistant.reasoning', data: { content: 'reasoning' } }), true);
+  assert.equal(isCotEvent({ type: 'assistant.reasoning_delta', data: { deltaContent: 'reasoning' } }), true);
+  assert.equal(isCotEvent({
+    type: 'assistant',
+    message: { content: [{ type: 'thinking', thinking: 'reasoning' }, { type: 'text', text: 'answer' }] },
+  }), true);
+  assert.equal(isCotEvent({
+    type: 'assistant',
+    message: { content: [{ type: 'text', text: 'answer' }] },
+  }), false);
+});
+
 test('执行 Smart Function 并校验必需顶层字段', async () => {
   const root = await fixture();
   let called = false;
