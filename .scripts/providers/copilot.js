@@ -56,9 +56,9 @@ class CopilotProvider {
         prompt,
         ...(options.attachments?.length ? { attachments: options.attachments } : {}),
       }, options.timeoutMs || 120000);
-      await captureQueue;
     } finally {
       unsubscribe?.();
+      await captureQueue;
     }
     const content = result && result.data && result.data.content;
     if (typeof content !== 'string' || !content.trim()) {
