@@ -63,7 +63,7 @@ test('Smart Task 为模型调用提供独立 CoT 归档路径并记录路径', a
     await fs.writeFile(capturePath, JSON.stringify({
       provider: request.provider,
       event: { type: 'assistant.reasoning', data: { content: 'reasoning text' } },
-    }) + '\\n');
+    }));
     return { items: [], summary: '完成初筛' };
   });
   assert.equal(record.cot_capture_file, 'analysis/cot/screen-001.jsonl');
