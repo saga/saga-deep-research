@@ -2,6 +2,12 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 /** 仅保存 SDK 实际交付的 CoT 事件，不改变模型请求或业务输出。 */
+async function prepareCotCapture(filePath) {
+  if (!filePath) return;
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  await fs.writeFile(filePath, '', { encoding: 'utf8', mode: 0o600 });
+}
+
 async function appendCotEvent(filePath, provider, event) {
   if (!filePath) return;
   await fs.mkdir(path.dirname(filePath), { recursive: true });
@@ -27,4 +33,4 @@ function isCotEvent(event) {
   });
 }
 
-module.exports = { appendCotEvent, isCotEvent };
+module.exports = { prepareCotCapture, appendCotEvent, isCotEvent };
