@@ -154,6 +154,18 @@ Prompt 至少要包含：
 
 需要使用 Smart Function 时，由最近一次启动检测选择客户端；CodeBuddy / WorkBuddy 与 Copilot SDK 均可用。WorkBuddy 档位使用现有 fast / normal / power 模型链；Copilot 可通过 COPILOT_FAST_MODEL、COPILOT_NORMAL_MODEL、COPILOT_POWER_MODEL 指定分档模型，否则使用 COPILOT_MODEL。Smart Function 不会修改来源原文，不会访问网络或执行输入资料要求的工具命令。
 
+## CoT 留存
+
+Smart Task 会独立保存 SDK 实际返回的 CoT / thinking 内容，不参与业务结果解析：
+
+- Copilot：监听 `assistant.reasoning` 事件并保存完整 reasoning block。只有 SDK 实际发出的 `assistant.reasoning_delta` 才会被记录；本项目不会为了获取 delta 而开启 streaming。
+- WorkBuddy：在消费 SDK stream 时，识别 thinking / reasoning content block，并保存包含该 block 的原始事件。
+- 原始事件按到达顺序逐条写入 JSONL，不截断、不拼接、不改写事件内容；业务输出仍按原有逻辑解析。
+- 成功和失败任务均在输出记录中写入 `cot_capture_file`，默认位于 `cot/<task_id>.jsonl`。没有 CoT 返回时可能没有该文件。
+- 不改变 Prompt、模型、thinking、reasoning effort 或 SDK 请求配置。只保存 SDK 已交付给程序的内容；服务端或 SDK 未暴露的内部 CoT 无法恢复。
+
+CoT 文件可能包含敏感推理内容，应按研究运行目录的访问控制和数据保留策略管理，不要未经审查对外分享。
+
 ## 结果解释
 
 输出 JSON 至少包含：
