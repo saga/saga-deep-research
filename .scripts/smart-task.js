@@ -82,7 +82,7 @@ function createUntrustedEnvelope(context, fileContents, attachments) {
 }
 
 /** 将调用方任务与不可信资料分开；不执行 OCR。 */
-async function smartFunc({ prompt, context = null, files = [], schema, validateSchema = true, model, provider, timeoutMs, tier, effort, thinking, reasoningEffort, systemPrompt } = {}) {
+async function smartFunc({ prompt, context = null, files = [], schema, validateSchema = true, model, provider, timeoutMs, tier, effort, thinking, reasoningEffort, systemPrompt, cotCapturePath } = {}) {
   if (!prompt || !prompt.trim()) throw new TypeError('prompt is required');
   const attachments = [], fileContents = [];
   for (const file of files) {
@@ -123,6 +123,7 @@ async function smartFunc({ prompt, context = null, files = [], schema, validateS
     const output = await instance.complete(taskMessage, {
       attachments,
       timeoutMs,
+      ...(cotCapturePath ? { cotCapturePath } : {}),
       ...(providerName === 'workbuddy' ? { tier, effort, thinking, systemPrompt: effectiveSystemPrompt } : {}),
       ...(providerName === 'workbuddy' && schema ? { schema: z.toJSONSchema(schema) } : {})
     });
@@ -598,6 +599,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
     return record;
   }
 
+  const cotCapturePath = path.join(path.dirname(outputPath), 'cot', input.task_id + '.jsonl');
   let result;
   try {
     result = await smartFuncImpl({
@@ -611,6 +613,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
       effort: input.task_type === 'advisor-consultation' ? route.effort : input.effort || route.effort || undefined,
       thinking: input.task_type === 'advisor-consultation' ? route.thinking : input.thinking || route.thinking || undefined,
       reasoningEffort: route.reasoningEffort || undefined,
+      cotCapturePath,
       schema: input.task_type === 'advisor-consultation' ? ADVISOR_SCHEMA : input.task_type === 'report-drafting' ? REPORT_DRAFT_SCHEMA : undefined,
     });
     assertPlainObject(result, 'Smart Function 返回值');
@@ -623,6 +626,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
       status: 'completed',
       result,
       result_sha256: sha256(JSON.stringify(result)),
+      cot_capture_file: path.relative(workdir, cotCapturePath).split(path.sep).join('/'),
     };
     await persistRecord(record);
     return record;
@@ -630,6 +634,7 @@ async function runSmartTask(options, smartFuncImpl = smartFunc, env = process.en
     const record = {
       ...base,
       status: 'failed',
+      cot_capture_file: path.relative(workdir, cotCapturePath).split(path.sep).join('/'),
       error: {
         name: String(error && error.name || 'Error'),
         message: String(error && error.message || error).replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1[REDACTED]').slice(0, 800),
