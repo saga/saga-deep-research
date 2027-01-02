@@ -5,6 +5,7 @@ const os = require('node:os');
 const { query } = require('@tencent-ai/agent-sdk');
 const { defaultModelsFor } = require('../provider-model-catalog');
 const { jsonrepair } = require('jsonrepair');
+const { appendCotEvent, isCotEvent } = require('../lib/cot-capture');
 
 const STRUCTURED_OUTPUT_TOOL = 'StructuredOutput';
 const STRUCTURED_DATA_KEY = 'data';
@@ -416,6 +417,9 @@ class WorkbuddyProvider {
             const next = await Promise.race([iterator.next(), interruptionPromise]);
             if (next.done) break;
             const raw = next.value && typeof next.value === 'object' ? next.value : {};
+            if (options.cotCapturePath && isCotEvent(raw)) {
+              await appendCotEvent(options.cotCapturePath, 'workbuddy', raw);
+            }
             if (raw.type === 'assistant' && Array.isArray(raw.message?.content)) {
               for (const part of raw.message.content) {
                 if (part?.type === 'text' && typeof part.text === 'string' && part.text.trim()) {
