@@ -161,7 +161,8 @@ Smart Task 会独立保存 SDK 实际返回的 CoT / thinking 内容，不参与
 - Copilot：监听 `assistant.reasoning` 事件并保存完整 reasoning block。只有 SDK 实际发出的 `assistant.reasoning_delta` 才会被记录；本项目不会为了获取 delta 而开启 streaming。
 - WorkBuddy：在消费 SDK stream 时，识别 thinking / reasoning content block，并保存包含该 block 的原始事件。
 - 原始事件按到达顺序逐条写入 JSONL，不截断、不拼接、不改写事件内容；业务输出仍按原有逻辑解析。
-- 成功和失败任务均在输出记录中写入 `cot_capture_file`，默认位于 `cot/<task_id>.jsonl`。没有 CoT 返回时可能没有该文件。
+- Smart Task 成功和失败记录均写入 `cot_capture_file`，归档位于输出文件同级的 `cot/<task_id>.jsonl`。没有 CoT 返回时文件为空。
+- `analyze-visual` 将 CoT 保存到输出文件旁的 `.cot.jsonl`；`pre-analyze` 按批次保存到 `.data/pre-analysis/cot/`。
 - 不改变 Prompt、模型、thinking、reasoning effort 或 SDK 请求配置。只保存 SDK 已交付给程序的内容；服务端或 SDK 未暴露的内部 CoT 无法恢复。
 
 CoT 文件可能包含敏感推理内容，应按研究运行目录的访问控制和数据保留策略管理，不要未经审查对外分享。
