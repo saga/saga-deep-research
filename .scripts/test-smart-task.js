@@ -48,6 +48,31 @@ test('执行 Smart Function 并校验必需顶层字段', async () => {
   assert.equal(saved.human_or_host_review_required, true);
 });
 
+
+test('Smart Task 为模型调用提供独立 CoT 归档路径并记录路径', async () => {
+  const root = await fixture();
+  let capturePath;
+  const record = await runSmartTask({
+    input: 'analysis/input.json',
+    output: 'analysis/output.json',
+    workdir: root,
+  }, async (request) => {
+    capturePath = request.cotCapturePath;
+    assert.equal(path.relative(root, capturePath).split(path.sep).join('/'), 'analysis/cot/screen-001.jsonl');
+    await fs.mkdir(path.dirname(capturePath), { recursive: true });
+    await fs.writeFile(capturePath, JSON.stringify({
+      provider: request.provider,
+      event: { type: 'assistant.reasoning', data: { content: 'reasoning text' } },
+    }) + '\\n');
+    return { items: [], summary: '完成初筛' };
+  });
+  assert.equal(record.cot_capture_file, 'analysis/cot/screen-001.jsonl');
+  const saved = JSON.parse(await fs.readFile(path.join(root, 'analysis/output.json'), 'utf8'));
+  assert.equal(saved.cot_capture_file, record.cot_capture_file);
+  const captured = JSON.parse((await fs.readFile(capturePath, 'utf8')).trim());
+  assert.equal(captured.event.data.content, 'reasoning text');
+});
+
 test('脚本执行的 Smart Function 调用追加到本轮 execution-events.jsonl', async () => {
   const root = await fixture();
   const runDir = path.join(root, 'runs', 'run-events');
