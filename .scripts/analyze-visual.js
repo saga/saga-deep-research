@@ -192,6 +192,7 @@ async function main() {
     model: options.model,
     tier: options.tier,
     effort: options.effort,
+    cotCapturePath: outputPath + '.cot.jsonl',
   });
 
   const record = { id, createdAt: new Date().toISOString(), inputs, images: imageFiles, prompt: options.prompt, result };
