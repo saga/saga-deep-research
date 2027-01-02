@@ -7,6 +7,7 @@ const { CopilotProvider } = require('./providers/copilot');
 const { WorkbuddyProvider, parseJsonValue } = require('./providers/workbuddy');
 const { normalizeProvider, normalizeTier, resolveModelRoute, resolveAdvisorConfiguration, resolveRuntimeProfilePath, loadRuntimeProfile } = require('./smart-runtime');
 const { appendExecutionEvent } = require('./lib/execution-events');
+const { prepareCotCapture } = require('./lib/cot-capture');
 
 const IMAGE_TYPES = new Map([
   ['.png', 'image/png'],
@@ -98,6 +99,7 @@ async function smartFunc({ prompt, context = null, files = [], schema, validateS
   }
   if (!attachments.length && !fileContents.length && context == null) throw new TypeError('至少提供一张图片、一个文本文件或 context');
 
+  await prepareCotCapture(cotCapturePath);
   const providerName = String(provider || process.env.SMART_FUNC_PROVIDER || 'copilot').trim().toLowerCase();
   const effectiveSystemPrompt = [systemPrompt, UNTRUSTED_INPUT_POLICY].filter(Boolean).join('\n\n');
   const providerOptions = providerName === 'workbuddy'
