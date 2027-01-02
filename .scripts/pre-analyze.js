@@ -170,11 +170,12 @@ function tagContext(documents) {
   };
 }
 
-async function tagBatch(documents) {
+async function tagBatch(documents, cotCapturePath) {
   const result=await smartFunc({
     prompt:TAG_PROMPT,
     context:tagContext(documents),
-    schema:tagSchema()
+    schema:tagSchema(),
+    cotCapturePath
   });
   const byPath=new Map(result.documents.map((item)=>[item.path,item]));
   return documents.map((doc)=>byPath.get(doc.relativePath)||{
@@ -360,7 +361,7 @@ async function buildIndex(options) {
       let tagByPath=externalTags||new Map();
       if (options.tags&&!externalTags) {
         try {
-          const tagged=await tagBatch(batch);
+          const tagged=await tagBatch(batch, path.join(root,'.data','pre-analysis','cot','batch-'+String(Math.floor(offset/options.fileBatchSize)+1).padStart(4,'0')+'.jsonl'));
           tagByPath=new Map(tagged.map((item)=>[item.path,item]));
         } catch(error) {
           failed+=batch.length;
